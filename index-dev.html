@@ -79,7 +79,7 @@ textarea{font:inherit;color:inherit;width:100%;border-radius:12px;border:1.5px s
 .tbody > span{color:var(--muted);font-size:14px}
 .tmeta{display:flex;align-items:center;gap:8px;margin-top:6px}
 .hrs{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:20px;color:var(--ink)}
-.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--sunk);color:var(--muted);border:1px solid var(--line);white-space:nowrap;flex:none;line-height:1.35}
 .pill.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
 .pill.warn{background:var(--danger-bg);color:var(--danger);border-color:transparent}
 .tchev{color:var(--muted);flex:none}
@@ -116,6 +116,9 @@ main.wrap{margin-top:0}
 .matdef{margin-bottom:6px}.matdef .hint{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
 .pv{display:grid;gap:10px;margin-bottom:8px}
 .pvpage{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.28)}
+.pvacts{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:2}
+.pvacts .pvbar{position:static;padding:0;margin:0;background:transparent}
+.pvmore{margin-top:10px}.pvmore summary{font-size:14px;font-weight:600;color:var(--muted);padding:6px 0;cursor:pointer}
 .pvbar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1.6fr;gap:10px;background:var(--surface);padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
 .filt{display:flex;gap:6px;overflow-x:auto;padding:12px 12px 2px;scrollbar-width:none}
 .filt button{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px}
@@ -381,6 +384,7 @@ body::before{background:#FFFFFF}
 .homewrap{padding:12px 14px 24px;display:flex;flex-direction:column;gap:16px}
 .wcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;gap:12px}
 .wtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.wtop>div{min-width:0}
 .wlbl{font-size:13px;font-weight:600;color:var(--muted)}
 .whrs{font-family:var(--display);font-weight:800;font-size:40px;line-height:1}
 .whrs small{font-family:var(--font);font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
@@ -388,6 +392,9 @@ body::before{background:#FFFFFF}
 .wbar{display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%}
 .wbar i{display:block;width:100%;border-radius:6px;background:var(--brand);min-height:6px}
 .wbar i.z{background:var(--line)}
+.wbar i{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wv{font-style:normal;font-weight:800;font-size:12px;line-height:1;color:#FFFFFF;font-variant-numeric:tabular-nums}
+.wv.out{color:var(--ink);font-size:11px;margin-bottom:2px}
 .wbar span{font-size:11px;color:var(--muted)}
 .wbar.today span{color:var(--brand);font-weight:800}
 .hsec{display:flex;flex-direction:column;gap:8px}
@@ -484,6 +491,8 @@ input,textarea,select{font-size:max(16px,1em)}
 .appver{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .appver .btn{height:44px;padding:0 14px}
 .homever{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
+.apchip{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:left}
+.apchip span{font-size:12px;font-weight:600;color:var(--muted);flex:none}.apchip b{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apchip i{font-style:normal;color:var(--muted)}
 /* Time card summary strip */
 .tsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-bottom:1px solid var(--line)}
 .tsum div{padding:9px 14px;display:flex;flex-direction:column}
@@ -509,8 +518,8 @@ input,textarea,select{font-size:max(16px,1em)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>/* ---- modules/daily-report.css ---- */
 /* Daily Report module styles */
-.drcard{border:2px solid var(--brand)}
-.drcard .drh{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.05}
+
+
 .drwrap .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .drwrap details{border-top:1px solid var(--line);padding:6px 0}
 .drwrap summary{font-weight:700;padding:8px 0;cursor:pointer}
@@ -531,6 +540,20 @@ input,textarea,select{font-size:max(16px,1em)}
 .drhist>div:first-child{display:flex;flex-direction:column}.drhb{display:flex;gap:12px}
 .drend{display:flex;flex-direction:column;gap:8px;margin:14px 0 20px}
 .drqi{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.drqi span{flex:1}
+.drcard{border:1px solid var(--line)}
+.drcard .drsub{font-size:14px;font-weight:600;margin-top:2px;line-height:1.35;overflow-wrap:anywhere}
+.drcbtns{display:grid;grid-template-columns:1fr auto;gap:8px}.drcbtns .btn{height:46px}
+.drhist .note .pill{margin-left:4px;vertical-align:1px}.drhist.old{padding-left:12px}
+.drrevs summary,.drmore summary{font-size:13px;font-weight:600;color:var(--muted);padding:6px 0;cursor:pointer}
+/* weather panels (same icons as the PDF) */
+.wxps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 10px}
+.wxp{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--surface);min-width:0}
+.wxp.empty{opacity:.65}
+.wxt{font-size:12px;font-weight:700;color:var(--muted)}
+.wxm{display:flex;align-items:center;justify-content:center;gap:2px}.wxm b{font-family:var(--display);font-size:28px;font-weight:800}
+.wxc{font-size:13px;font-weight:700;line-height:1.2;min-height:16px}
+.wxd{font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:3px}
+.wxk{font-size:10px;font-weight:700;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.3px}
 
 </style>
 <style>/* ---- modules/keypad.css ---- */
@@ -598,30 +621,154 @@ body.kpopen{padding-bottom:260px}
 </style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
-   While present: isolated storage, DEV banner and title, and no real sending. "Send" downloads
-   TEST- copies and completes the normal workflow so sent flags and Sent history can be tested. */
+   While present: isolated storage, DEV banner and title, TEST- file names and page stamps. There is no
+   "send/submit" in DEV: the preview offers Download PDF and Share Test PDF (manual, user-initiated). */
 window.PIPELINE_DEV = true;
 document.title = "Pipeline DEV";
 (() => { const st = document.createElement("style");
   st.textContent = '.brandbar{border-bottom-color:#e58a24!important}.brandbar::after{content:"DEVELOPMENT • TEST ONLY";display:block;text-align:center;background:#a64b00;color:#fff;font-weight:700;padding:4px;font-size:12px;position:absolute;left:0;right:0;top:100%}.brandbar{position:relative;margin-bottom:24px}';
   document.head.appendChild(st);
   const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Pipeline DEV"; })();
-function devDownload(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
-async function devSend(files){
-  files.forEach(f => devDownload(f, "TEST-" + f.name));
-  toast("DEV: test copies downloaded. Nothing was emailed or shared.");
-  return "ok";
+function devDownload(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 300000); }
+/* Manual sharing is allowed in DEV. Every file gets a TEST- name, and PDFs get a stamp on every page
+   (the Daily Report prints its own). Nothing is ever routed to production recipients automatically. */
+async function devMark(files, kind){
+  const out = [];
+  for (const f of files){
+    let blob = f;
+    if (f.type === "application/pdf" && kind !== "daily" && window.PDFLib){
+      try { const d = await PDFLib.PDFDocument.load(await f.arrayBuffer()), font = await d.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        d.getPages().forEach(pg => { const { width } = pg.getSize(), t = "DEVELOPMENT TEST - NOT A SUBMITTED DOCUMENT", w = font.widthOfTextAtSize(t, 8);
+          pg.drawRectangle({ x:(width - w)/2 - 6, y:4, width:w + 12, height:13, color:PDFLib.rgb(1, 0.93, 0.85) });
+          pg.drawText(t, { x:(width - w)/2, y:7.5, size:8, font, color:PDFLib.rgb(0.65, 0.29, 0) }); });
+        blob = new Blob([await d.save()], { type:"application/pdf" }); } catch(e){}
+    }
+    out.push(new File([blob], f.name.startsWith("TEST-") ? f.name : "TEST-" + f.name, { type:f.type }));
+  }
+  return out;
 }
+
+</script>
+<script>/* ---- modules/weather-icons.js ---- */
+/* Weather icons: one vector definition, two renderers (SVG for screens, jsPDF for PDFs).
+   No emojis, no image files, works offline. Shapes differ by outline as well as color so they
+   survive grayscale printing. Icons are drawn in a 24 x 24 box. */
+const WX_COL = { sun:[242,169,0], moon:[233,196,106], cloud:[160,172,186], dark:[105,118,135], rain:[30,120,200], snow:[110,160,210], bolt:[245,190,0], line:[120,130,145] };
+const WX_LABELS = { sunny:"Sunny", mostly_sunny:"Mostly sunny", partly_cloudy:"Partly cloudy", mostly_cloudy:"Mostly cloudy", overcast:"Overcast",
+  light_rain:"Light rain", rain:"Rain", heavy_rain:"Heavy rain", storm:"Thunderstorms", snow:"Snow", heavy_snow:"Heavy snow", sleet:"Sleet",
+  freezing_rain:"Freezing rain", hail:"Hail", fog:"Fog", windy:"Windy", clear_night:"Clear", cloudy_night:"Partly cloudy", unknown:"Not available" };
+/* Map a written condition (from the weather service or typed by hand) to an icon. */
+function wxKey(cond, night){
+  const c = String(cond || "").toLowerCase().trim();
+  let k = !c ? "unknown"
+    : /thunder|t-storm|tstorm|lightning/.test(c) ? "storm"
+    : /hail/.test(c) ? "hail"
+    : /sleet|ice pellet/.test(c) ? "sleet"
+    : /freezing (rain|drizzle)|glaze/.test(c) ? "freezing_rain"
+    : /heavy snow|blizzard/.test(c) ? "heavy_snow"
+    : /snow|flurr/.test(c) ? "snow"
+    : /heavy (rain|shower)|downpour|torrential/.test(c) ? "heavy_rain"
+    : /drizzle|light rain|sprinkle|light shower/.test(c) ? "light_rain"
+    : /rain|shower/.test(c) ? "rain"
+    : /fog|mist|haze|smoke/.test(c) ? "fog"
+    : /wind|breez|gust/.test(c) ? "windy"
+    : /overcast/.test(c) ? "overcast"
+    : /mostly cloudy|considerable cloud/.test(c) ? "mostly_cloudy"
+    : /partly|partial|scattered|some cloud|few cloud/.test(c) ? "partly_cloudy"
+    : /mostly (sunny|clear)/.test(c) ? "mostly_sunny"
+    : /cloud/.test(c) ? "mostly_cloudy"
+    : /sun|clear|fair/.test(c) ? "sunny" : "unknown";
+  if (night){ if (k === "sunny" || k === "mostly_sunny") k = "clear_night"; else if (k === "partly_cloudy" || k === "mostly_cloudy") k = "cloudy_night"; }
+  return k;
+}
+/* Primitive ops: c = circle, l = line, p = filled polygon, cut = moon cut-out, t = text. */
+function wxOps(k){
+  const o = [];
+  const sun = (x, y, r) => { for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4; o.push({ t:"l", x1:x + Math.cos(a)*(r+1.6), y1:y + Math.sin(a)*(r+1.6), x2:x + Math.cos(a)*(r+3.6), y2:y + Math.sin(a)*(r+3.6), col:WX_COL.sun, w:1.5 }); }
+    o.push({ t:"c", x, y, r, col:WX_COL.sun }); };
+  const moon = (x, y, r) => { o.push({ t:"c", x, y, r, col:WX_COL.moon }); o.push({ t:"cut", x:x + r*0.55, y:y - r*0.35, r:r*0.85 }); };
+  const cloud = (x, y, w, col) => { col = col || WX_COL.cloud;
+    o.push({ t:"c", x:x - w*0.28, y:y + w*0.02, r:w*0.21, col }, { t:"c", x:x + w*0.02, y:y - w*0.12, r:w*0.3, col }, { t:"c", x:x + w*0.3, y:y + w*0.04, r:w*0.19, col },
+      { t:"p", pts:[[x - w*0.28, y + w*0.02], [x + w*0.3, y + w*0.04], [x + w*0.3, y + w*0.23], [x - w*0.28, y + w*0.23]], col }); };
+  const drops = (n, heavy) => { for (let i = 0; i < n; i++){ const x = 7 + i * (10 / Math.max(1, n - 1 || 1)) + (n === 1 ? 5 : 0); o.push({ t:"l", x1:x + 1.2, y1:17, x2:x - 0.8, y2:heavy ? 22.5 : 21, col:WX_COL.rain, w:heavy ? 1.7 : 1.4 }); } };
+  const flake = (x, y, s) => { for (let i = 0; i < 3; i++){ const a = i * Math.PI / 3; o.push({ t:"l", x1:x - Math.cos(a)*s, y1:y - Math.sin(a)*s, x2:x + Math.cos(a)*s, y2:y + Math.sin(a)*s, col:WX_COL.snow, w:1.1 }); } };
+  const pellet = (x, y, r) => o.push({ t:"c", x, y, r, col:[255,255,255], stroke:WX_COL.snow, w:1 });
+  switch (k){
+    case "sunny": sun(12, 12, 5); break;
+    case "mostly_sunny": sun(10.5, 10, 4.6); cloud(16, 17, 8.5); break;
+    case "partly_cloudy": sun(9, 8.5, 4); cloud(13.5, 14.5, 14); break;
+    case "mostly_cloudy": sun(7.5, 7, 3.2); cloud(13, 13.5, 17); break;
+    case "overcast": cloud(9.5, 9.5, 11, WX_COL.dark); cloud(13.5, 13.5, 17); break;
+    case "light_rain": cloud(12, 10, 17); drops(2); break;
+    case "rain": cloud(12, 10, 17); drops(3); break;
+    case "heavy_rain": cloud(12, 10, 17, WX_COL.dark); drops(4, true); break;
+    case "storm": cloud(12, 9.5, 17, WX_COL.dark); o.push({ t:"p", pts:[[13,14],[9,19.5],[11.6,19.5],[10,23.5],[15.5,17.5],[12.7,17.5],[14.4,14]], col:WX_COL.bolt, stroke:[120,90,0], w:0.5 }); break;
+    case "snow": cloud(12, 10, 17); flake(8, 19, 1.8); flake(12.5, 21, 1.8); flake(17, 19, 1.8); break;
+    case "heavy_snow": cloud(12, 9.5, 17, WX_COL.dark); [[6.5,18.5],[11,18.5],[15.5,18.5],[8.7,22],[13.2,22],[17.7,22]].forEach(([x,y]) => flake(x, y, 1.5)); break;
+    case "sleet": cloud(12, 10, 17); o.push({ t:"l", x1:8.6, y1:17, x2:7.4, y2:20.5, col:WX_COL.rain, w:1.4 }); pellet(12.5, 19.5, 1.2); o.push({ t:"l", x1:17.6, y1:17, x2:16.4, y2:20.5, col:WX_COL.rain, w:1.4 }); pellet(10, 22.2, 1); pellet(15, 22.2, 1); break;
+    case "freezing_rain": cloud(12, 10, 17); drops(3); [7, 12, 17].forEach(x => o.push({ t:"l", x1:x - 1.6, y1:23, x2:x + 1.6, y2:23, col:WX_COL.snow, w:1.2 })); break;
+    case "hail": cloud(12, 10, 17, WX_COL.dark); [[8,19],[12.5,21],[17,19],[10.2,23],[14.8,23]].forEach(([x,y]) => pellet(x, y, 1.3)); break;
+    case "fog": [7, 11, 15, 19].forEach((y, i) => o.push({ t:"l", x1:3 + (i % 2) * 2, y1:y, x2:21 - (i % 2) * 2, y2:y, col:WX_COL.line, w:1.8 })); break;
+    case "windy": o.push({ t:"l", x1:3, y1:8, x2:16, y2:8, col:WX_COL.line, w:1.8 }, { t:"l", x1:3, y1:12.5, x2:20, y2:12.5, col:WX_COL.line, w:1.8 }, { t:"l", x1:3, y1:17, x2:13, y2:17, col:WX_COL.line, w:1.8 });
+      o.push({ t:"c", x:16, y:6.3, r:1.7, col:null, stroke:WX_COL.line, w:1.5 }, { t:"c", x:20, y:10.8, r:1.7, col:null, stroke:WX_COL.line, w:1.5 }); break;
+    case "clear_night": moon(12, 12, 6.5); break;
+    case "cloudy_night": moon(9.5, 9, 5); cloud(14, 15, 14); break;
+    default: o.push({ t:"c", x:12, y:12, r:8, col:null, stroke:WX_COL.line, w:1.4, dash:true }, { t:"t", x:12, y:15.6, s:10, txt:"?", col:WX_COL.line });
+  }
+  return o;
+}
+let wxUid = 0;
+function wxSvg(k, size, bg){
+  const id = "wxm" + (++wxUid), rgb = c => `rgb(${c.join(",")})`, ops = wxOps(k), cuts = ops.filter(o => o.t === "cut");
+  const body = ops.filter(o => o.t !== "cut").map(o => {
+    if (o.t === "c") return `<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.col ? rgb(o.col) : "none"}"${o.stroke ? ` stroke="${rgb(o.stroke)}" stroke-width="${o.w}"${o.dash ? ` stroke-dasharray="2 2"` : ""}` : ""}${cuts.length && o.col === WX_COL.moon ? ` mask="url(#${id})"` : ""}/>`;
+    if (o.t === "l") return `<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${rgb(o.col)}" stroke-width="${o.w}" stroke-linecap="round"/>`;
+    if (o.t === "p") return `<polygon points="${o.pts.map(p => p.join(",")).join(" ")}" fill="${rgb(o.col)}"${o.stroke ? ` stroke="${rgb(o.stroke)}" stroke-width="${o.w}" stroke-linejoin="round"` : ""}/>`;
+    if (o.t === "t") return `<text x="${o.x}" y="${o.y}" font-size="${o.s}" font-weight="700" text-anchor="middle" fill="${rgb(o.col)}" font-family="Arial, sans-serif">${o.txt}</text>`;
+    return ""; }).join("");
+  const mask = cuts.length ? `<defs><mask id="${id}"><rect width="24" height="24" fill="#fff"/>${cuts.map(c => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="#000"/>`).join("")}</mask></defs>` : "";
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${WX_LABELS[k] || "Weather"}">${mask}${body}</svg>`;
+}
+/* Draw into jsPDF at (x, y), size in points. bg is the panel color, used for the moon cut-out. */
+function wxPdf(doc, k, x, y, size, bg){
+  const s = size / 24, P = (a, b) => [x + a*s, y + b*s];
+  doc.setLineCap("round"); doc.setLineJoin("round");
+  for (const o of wxOps(k)){
+    if (o.t === "c" || o.t === "cut"){
+      const [cx, cy] = P(o.x, o.y), r = o.r * s;
+      if (o.t === "cut"){ doc.setFillColor(...(bg || [255,255,255])); doc.circle(cx, cy, r, "F"); continue; }
+      if (o.col){ doc.setFillColor(...o.col); }
+      if (o.stroke){ doc.setDrawColor(...o.stroke); doc.setLineWidth(o.w * s); if (o.dash) doc.setLineDashPattern([1.5*s, 1.5*s], 0); }
+      doc.circle(cx, cy, r, o.col && o.stroke ? "FD" : o.col ? "F" : "S");
+      if (o.dash) doc.setLineDashPattern([], 0);
+    } else if (o.t === "l"){ const [a, b] = P(o.x1, o.y1), [c, d] = P(o.x2, o.y2); doc.setDrawColor(...o.col); doc.setLineWidth(o.w * s); doc.line(a, b, c, d); }
+    else if (o.t === "p"){ const pts = o.pts.map(p => P(p[0], p[1])), segs = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]);
+      doc.setFillColor(...o.col); if (o.stroke){ doc.setDrawColor(...o.stroke); doc.setLineWidth(o.w * s); }
+      doc.lines(segs, pts[0][0], pts[0][1], [1, 1], o.stroke ? "FD" : "F", true); }
+    else if (o.t === "t"){ const [a, b] = P(o.x, o.y); doc.setFont("helvetica","bold"); doc.setFontSize(o.s * s * 1.4); doc.setTextColor(...o.col); doc.text(o.txt, a, b, { align:"center" }); }
+  }
+  doc.setLineCap("butt");
+}
+/* Approximate local sunrise and sunset by month for western Massachusetts (clock time, DST included).
+   Used only to pick a day or night icon when the weather service didn't supply sunrise and sunset. */
+const WX_SUN = [[7.2,16.7],[6.8,17.3],[6.9,18.9],[6.3,19.5],[5.5,20.1],[5.2,20.4],[5.4,20.3],[6.0,19.7],[6.5,18.8],[7.1,18.0],[6.6,16.4],[7.1,16.2]];
+function wxIsNight(dateStr, hour, w){
+  if (w && w.sunrise && w.sunset){ const sr = +w.sunrise.slice(11,13) + +w.sunrise.slice(14,16)/60, ss = +w.sunset.slice(11,13) + +w.sunset.slice(14,16)/60; return hour < sr || hour >= ss; }
+  const m = +(dateStr || "").slice(5,7) - 1, t = WX_SUN[m >= 0 && m < 12 ? m : 0]; return hour < t[0] || hour >= t[1];
+}
+const WX_DIRS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const wxCompass = deg => (deg === "" || deg == null || isNaN(+deg)) ? "" : WX_DIRS[Math.round(((+deg % 360) + 360) % 360 / 22.5) % 16];
 
 </script>
 <script>/* ---- modules/daily-report.js ---- */
 /* Daily Report module (v2). Loaded by index.html; the host calls only the functions it checks for
    with typeof: drHome, renderDaily, drUpdate, drAction, drSheet, makeDailyFiles, drMarkSent,
-   drHistLabel, drJobKey, drSignName, drSetSignature. Actions and sheets are listed explicitly below.
+   drHistLabel, drJobKey, drSignName, drSetSignature, drRecord.
+   Status comes only from recorded events (exported, shared, submitted); nothing claims delivery. Actions and sheets are listed explicitly below.
    Photos are stored in IndexedDB as "drp:<reportId>:<photoId>". Nothing is sent from here: the
    host's preview -> send -> Sent history flow does that (and DEV safeguards apply). */
 const DR_ACTIONS = new Set(["draddlog","dradddelay","drremove","drcopylogs","drans","drweather","drphotodel","drsign","drunsign",
-  "drreview","drpreview","drjson","drarchive","drrestore","drrevise","drdelhist","drqedit","drqadd","drqdel","drqup","drqreset","drqapply","drnew"]);
+  "drreview","drpreview","drjson","drarchive","drrestore","drrevise","drdelhist","drview","drhist","drqedit","drqadd","drqdel","drqup","drqreset","drqapply","drnew"]);
 const DR_SHEETS = new Set(["drreview","drqedit"]);
 const DR_DEFAULT_QUESTIONS = ["Any accidents or injuries?","Any safety concerns or near misses?","Any schedule delays?","Any weather delays?",
   "Any work areas unavailable?","Any material shortages?","Any trade conflicts?","Any extra work requested?","Any inspections or testing?",
@@ -631,17 +778,19 @@ const drBlankLog = () => ({ trade:"", area:"", phase:"", workers:"", hours:"", w
 const drBlankDelay = () => ({ area:"", cause:"", impact:"", party:"", action:"", status:"Open" });
 function drConfig(){ state.drConfig = state.drConfig || { questions: DR_DEFAULT_QUESTIONS.slice() }; return state.drConfig; }
 function drNew(){
-  return { schemaVersion:2, id:(crypto.randomUUID && crypto.randomUUID()) || uid() + uid(), rev:1, date:ymd(new Date()), job:"",
+  return { schemaVersion:2, id:(crypto.randomUUID && crypto.randomUUID()) || uid() + uid(), rev:1, date:ymd(new Date()), job:(typeof activeJob === "function" && activeJob()) || "",
     author:state.settings.name || "", shift:"Day", address:"",
-    weather:{ source:"manual", fetchedAt:null, place:"", slots:DR_SLOTS.map(time => ({ time, temp:"", condition:"", wind:"", humidity:"", precip:"", ovr:[] })) },
+    weather:{ source:"manual", fetchedAt:null, place:"", slots:DR_SLOTS.map(time => ({ time, temp:"", condition:"", wind:"", dir:"", humidity:"", precip:"", kind:"", ovr:[] })), placeQuery:"", lat:null, lon:null, sunrise:"", sunset:"" },
     conditions:"", logs:[drBlankLog()], delays:[], survey:drConfig().questions.map(q => ({ q, answer:"", note:"" })),
-    notes:"", safety:"", quality:"", tomorrow:"", photos:[], signature:null, createdAt:Date.now(), sentAt:null };
+    notes:"", safety:"", quality:"", tomorrow:"", photos:[], signature:null, createdAt:Date.now(), sentAt:null, events:[] };
 }
 /* Upgrade a v1 draft (from the first DEV build) in place. */
 function drNorm(d){
   if (!d) return d;
   if (Array.isArray(d.weather)) d.weather = { source:"manual", fetchedAt:null, place:"", slots:d.weather.map(w => ({ ...w, ovr:[] })) };
+  d.weather.slots.forEach(x => { if (x.dir === undefined) x.dir = ""; if (x.kind === undefined) x.kind = ""; }); d.stamps = d.stamps || {};
   d.photos = d.photos || []; d.signature = d.signature || null; d.rev = d.rev || 1; d.schemaVersion = 2;
+  if (!d.events) d.events = d.sentAt ? [{ type: window.PIPELINE_DEV ? "exported" : "submitted", at:d.sentAt, test:!!window.PIPELINE_DEV }] : [];
   d.delays = (d.delays || []).map(x => ({ party:"", ...x }));
   return d;
 }
@@ -655,19 +804,55 @@ const drHrs = d => d.logs.reduce((t,l) => t + (parseFloat(l.hours) || 0), 0);
 const drFmtN = n => (Math.round(n * 100) / 100).toString();
 function drHistLabel(){ const d = drCur(); return `${mdy(d.date)}, ${drFmtN(drHrs(d))} labor hrs, ${d.logs.filter(l => l.trade || l.work).length} logs${d.photos.length ? `, ${d.photos.length} photos` : ""}`; }
 
-/* ---------- home card (directly below the time card) ---------- */
+/* ---------- status (from recorded events only) ---------- */
+const DR_STATUS = { none:["Not started",""], draft:["Draft","warn"], ready:["Ready for review","warn"], saved:["Saved draft",""],
+  exported:["Exported","ok"], shared:["Shared","ok"], submitted:["Submission initiated","ok"] };
+function drStatusKey(r){
+  if (!r) return "none";
+  if (state.dailyDraft && r === state.dailyDraft) return drIssues(drNorm(r)).bad.length ? "draft" : "ready";
+  const ev = (r.events || []).map(e => e.type);
+  return ev.includes("submitted") ? "submitted" : ev.includes("shared") ? "shared" : ev.includes("exported") ? "exported" : "saved";
+}
+const drPill = k => `<span class="pill${DR_STATUS[k][1] ? " " + DR_STATUS[k][1] : ""}">${DR_STATUS[k][0]}</span>`;
+/* Latest revision of each report, newest first. */
+function drGroups(){
+  const by = new Map(); (state.dailyHistory || []).forEach(r => { drNorm(r); (by.get(r.id) || by.set(r.id, []).get(r.id)).push(r); });
+  return [...by.values()].map(g => g.sort((a,b) => b.rev - a.rev)).sort((a,b) => (b[0].date || "").localeCompare(a[0].date || "") || (b[0].createdAt || 0) - (a[0].createdAt || 0));
+}
+/* Today's report for the home card: the open draft if it's for today, else today's latest saved report. */
+function drToday(){
+  const t = ymd(new Date()), d = state.dailyDraft ? drNorm(state.dailyDraft) : null;
+  if (d && d.date === t) return d;
+  const g = drGroups().find(g => g[0].date === t); if (g) return g[0];
+  return d;   // an open draft for another date still shows, so it isn't forgotten
+}
+/* Record what actually happened to a PDF. A finished draft moves to history; later events attach to that entry. */
+function drRecord(type, ref){
+  const ev = { type, at:Date.now(), test:!!window.PIPELINE_DEV };
+  if (ref){ const r = (state.dailyHistory || []).find(x => x.id === ref.id && x.rev === ref.rev); if (r){ (r.events = r.events || []).push(ev); save(); } return; }
+  const d = state.dailyDraft || drTemp; if (!d) return;
+  (d.events = d.events || []).push(ev); d.finalizedAt = d.finalizedAt || Date.now();
+  if (type === "submitted") d.sentAt = Date.now();
+  (state.dailyHistory = state.dailyHistory || []).unshift(structuredClone(d)); state.dailyHistory = state.dailyHistory.slice(0, 120);
+  state.dailyDraft = null; drTemp = null; save();
+  // later actions from the same open preview (e.g. Download, then Share) attach to this saved copy
+  if (typeof sheet !== "undefined" && sheet && sheet.type === "preview" && sheet.kind === "daily") sheet.drRef = { id:d.id, rev:d.rev };
+}
+const drMarkSent = () => drRecord("submitted");
+
+/* ---------- home card (full width, below the time card, quieter than it) ---------- */
 function drHome(){
-  const d = state.dailyDraft ? drNorm(state.dailyDraft) : null, j = d && jobOf(d.job);
-  const status = d ? `<span class="pill warn">Draft</span>` : `<span class="pill">Not started</span>`;
-  const sub = d ? `${esc(mdy(d.date))} · ${j ? esc((j.no ? j.no + " " : "") + j.name) : "No project yet"} · ${drFmtN(drHrs(d))} hrs · ${d.photos.length} photos` : "Weather, work logs, delays, photos and sign-off";
-  return `<section class="wcard drcard"><div class="wtop"><div><div class="wlbl">Daily report, ${esc(new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))}</div>
-    <div class="drh">Daily Report</div><div class="note" style="margin:2px 0 0">${sub}</div></div>${status}</div>
-    <button class="btn primary" data-act="tab" data-t="daily">${d ? "Continue report" : "Start today’s report"}</button></section>`;
+  const r = drToday(), k = drStatusKey(r), j = r && jobOf(r.job), isDraft = r && state.dailyDraft === r;
+  const sub = r ? `${esc(new Date(r.date + "T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))} · ${j ? esc((j.no ? j.no + " " : "") + j.name) : "No project yet"} · ${drFmtN(drHrs(r))} hrs${r.rev > 1 ? ` · Rev ${r.rev}` : ""}` : "Weather, work logs, delays, photos and sign-off";
+  const act = !r ? ["tab","Start today’s report"] : isDraft ? ["tab","Continue report"] : ["drview","View report"];
+  return `<section class="wcard drcard"><div class="wtop"><div><div class="wlbl">Daily report</div><div class="drsub">${sub}</div></div>${drPill(k)}</div>
+    <div class="drcbtns"><button class="btn ${r && !isDraft ? "ghost" : "primary"}" data-act="${act[0]}" ${act[0] === "tab" ? `data-t="daily"` : `data-id="${esc(r.id)}" data-rev="${r.rev}"`}>${act[1]}</button>
+    <button class="btn ghost" data-act="drhist">History</button></div></section>`;
 }
 
 /* ---------- form ---------- */
 const drIn = (path, label, opt = {}) => { const v = path.split(".").reduce((o,k) => o == null ? "" : o[k], drCur()) ?? "";
-  const attrs = `data-dr="${path}" ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ""} ${opt.mode ? `inputmode="${opt.mode}"` : ""} autocomplete="off"`;
+  const attrs = `data-dr="${path}" ${opt.list ? `list="${opt.list}"` : ""} ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ""} ${opt.mode ? `inputmode="${opt.mode}"` : ""} autocomplete="off"`;
   return `<label class="field"><span>${label}</span>${opt.area ? `<textarea ${attrs} rows="${opt.rows || 3}">${esc(v)}</textarea>` : `<input ${attrs} type="${opt.type || "text"}" value="${esc(v)}">`}</label>`; };
 const drSec = (title, body, extra = "") => `<article class="line drsec"><div class="sechead">${title}${extra}</div><div class="body">${body}</div></article>`;
 const drPhaseSel = (path, cur) => `<label class="field"><span>Phase code</span><select class="in" data-dr="${path}"><option value="">None</option>${allPhases().map(p => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>`;
@@ -678,11 +863,13 @@ function renderDaily(){
   ${window.PIPELINE_DEV ? `<p class="note">DEV: drafts stay on this device; sending only downloads test copies.</p>` : ""}
   ${drSec("Report details", `<label class="field"><span>Project</span><select class="in" data-dr="job"><option value="">Select project</option>${jobs.map(j => `<option value="${esc(j.key)}" ${d.job === j.key ? "selected" : ""}>${esc((j.no ? j.no + " " : "") + j.name)}</option>`).join("")}</select></label>
     <div class="two">${drIn("date","Report date",{type:"date"})}${drIn("shift","Shift",{ph:"Day"})}</div>${drIn("author","Prepared by")}${drIn("address","Project address (optional)")}`)}
-  ${drSec("Weather", `<div class="drwx"><button class="btn ghost" data-act="drweather">Get weather automatically</button>
-      <p class="note" id="drwxnote">${w.source === "auto" ? `From Open-Meteo${w.place ? ", " + esc(w.place) : ""}, ${new Date(w.fetchedAt).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Edit any value to override it.` : "Uses this phone’s location. Or type it in."}</p></div>
-    ${w.slots.map((s,i) => `<details ${i === 0 ? "open" : ""}><summary>${s.time}${s.temp !== "" ? ` · ${esc(s.temp)}°F ${esc(s.condition)}` : ""}</summary>
-      <div class="two">${drIn(`weather.slots.${i}.temp`,"Temp °F",{mode:"decimal"})}${drIn(`weather.slots.${i}.condition`,"Conditions")}</div>
-      <div class="three">${drIn(`weather.slots.${i}.wind`,"Wind mph",{mode:"decimal"})}${drIn(`weather.slots.${i}.humidity`,"Humidity %",{mode:"decimal"})}${drIn(`weather.slots.${i}.precip`,"Precip in",{mode:"decimal"})}</div></details>`).join("")}
+  ${drSec("Weather", `${drIn("weather.placeQuery","Project town or ZIP, for weather",{ph:"Northampton MA"})}<div class="wxps" id="wxps">${drPanelsHtml(d)}</div><div class="drwx"><button class="btn ghost" data-act="drweather">Get weather automatically</button>
+      <p class="note" id="drwxnote">${w.source === "auto" ? `From Open-Meteo${w.place ? ", " + esc(w.place) : ""}, ${new Date(w.fetchedAt).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Edit any value to override it.` : "Uses the town or ZIP above, or this phone’s location. Or type it in."}</p></div>
+    <datalist id="wxconds">${Object.values(WX_LABELS).filter(l => l !== "Not available").map(l => `<option value="${l}">`).join("")}</datalist>
+    ${w.slots.map((s,i) => `<details><summary>Edit ${s.time}</summary>
+      <div class="two">${drIn(`weather.slots.${i}.temp`,"Temp °F",{mode:"decimal"})}${drIn(`weather.slots.${i}.condition`,"Conditions",{list:"wxconds"})}</div>
+      <div class="two">${drIn(`weather.slots.${i}.wind`,"Wind mph",{mode:"decimal"})}${drIn(`weather.slots.${i}.dir`,"Wind from",{ph:"NW"})}</div>
+      <div class="two">${drIn(`weather.slots.${i}.humidity`,"Humidity %",{mode:"decimal"})}${drIn(`weather.slots.${i}.precip`,"Precip in, prior hour",{mode:"decimal"})}</div></details>`).join("")}
     ${drIn("conditions","Site conditions (optional)",{area:true,rows:2,ph:"Mud at the north entrance, roof open over C wing"})}`)}
   ${drSec("Work logs", d.logs.map((l,i) => `<div class="drcardin"><div class="drrowh"><b>Log ${i+1}</b><button class="linkbtn" data-act="drremove" data-list="logs" data-i="${i}">Remove</button></div>
       <div class="two">${drIn(`logs.${i}.trade`,"Trade / crew",{ph:"Pipefitters"})}${drIn(`logs.${i}.area`,"Area / room",{ph:"Mech room 101"})}</div>
@@ -698,19 +885,35 @@ function renderDaily(){
       <div class="pbtns"><label class="btn primary pbtn"><input id="dr-cam" type="file" accept="image/*" capture="environment" class="sr">Take photo</label><label class="btn ghost pbtn"><input id="dr-files" type="file" accept="image/*" multiple class="sr">Photo library</label></div>`)}
   ${drSec("Sign-off (optional)", d.signature ? `<div class="drsig"><img src="${d.signature.png}" alt="Signature of ${esc(d.signature.name)}"><p class="note">${esc(d.signature.name)}, ${new Date(d.signature.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</p><button class="btn ghost" data-act="drunsign">Remove signature</button></div>`
       : `<button class="btn ghost" style="width:100%" data-act="drsign">Sign report</button>`)}
-  ${drSec("Report history", hist.length ? hist.map((r,i) => { const j = jobOf(r.job);
-      return `<div class="drhist"><div><b>${esc(mdy(r.date))} · ${esc(j ? (j.no ? j.no + " " : "") + j.name : "No project")}</b><span class="note">${r.sentAt ? `Sent ${new Date(r.sentAt).toLocaleDateString("en-US",{month:"short",day:"numeric"})}` : "Archived"}${r.rev > 1 ? `, revision ${r.rev}` : ""}</span></div>
-        <div class="drhb"><button class="linkbtn" data-act="drrevise" data-i="${i}">${r.sentAt ? "Revise" : "Reopen"}</button><button class="linkbtn" data-act="drdelhist" data-i="${i}">Delete</button></div></div>`; }).join("") : `<p class="note">No past reports on this device.</p>`)}
-  <div class="drend"><button class="btn ghost" data-act="drjson">Download data (JSON)</button><button class="btn ghost" data-act="drarchive">Save to history and start new</button></div>
+  <div id="drhistsec">${drSec("Report history", drHistHtml())}</div>
+  <div class="drend"><button class="btn ghost" data-act="drarchive">Save to history and start new</button>
+    <details class="drmore"><summary>Advanced</summary><p class="note">Structured data for office automation. The PDF is the report people read.</p><button class="btn ghost" style="width:100%" data-act="drjson">Download data (JSON)</button></details></div>
   </main>
   <div class="bar"><div class="wrap" style="display:flex;gap:10px"><button class="btn go" style="flex:1" data-act="drreview">Review and send</button></div></div>`;
   drThumbs(); renderSheet();
+}
+function drHistHtml(){
+  const groups = drGroups(); if (!groups.length) return `<p class="note">No past reports on this device.</p>`;
+  const row = (r, main) => { const j = jobOf(r.job);
+    return `<div class="drhist${main ? "" : " old"}"><div><b>${esc(mdy(r.date))} · ${esc(j ? (j.no ? j.no + " " : "") + j.name : "No project")}</b>
+      <span class="note">Rev ${r.rev} · ${drPill(drStatusKey(r))}${(r.events || []).some(e => e.test) ? " · test" : ""}</span></div>
+      <div class="drhb"><button class="linkbtn" data-act="drview" data-id="${esc(r.id)}" data-rev="${r.rev}">View PDF</button>
+      ${main ? `<button class="linkbtn" data-act="drrevise" data-id="${esc(r.id)}">Revise</button>` : ""}
+      <button class="linkbtn" data-act="drdelhist" data-id="${esc(r.id)}" data-rev="${r.rev}">Delete copy</button></div></div>`; };
+  return groups.map(g => row(g[0], true) + (g.length > 1 ? `<details class="drrevs"><summary>Earlier revisions (${g.length - 1})</summary>${g.slice(1).map(r => row(r, false)).join("")}</details>` : "")).join("")
+    + `<p class="note" style="margin-top:8px">Deleting removes the copy on this device only. It does not delete anything the office received.</p>`;
 }
 function drUpdate(el){
   const d = drTouch(), path = el.dataset.dr;
   if (path.startsWith("photocap.")){ const p = d.photos.find(x => x.id === path.slice(9)); if (p) p.caption = el.value; save(); return; }
   const parts = path.split("."), k = parts.pop(), o = parts.reduce((a,b) => a[b], d); o[k] = el.value;
-  const m = path.match(/^weather\.slots\.(\d+)\.(\w+)$/); if (m){ const s = d.weather.slots[+m[1]]; if (!s.ovr.includes(m[2])) s.ovr.push(m[2]); }
+  const m = path.match(/^weather\.slots\.(\d+)\.(\w+)$/);
+  if (m){ const s = d.weather.slots[+m[1]]; if (!s.ovr.includes(m[2])) s.ovr.push(m[2]); const ps = document.getElementById("wxps"); if (ps) ps.innerHTML = drPanelsHtml(d); }
+  // who wrote each entry and when it was last changed (shown on the PDF like Raken)
+  const who = d.author || state.settings.name || "", li = path.match(/^(logs|delays)\.(\d+)\./);
+  if (li){ const it = d[li[1]][+li[2]]; it.by = it.by || who; it.at = Date.now(); }
+  else if (/^(notes|safety|quality|tomorrow|conditions)$/.test(path)) d.stamps[path] = { by:who, at:Date.now() };
+  else { const sv = path.match(/^survey\.(\d+)\.note$/); if (sv){ const q = d.survey[+sv[1]]; q.by = who; q.at = Date.now(); } }
   save();
 }
 
@@ -733,8 +936,8 @@ async function drAddPhotos(list){
   save(); render();
 }
 document.addEventListener("change", e => { const id = e.target && e.target.id; if ((id === "dr-cam" || id === "dr-files") && typeof tab !== "undefined" && tab === "daily"){ drAddPhotos(e.target.files); e.target.value = ""; } });
-function drRefCount(rid){ return (state.dailyDraft && state.dailyDraft.id === rid ? 1 : 0) + (state.dailyHistory || []).filter(r => r.id === rid).length; }
-function drDropPhotos(r){ if (drRefCount(r.id) > 0) return; (r.photos || []).forEach(p => idb.del(drPhotoKey(r.id, p.id)).catch(() => {})); }
+function drPhotoUsed(rid, pid){ return [state.dailyDraft, ...(state.dailyHistory || [])].some(r => r && r.id === rid && (r.photos || []).some(p => p.id === pid)); }
+function drDropPhotos(r){ (r.photos || []).forEach(p => { if (!drPhotoUsed(r.id, p.id)) idb.del(drPhotoKey(r.id, p.id)).catch(() => {}); }); }
 
 /* ---------- weather (Open-Meteo, no key; manual values always win) ---------- */
 const WMO = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",
@@ -742,25 +945,52 @@ const WMO = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",
 function drWeatherURL(lat, lon, date){
   const days = (Date.now() - new Date(date + "T12:00").getTime()) / 864e5;
   const base = days > 80 ? "https://archive-api.open-meteo.com/v1/archive" : "https://api.open-meteo.com/v1/forecast";
-  return `${base}?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&start_date=${date}&end_date=${date}`;
+  return `${base}?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&start_date=${date}&end_date=${date}`;
 }
-function drApplyWeather(d, data){
+/* Values only fill fields the person hasn't typed. Slots later than now are marked forecast. */
+function drApplyWeather(d, data, now){
   const h = data && data.hourly; if (!h || !h.time) throw new Error("no data");
+  now = now || Date.now();
+  if (data.daily && data.daily.sunrise){ d.weather.sunrise = data.daily.sunrise[0] || ""; d.weather.sunset = data.daily.sunset[0] || ""; }
+  let any = false;
   DR_SLOT_HR.forEach((hr, i) => { const idx = h.time.findIndex(t => +t.slice(11,13) === hr); if (idx < 0) return; const s = d.weather.slots[i];
-    const val = { temp: Math.round(h.temperature_2m[idx]), condition: WMO[h.weather_code[idx]] || "", wind: Math.round(h.wind_speed_10m[idx]), humidity: Math.round(h.relative_humidity_2m[idx]), precip: (Math.round((h.precipitation[idx] || 0) * 100) / 100) };
-    Object.entries(val).forEach(([k,v]) => { if (!s.ovr.includes(k) && v !== null && !Number.isNaN(v)) s[k] = String(v); }); });
-  d.weather.source = "auto"; d.weather.fetchedAt = Date.now();
+    if (h.temperature_2m[idx] == null){ return; }
+    const val = { temp: Math.round(h.temperature_2m[idx]), condition: WMO[h.weather_code[idx]] || "", wind: Math.round(h.wind_speed_10m[idx]), dir: wxCompass(h.wind_direction_10m ? h.wind_direction_10m[idx] : ""),
+      humidity: Math.round(h.relative_humidity_2m[idx]), precip: (Math.round((h.precipitation[idx] || 0) * 100) / 100) };
+    Object.entries(val).forEach(([k,v]) => { if (!s.ovr.includes(k) && v !== null && v !== "" && !Number.isNaN(v)) s[k] = String(v); });
+    s.kind = new Date(`${d.date}T${String(hr).padStart(2,"0")}:00`).getTime() > now ? "forecast" : "model"; any = true; });
+  if (!any) throw new Error("no data for that date");
+  d.weather.source = "auto"; d.weather.fetchedAt = now;
+}
+async function drGeocode(q){
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json&countryCode=US`);
+  const j = await r.json(); const hit = (j.results || [])[0]; if (!hit) throw new Error("not found");
+  return { lat:hit.latitude, lon:hit.longitude, place:[hit.name, hit.admin1].filter(Boolean).join(", ") };
 }
 function drGetWeather(){
-  const d = drTouch(), note = document.getElementById("drwxnote");
-  if (!navigator.geolocation){ toast("Location isn’t available. Type the weather in."); return; }
-  if (note) note.textContent = "Getting your location…";
-  navigator.geolocation.getCurrentPosition(async pos => {
-    const { latitude:lat, longitude:lon } = pos.coords;
+  const d = drTouch(), note = document.getElementById("drwxnote"), q = (d.weather.placeQuery || "").trim();
+  const say = t => { if (note) note.textContent = t; };
+  const go = async (lat, lon, place) => {
     try { const r = await fetch(drWeatherURL(lat, lon, d.date)); if (!r.ok) throw new Error(r.status);
-      drApplyWeather(d, await r.json()); d.weather.place = `${lat.toFixed(2)}, ${lon.toFixed(2)}`; save(); render(); toast("Weather filled in. Edit anything that’s off.");
-    } catch(e){ if (note) note.textContent = "Couldn’t get the weather here. Type it in."; toast("Couldn’t reach the weather service."); }
-  }, () => { if (note) note.textContent = "Location is off for this app. Type the weather in."; toast("Location permission was declined."); }, { enableHighAccuracy:false, timeout:15000, maximumAge:600000 });
+      drApplyWeather(d, await r.json()); Object.assign(d.weather, { lat, lon, place }); save(); render(); toast("Weather filled in. Edit anything that’s off.");
+    } catch(e){ say("Weather isn’t available for this place and date. Type it in."); toast("Couldn’t get the weather."); } };
+  if (q){ say("Looking up " + q + "…"); drGeocode(q).then(g => go(g.lat, g.lon, g.place), () => say(`Couldn’t find “${q}”. Try the town name, like Northampton MA.`)); return; }
+  if (!navigator.geolocation){ say("Enter the project town or ZIP above, or type the weather in."); return; }
+  say("Getting this phone’s location…");
+  navigator.geolocation.getCurrentPosition(pos => go(pos.coords.latitude, pos.coords.longitude, "this phone’s location"),
+    () => say("Location is off. Enter the project town or ZIP above, or type the weather in."), { enableHighAccuracy:false, timeout:15000, maximumAge:600000 });
+}
+const DR_KIND = { model:"Historical model data", forecast:"Forecast", manual:"Entered by hand" };
+function drSlotInfo(d, i){
+  const s = d.weather.slots[i], has = s.temp !== "" || s.condition, edited = s.ovr.length > 0 && s.kind;
+  return { s, has, night:wxIsNight(d.date, DR_SLOT_HR[i], d.weather), icon:wxKey(s.condition, wxIsNight(d.date, DR_SLOT_HR[i], d.weather)),
+    label: !has ? "Not available" : !s.kind ? DR_KIND.manual : DR_KIND[s.kind] + (edited ? ", edited" : "") };
+}
+function drPanelsHtml(d){
+  return d.weather.slots.map((s, i) => { const x = drSlotInfo(d, i);
+    return `<div class="wxp${x.has ? "" : " empty"}"><div class="wxt">${esc(s.time)}</div><div class="wxm">${wxSvg(x.icon, 40)}<b>${s.temp !== "" ? esc(s.temp) + "°" : "–"}</b></div>
+      <div class="wxc">${esc(s.condition || "Not available")}</div><div class="wxd">${s.wind !== "" ? `Wind ${esc(s.wind)} mph${s.dir ? " " + esc(s.dir) : ""}` : "Wind –"} · ${s.humidity !== "" ? esc(s.humidity) + "% RH" : "RH –"}<br>Precip ${s.precip !== "" ? esc(s.precip) + " in" : "–"} (prior hour)</div>
+      <div class="wxk">${esc(x.label)}</div></div>`; }).join("");
 }
 
 /* ---------- review ---------- */
@@ -787,7 +1017,7 @@ function drSheet(){
   return `<h2>Review daily report</h2><p class="sub">${j ? esc((j.no ? j.no + " " : "") + j.name) : "No project"}, ${esc(mdy(d.date))}</p>
     ${bad.length ? `<div class="issues bad"><strong>Fix before sending</strong><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="issues good"><strong>Ready: ${drFmtN(drHrs(d))} labor hrs, ${d.photos.length} photos${d.signature ? ", signed" : ""}</strong></div>`}
     ${warn.length ? `<div class="issues bad" style="background:transparent;border:1.5px solid var(--warn)"><ul>${warn.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-    <div class="stack"><button class="btn go" data-act="drpreview" ${bad.length ? "disabled" : ""}>Preview PDF</button><button class="btn ghost" data-act="drjson" ${bad.length ? "disabled" : ""}>Download data (JSON)</button></div>`;
+    <div class="stack"><button class="btn go" data-act="drpreview" ${bad.length ? "disabled" : ""}>Preview PDF</button></div>`;
 }
 
 /* ---------- PDF (letterhead, Raken-style sections) ---------- */
@@ -795,61 +1025,128 @@ const drV = x => { const s = (x ?? "").toString().trim(); return s || "—"; };
 function drBlobURL(blob){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); }); }
 async function buildDailyPdf(d){
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:"pt", format:"letter" }), j = jobOf(d.job) || { name:"", no:"" };
-  const W = 612, L = 40, R = 572, navy = [0,20,59], blue = [19,127,192], gray = [232,237,243];
-  doc.addImage(SR_LH, "JPEG", L, 26, 170, 170*265/700);
-  doc.setFont("helvetica","bold"); doc.setFontSize(20); doc.setTextColor(...navy); doc.text("DAILY REPORT", R, 48, { align:"right" });
-  doc.setFont("helvetica","normal"); doc.setFontSize(10);
-  doc.text(new Date(d.date + "T12:00").toLocaleDateString("en-US",{ weekday:"long", month:"long", day:"numeric", year:"numeric" }), R, 64, { align:"right" });
-  doc.setFontSize(8); doc.setTextColor(90); doc.text(`Report ${d.id.slice(0,8).toUpperCase()}${d.rev > 1 ? ` · Revision ${d.rev}` : ""}`, R, 77, { align:"right" });
-  let y = 104;
-  const info = [["Project", `${j.no ? j.no + "  " : ""}${j.name}`], ["Prepared by", d.author], ["Shift", d.shift], ...(d.address.trim() ? [["Address", d.address]] : [])];
-  doc.autoTable({ startY:y, margin:{ left:L, right:W-R }, theme:"plain", body:info, styles:{ fontSize:9.5, cellPadding:{ top:2, bottom:2, left:0, right:4 }, textColor:30 },
-    columnStyles:{ 0:{ cellWidth:80, fontStyle:"bold", textColor:navy } } });
-  y = doc.lastAutoTable.finalY + 8;
-  const head = t => { if (y > 700){ doc.addPage(); y = 50; } doc.setFillColor(...gray); doc.rect(L, y, R-L, 18, "F"); doc.setFillColor(...blue); doc.rect(L, y, 4, 18, "F");
-    doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...navy); doc.text(t.toUpperCase(), L + 12, y + 12.5); y += 24; };
-  const tbl = (cols, rows, widths, opt = {}) => { doc.autoTable({ startY:y, margin:{ left:L, right:W-R }, head:[cols], body:rows, theme:"grid",
-      styles:{ fontSize:8.5, cellPadding:4, textColor:30, lineColor:[200,208,218], lineWidth:0.5, overflow:"linebreak" }, headStyles:{ fillColor:[246,248,251], textColor:navy, fontStyle:"bold" },
-      columnStyles:Object.fromEntries((widths || []).map((w,i) => [i, w ? { cellWidth:w } : {}])), ...opt }); y = doc.lastAutoTable.finalY + 14; };
-  const para = (label, text) => { const t = (text || "").trim(); if (!t) return false; doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(...navy); if (y > 730){ doc.addPage(); y = 50; } doc.text(label, L, y); y += 12;
-    doc.setFont("helvetica","normal"); doc.setTextColor(30); doc.splitTextToSize(t, R-L).forEach(line => { if (y > 740){ doc.addPage(); y = 50; } doc.text(line, L, y); y += 12; }); y += 6; return true; };
-  head("Weather");
-  const ws = d.weather.slots;
-  if (ws.some(s => s.temp !== "" || s.condition || s.wind !== "" || s.humidity !== "" || s.precip !== ""))
-    tbl(["Time","Temp","Conditions","Wind","Humidity","Precip."], ws.map(s => [s.time, s.temp !== "" ? `${s.temp}°F` : "—", drV(s.condition), s.wind !== "" ? `${s.wind} mph` : "—", s.humidity !== "" ? `${s.humidity}%` : "—", s.precip !== "" ? `${s.precip} in` : "—"]), [60,50,null,60,60,60]);
-  else { doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Not recorded.", L, y); y += 16; }
-  if (d.weather.source === "auto"){ doc.setFontSize(7.5); doc.setTextColor(110); doc.text(`Source: Open-Meteo${d.weather.slots.some(s => s.ovr.length) ? ", with field edits" : ""}.`, L, y - 8); y += 4; }
-  para("Site conditions", d.conditions);
-  head("Work logs");
+  const W = 612, L = 36, R = 576, CW = R - L, navy = [0,20,59], blue = [19,90,150], light = [244,246,249], line = [205,212,222], grayT = [120,128,140];
+  const TOP = 50, BOT = 736, FULL = BOT - TOP, BAR = 22, GAP = 10, LH = 12.5;
+  const stamp = x => x && x.at ? `${x.by ? x.by + " | " : ""}${new Date(x.at).toLocaleString("en-US",{ month:"numeric", day:"numeric", year:"2-digit", hour:"numeric", minute:"2-digit" })}` : "";
+  const projName = `${j.no ? j.no + "  " : ""}${j.name}`;
+  // ---- header: letterhead, project band, date strip ----
+  doc.addImage(SR_LH, "JPEG", L, 22, 150, 150*265/700);
+  doc.setFont("helvetica","bold"); doc.setFontSize(19); doc.setTextColor(...navy); doc.text("DAILY REPORT", R, 44, { align:"right" });
+  doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...grayT);
+  doc.text(`Report ${d.id.slice(0,8).toUpperCase()}${d.rev > 1 ? `  ·  Revision ${d.rev}` : ""}`, R, 57, { align:"right" });
+  let y = 86;
+  const addr = (d.address || "").trim(), bandH = addr ? 40 : 30;
+  doc.setFillColor(...blue); doc.rect(L, y, CW, bandH, "F");
+  doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.setTextColor(255);
+  doc.text(doc.splitTextToSize(projName || "Project", CW - 170)[0], L + 10, y + 19);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.text("M.J. Moran, Inc.", R - 10, y + 19, { align:"right" });
+  if (addr){ doc.setFontSize(9); doc.text(doc.splitTextToSize(addr, CW - 20)[0], L + 10, y + 33); }
+  y += bandH; doc.setFillColor(...navy); doc.rect(L, y, CW, 18, "F"); doc.setFontSize(9); doc.setTextColor(255);
+  const strip = [["Date", new Date(d.date + "T12:00").toLocaleDateString("en-US",{ weekday:"short", month:"2-digit", day:"2-digit", year:"numeric" })], ["Job #", j.no || "—"], ["Shift", d.shift || "—"], ["Prepared by", d.author || "—"]];
+  strip.forEach(([k,v], n) => { const x = L + 10 + n * (CW / 4); doc.setFont("helvetica","bold"); doc.text(k, x, y + 12.5); doc.setFont("helvetica","normal"); doc.text(String(v), x + doc.getTextWidth(k) + 5, y + 12.5); });
+  y += 18 + 14;
+  // ---- layout helpers: a section bar is only drawn together with its content ----
+  let pend = null;
+  const newPage = () => { doc.addPage(); y = TOP; };
+  const drawBar = (t, right) => { doc.setFillColor(...blue); doc.rect(L, y, CW, BAR, "F"); doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(255);
+    doc.text(t, W / 2, y + 14.8, { align:"center" }); if (right){ doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(right, R - 10, y + 14.5, { align:"right" }); } y += BAR; };
+  const place = est => { const need = (pend ? BAR + GAP : 0) + est, room = BOT - y;
+    if (need > room && y > TOP + 1 && (need <= Math.min(FULL, 260) || need - room < 70 || room < (pend ? BAR + GAP : 0) + 60)) newPage();
+    if (pend){ drawBar(pend); y += GAP; pend = null; } };
+  const head = t => { if (pend) place(0); pend = t; };
+  const empty = t => { if (pend) place(0); if (BOT - y < BAR + 12) newPage(); drawBar(t, "No entry"); y += 12; };
+  const done = h => { y += h + 16; };
+  const colW = ws => { const fixed = ws.reduce((a,w) => a + (w || 0), 0), flex = ws.filter(w => !w).length || 1; return ws.map(w => w || (CW - fixed) / flex); };
+  const estRows = (rows, ws) => { doc.setFontSize(8.5); const cw = colW(ws); return rows.reduce((t, r) => t + 10 + 10.6 * Math.max(1, ...r.map((c,k) => doc.splitTextToSize(String(c ?? ""), Math.max(10, cw[k] - 10)).length)), 0); };
+  const tbl = (cols, rows, ws, opt = {}) => { place(22 + estRows(rows, ws) + (opt.foot ? 20 : 0));
+    doc.autoTable({ startY:y, margin:{ left:L, right:W-R, top:TOP, bottom:792 - BOT }, head:[cols], body:rows, theme:"plain", showHead:"everyPage", rowPageBreak:"avoid",
+      styles:{ fontSize:8.5, cellPadding:{ top:5, bottom:5, left:6, right:6 }, textColor:30, overflow:"linebreak", valign:"top", lineColor:line, lineWidth:{ bottom:0.4 } },
+      headStyles:{ textColor:navy, fontStyle:"bold", fillColor:[255,255,255], lineWidth:{ bottom:0.8 }, lineColor:[160,170,185] },
+      alternateRowStyles:{ fillColor:light },
+      footStyles:{ fillColor:[222,227,234], textColor:navy, fontStyle:"bold" },
+      columnStyles:Object.fromEntries((ws || []).map((w,i) => [i, w ? { cellWidth:w } : {}])), ...opt });
+    y = doc.lastAutoTable.finalY + 18; };
+  // description cell with the author stamp underneath, in gray
+  const withStamp = (data) => { if (data.section !== "body" || !data.cell.raw || typeof data.cell.raw !== "object" || !data.cell.raw.st) return;
+    doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(150); doc.text(data.cell.raw.st, data.cell.x + 6, data.cell.y + data.cell.height - 5); };
+  const descCell = (text, st) => ({ content: text + (st ? "\n " : ""), st });
+  const para = (text, st, numbered) => { const t = (text || "").trim(); if (!t) return;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5); const lines = doc.splitTextToSize(t, CW - (numbered ? 30 : 16));
+    place(LH * Math.min(lines.length, 3) + 8); doc.setTextColor(30);
+    if (numbered){ doc.setFont("helvetica","bold"); doc.text(numbered, L + 8, y + 9); doc.setFont("helvetica","normal"); }
+    lines.forEach(l => { if (y + LH > BOT) newPage(); doc.text(l, L + (numbered ? 22 : 8), y + 9); y += LH; });
+    if (st){ doc.setFontSize(7); doc.setTextColor(150); doc.text(st, L + (numbered ? 22 : 8), y + 7); y += 10; } y += 10; };
+  // ---- weather: three panels ----
+  const ws = d.weather.slots, anyWx = ws.some(s => s.temp !== "" || s.condition);
+  head("Weather"); place(112);
+  const pw = (CW - 16) / 3;
+  ws.forEach((s, i) => { const x = L + i * (pw + 8), info = drSlotInfo(d, i);
+    doc.setDrawColor(...line); doc.setLineWidth(0.6); doc.setFillColor(255,255,255); doc.roundedRect(x, y, pw, 96, 4, 4, "FD");
+    doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...navy); doc.text(s.time.replace(" AM",":00 AM").replace(" PM",":00 PM"), x + pw/2, y + 13, { align:"center" });
+    const tStr = s.temp !== "" ? `${s.temp}°` : "–"; doc.setFontSize(24); doc.setTextColor(20);
+    const tw = doc.getTextWidth(tStr), gx = x + pw/2 - (tw + 6 + 40)/2;
+    doc.text(tStr, gx, y + 46); wxPdf(doc, info.icon, gx + tw + 6, y + 17, 40, [255,255,255]);
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(30); doc.text(s.condition || "Not available", x + pw/2, y + 62, { align:"center", maxWidth:pw - 10 });
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.4); doc.setTextColor(70);
+    doc.text(`Wind: ${s.wind !== "" ? s.wind + " mph" + (s.dir ? " " + s.dir : "") : "—"}  |  Humidity: ${s.humidity !== "" ? s.humidity + "%" : "—"}`, x + pw/2, y + 75, { align:"center" });
+    doc.text(`Precip. (prior hr): ${s.precip !== "" ? s.precip + " in" : "—"}`, x + pw/2, y + 84.5, { align:"center" });
+    doc.setFontSize(6.5); doc.setTextColor(...grayT); doc.text(info.label.toUpperCase(), x + pw/2, y + 92.5, { align:"center" }); });
+  y += 96 + 8;
+  doc.setFont("helvetica","normal"); doc.setFontSize(7.3); doc.setTextColor(...grayT);
+  doc.text(!anyWx ? "Weather not recorded." : d.weather.source === "auto"
+    ? `Source: Open-Meteo${d.weather.place ? " for " + d.weather.place : ""}, retrieved ${new Date(d.weather.fetchedAt).toLocaleString("en-US",{ month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit" })}. Model data, not an on-site reading.${ws.some(s => s.ovr.length) ? " Some values edited in the field." : ""}`
+    : "Weather entered by hand.", L, y + 6); y += 16;
+  if ((d.conditions || "").trim()){ doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(...navy); place(30); doc.text("Site conditions", L + 8, y + 9); y += 14; para(d.conditions, stamp(d.stamps.conditions)); }
+  y += 4;
+  // ---- work logs ----
   const logs = d.logs.filter(l => l.trade || l.work || l.hours || l.area);
-  if (logs.length) tbl(["Trade / crew","Area","Phase","Workers","Hours","Work performed"], logs.map(l => [drV(l.trade), drV(l.area), drV(l.phase), drV(l.workers), drV(l.hours), drV(l.work)]), [80,70,40,44,38,null],
-      { foot:[["Total","","","",drFmtN(drHrs(d)),""]], footStyles:{ fillColor:[246,248,251], textColor:navy, fontStyle:"bold" } });
-  else { doc.setFontSize(9); doc.setTextColor(90); doc.text("No work logged.", L, y); y += 16; }
-  head("Delays and hold-ups");
-  if (d.delays.length) tbl(["What happened","Location","Hrs","Responsible","Status","Action / notified"], d.delays.map(x => [drV(x.cause), drV(x.area), drV(x.impact), drV(x.party), drV(x.status), drV(x.action)]), [null,70,30,70,46,120]);
-  else { doc.setFontSize(9); doc.setTextColor(90); doc.text("None reported.", L, y); y += 16; }
-  head("Daily questions");
-  tbl(["Question","Answer","Details"], d.survey.map(s => [s.q, s.answer || "Not answered", (s.note || "").trim()]), [220,70,null],
-    { didParseCell: c => { if (c.section === "body" && c.column.index === 1 && c.cell.raw === "Yes") { c.cell.styles.fontStyle = "bold"; c.cell.styles.textColor = [160,50,40]; } } });
-  const notes = [["General notes", d.notes], ["Safety observations", d.safety], ["Quality observations", d.quality], ["Planned work tomorrow", d.tomorrow]].filter(([,t]) => (t || "").trim());
-  if (notes.length){ head("Notes and look-ahead"); notes.forEach(([l,t]) => para(l, t)); }
+  if (logs.length){ head("Work Logs");
+    tbl(["Trade / crew","Area","Phase","Description","Crew","Hours"], logs.map(l => [drV(l.trade), drV(l.area), drV(l.phase), descCell(drV(l.work), stamp(l)), drV(l.workers), drV(l.hours)]), [78,64,38,null,44,40],
+      { foot:[["Total","","","", String(logs.reduce((t,l) => t + (parseFloat(l.workers) || 0), 0) || ""), drFmtN(drHrs(d))]], didDrawCell:withStamp,
+        columnStyles:{ 0:{ cellWidth:78, fontStyle:"bold" }, 1:{ cellWidth:64 }, 2:{ cellWidth:38 }, 4:{ cellWidth:44, halign:"center" }, 5:{ cellWidth:40, halign:"center" } } }); }
+  else empty("Work Logs");
+  // ---- delays ----
+  if (d.delays.length){ head("Delays and Hold-ups");
+    tbl(["What happened","Location","Labor hrs","Responsible","Status","Notified / action"], d.delays.map(x => [descCell(drV(x.cause), stamp(x)), drV(x.area), drV(x.impact), drV(x.party), drV(x.status), drV(x.action)]), [null,66,46,70,44,110], { didDrawCell:withStamp }); }
+  else empty("Delays and Hold-ups");
+  // ---- notes sections, "No entry" when blank ----
+  const noteSec = (title, text, st) => { if ((text || "").trim()){ head(title); para(text, st, "1."); } else empty(title); };
+  noteSec("General Notes", d.notes, stamp(d.stamps.notes));
+  noteSec("Site Safety Observations", d.safety, stamp(d.stamps.safety));
+  noteSec("Quality Control Observations", d.quality, stamp(d.stamps.quality));
+  noteSec("Planned Work Tomorrow", d.tomorrow, stamp(d.stamps.tomorrow));
+  // ---- survey grid with N/A, No, Yes boxes ----
+  head("Survey");
+  const ans = ["N/A","No","Yes"];
+  tbl(["Question","N/A","No","Yes","Description"], d.survey.map((q, n) => [`${n + 1}.  ${q.q}`, "", "", "", descCell((q.note || "").trim() || (q.answer ? "" : "Not answered"), q.note && q.note.trim() ? stamp(q) : "")]), [190,30,30,30,null],
+    { didDrawCell: c => { withStamp(c); if (c.section === "body" && c.column.index >= 1 && c.column.index <= 3){ const q = d.survey[c.row.index], bx = c.cell.x + c.cell.width/2 - 5, by = c.cell.y + 5;
+        doc.setDrawColor(110); doc.setLineWidth(0.6); doc.rect(bx, by, 10, 10);
+        if (q.answer === ans[c.column.index - 1]){ doc.setDrawColor(...navy); doc.setLineWidth(1.4); doc.lines([[2.6,3],[4.6,-6.4]], bx + 2.2, by + 5.2); } } },
+      headStyles:{ textColor:navy, fontStyle:"bold", fillColor:[255,255,255], lineWidth:{ bottom:0.8 }, lineColor:[160,170,185], halign:"left" },
+      columnStyles:{ 0:{ cellWidth:190 }, 1:{ cellWidth:30, halign:"center" }, 2:{ cellWidth:30, halign:"center" }, 3:{ cellWidth:30, halign:"center" } } });
+  // ---- photos ----
   if (d.photos.length){
-    head(`Photos (${d.photos.length})`); const pw = (R - L - 16) / 2, ph = pw * 0.75; let col = 0;
+    head(`Photos (${d.photos.length})`); const pw2 = (CW - 16) / 2, ph = pw2 * 0.75; let col = 0; place(ph + 34);
     for (const p of d.photos){ let v = null; try { v = await idb.get(drPhotoKey(d.id, p.id)); } catch(e){}
-      if (!v) continue; if (y + ph + 24 > 750){ doc.addPage(); y = 50; col = 0; }
-      const x = L + col * (pw + 16), url = await drBlobURL(new Blob([v.buf], { type:v.type }));
+      if (!v) continue; if (col === 0 && y + ph + 34 > BOT) newPage();
+      const x = L + col * (pw2 + 16), url = await drBlobURL(new Blob([v.buf], { type:v.type }));
       const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
-      if (im){ const sc = Math.min(pw / im.width, ph / im.height), iw = im.width * sc, ih = im.height * sc; doc.addImage(url, "JPEG", x + (pw - iw)/2, y + (ph - ih)/2, iw, ih); }
-      doc.setDrawColor(200,208,218); doc.rect(x, y, pw, ph); doc.setFontSize(8); doc.setTextColor(60); doc.text(doc.splitTextToSize(p.caption || "", pw).slice(0,2), x, y + ph + 11);
-      if (col === 1){ y += ph + 30; col = 0; } else col = 1; }
-    if (col === 1) y += ph + 30;
+      if (im){ const sc = Math.min(pw2 / im.width, ph / im.height), iw = im.width * sc, ih = im.height * sc; doc.addImage(url, "JPEG", x + (pw2 - iw)/2, y + (ph - ih)/2, iw, ih); }
+      doc.setDrawColor(...line); doc.setLineWidth(0.6); doc.rect(x, y, pw2, ph); doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(60);
+      doc.text(doc.splitTextToSize(p.caption || "", pw2).slice(0,2), x, y + ph + 12);
+      if (col === 1){ y += ph + 36; col = 0; } else col = 1; }
+    if (col === 1) y += ph + 36;
   }
-  if (d.signature){ if (y > 660){ doc.addPage(); y = 50; } head("Sign-off"); doc.addImage(d.signature.png, "PNG", L, y, 180, 44); doc.setDrawColor(120); doc.line(L, y + 46, L + 220, y + 46);
-    doc.setFontSize(9); doc.setTextColor(30); doc.text(`${d.signature.name}, ${new Date(d.signature.at).toLocaleString("en-US",{ month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" })}`, L, y + 58); y += 70; }
+  // ---- sign-off ----
+  if (d.signature){ head("Sign-off"); place(84); doc.addImage(d.signature.png, "PNG", L + 8, y, 180, 44); doc.setDrawColor(120); doc.setLineWidth(0.6); doc.line(L + 8, y + 46, L + 228, y + 46);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(30); doc.text(`${d.signature.name}, ${new Date(d.signature.at).toLocaleString("en-US",{ month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" })}`, L + 8, y + 60); y += 78; }
+  if (pend) place(0);
+  // ---- footer ----
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(110);
-    doc.text(`M.J. Moran Pipeline · Daily Report · ${j.no ? j.no + " " : ""}${j.name} · ${mdy(d.date)}`, L, 770); doc.text(`Page ${i} of ${n}`, R, 770, { align:"right" });
-    if (window.PIPELINE_DEV){ doc.setFontSize(9); doc.setTextColor(166,75,0); doc.text("DEVELOPMENT TEST — NOT A SUBMITTED REPORT", W/2, 782, { align:"center" }); } }
+  for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setDrawColor(...line); doc.setLineWidth(0.5); doc.line(L, 758, R, 758);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(110);
+    doc.text(`M.J. Moran, Inc.  ·  Daily Report  ·  ${projName}  ·  ${mdy(d.date)}`, L, 769); doc.text(`Page ${i} of ${n}`, R, 769, { align:"right" });
+    if (window.PIPELINE_DEV){ doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(166,75,0); doc.text("DEVELOPMENT TEST — NOT A SUBMITTED REPORT", W/2, 781, { align:"center" }); } }
   return doc.output("blob");
 }
 function drJson(d){
@@ -864,12 +1161,11 @@ function drJson(d){
 }
 const drBase = d => { const j = jobOf(d.job) || {}; return `${j.no || j.key || "JOB"} ${d.date} Daily Report`; };
 async function makeDailyFiles(){
-  const d = drCur(), base = drBase(d);
+  const d = window.drViewing || drCur(), base = drBase(d);
   const pdf = await buildDailyPdf(d);
   return { files:[ new File([pdf], base + ".pdf", { type:"application/pdf" }), new File([JSON.stringify(drJson(d), null, 2)], base + ".json", { type:"application/json" }) ],
     title:`DAILY REPORT - ${base}` };
 }
-function drMarkSent(){ const d = drCur(); d.sentAt = Date.now(); (state.dailyHistory = state.dailyHistory || []).unshift(structuredClone(d)); state.dailyHistory = state.dailyHistory.slice(0, 60); state.dailyDraft = null; drTemp = null; }
 function drSetSignature(name, png){ const d = drTouch(); d.signature = { name, png, at:Date.now() }; save(); }
 
 /* ---------- actions ---------- */
@@ -881,22 +1177,28 @@ function drAction(a, t){
     case "drremove": drTouch()[t.dataset.list].splice(i, 1); break;
     case "drcopylogs": { const last = (state.dailyHistory || [])[0]; if (!last) return; const d = drTouch();
       d.logs = d.logs.filter(l => l.trade || l.work || l.hours || l.area).concat(last.logs.map(l => ({ ...l, hours:"", workers:l.workers }))); if (!d.job) d.job = last.job; toast("Copied. Update hours and today’s work."); break; }
-    case "drans": { const s = drTouch().survey[i]; s.answer = s.answer === t.dataset.v ? "" : t.dataset.v; break; }
+    case "drans": { const d = drTouch(), s = d.survey[i]; s.answer = s.answer === t.dataset.v ? "" : t.dataset.v; s.by = d.author || state.settings.name || ""; s.at = Date.now(); break; }
     case "drweather": drGetWeather(); return;
-    case "drphotodel": { const d = drTouch(); d.photos = d.photos.filter(p => p.id !== t.dataset.id); idb.del(drPhotoKey(d.id, t.dataset.id)).catch(() => {}); break; }
+    case "drphotodel": { const d = drTouch(); d.photos = d.photos.filter(p => p.id !== t.dataset.id); if (!drPhotoUsed(d.id, t.dataset.id)) idb.del(drPhotoKey(d.id, t.dataset.id)).catch(() => {}); break; }
     case "drsign": sheet = { type:"sign", target:"dr" }; renderSheet(); return;
     case "drunsign": drTouch().signature = null; break;
     case "drreview": sheet = { type:"drreview" }; renderSheet(); return;
-    case "drpreview": if (drIssues(drCur()).bad.length) return; openPreview("daily"); return;
+    case "drpreview": if (drIssues(drCur()).bad.length) return; window.drViewing = null; openPreview("daily"); return;
+    case "drview": { const r = (state.dailyHistory || []).find(x => x.id === t.dataset.id && x.rev === +t.dataset.rev); if (!r) return;
+      window.drViewing = drNorm(r); openPreview("daily").finally(() => { window.drViewing = null; }); return; }
+    case "drhist": tab = "daily"; render(); requestAnimationFrame(() => { const el = document.getElementById("drhistsec"); if (el) el.scrollIntoView({ block:"start" }); }); return;
     case "drjson": { const d = drCur(); if (drIssues(d).bad.length){ sheet = { type:"drreview" }; renderSheet(); return; }
       const f = new File([JSON.stringify(drJson(d), null, 2)], drBase(d) + ".json", { type:"application/json" });
       (window.PIPELINE_DEV ? devDownload(f, "TEST-" + f.name) : (() => { const x = document.createElement("a"); x.href = URL.createObjectURL(f); x.download = f.name; x.click(); })()); return; }
     case "drarchive": { if (!state.dailyDraft){ toast("Nothing to save yet."); return; } if (!confirm("Save this report to history and start a new one?")) return;
-      (state.dailyHistory = state.dailyHistory || []).unshift(structuredClone(state.dailyDraft)); state.dailyDraft = null; drTemp = null; break; }
-    case "drrevise": { const r = (state.dailyHistory || [])[i]; if (!r) return;
-      if (state.dailyDraft && !confirm("Replace the report you’re working on?")) return;
-      const c = drNorm(structuredClone(r)); if (c.sentAt){ c.rev = (c.rev || 1) + 1; c.sentAt = null; } state.dailyDraft = c; drTemp = null; break; }
-    case "drdelhist": { const h = state.dailyHistory || []; if (!h[i] || !confirm("Delete this report from this device?")) return; const [r] = h.splice(i, 1); save(); drDropPhotos(r); break; }
+      (state.dailyHistory = state.dailyHistory || []).unshift(structuredClone(drNorm(state.dailyDraft))); state.dailyDraft = null; drTemp = null; break; }
+    case "drrevise": { const g = drGroups().find(g => g[0].id === t.dataset.id); if (!g) return;
+      if (state.dailyDraft && !confirm("Replace the report you’re working on with a new revision?")) return;
+      const c = drNorm(structuredClone(g[0])); c.rev = g[0].rev + 1; c.sentAt = null; c.events = []; c.finalizedAt = null; c.signature = null; c.createdAt = Date.now();
+      state.dailyDraft = c; drTemp = null; toast(`Revision ${c.rev}. The original stays in history. Sign again if needed.`); break; }
+    case "drdelhist": { const h = state.dailyHistory || [], i = h.findIndex(x => x.id === t.dataset.id && x.rev === +t.dataset.rev); if (i < 0) return;
+      if (!confirm("Delete this copy from this device? Anything already sent to the office is not affected.")) return;
+      const [r] = h.splice(i, 1); save(); drDropPhotos(r); break; }
     case "drqedit": sheet = { type:"drqedit" }; renderSheet(); return;
     case "drqadd": { const v = (document.getElementById("drqnew").value || "").trim(); if (!v) return; drConfig().questions.push(v); save(); renderSheet(); return; }
     case "drqdel": drConfig().questions.splice(i, 1); save(); renderSheet(); return;
@@ -1006,7 +1308,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.20.0";
+const APP_VERSION = "0.22.0";
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 
 /* ---------- Dates ---------- */
@@ -1147,9 +1449,12 @@ function tmd(){
   if (!state.tm) state.tm = newTM();
   return state.tm;
 }
+/* Active project: picked once on Home; new drafts start with it. Existing drafts, history, signed
+   documents and the time card are never changed by it. */
+const activeJob = () => { const k = state.activeJob; return k && jobOf(k) && !jobOf(k).hidden ? k : null; };
 function newTM(){
   const me = state.settings.name || "";
-  return { id:uid(), job:null, to:"", location:"", orderDate:tday(), startDate:tday(), takenBy:me, desc:"",
+  return { id:uid(), job:activeJob(), to:"", location:"", orderDate:tday(), startDate:tday(), takenBy:me, desc:"",
     labor:[{ name:me, date:tday(), hrs:"" }], mats:[{ qty:"", item:"" }],
     other:{ truck:"", equip:"", permits:"", sub:"", other1:"", other2:"" },
     completed:"", orderedBy:"", sig:null, sigAt:null, sentAt:null };
@@ -1447,7 +1752,7 @@ const MAT = {
     by:"Returned by", date:"Return date", where:"Pick up at", wherePh:"Where the material is sitting",
     pdf:{ by:"RETURNED BY:", date:"DATE RET'D", where:"PICK UP AT", filled:"RECEIVED BY", c1:["QTY","RET."], c4:["QTY","REC'D"], c5:["QTY","RESTK"] } }
 };
-function newMat(){ return { job:null, by:state.settings.name || "", date:tday(), where:"", kind:"contract", phase:"", lines:[{ qty:"", size:"", desc:"", phase:"" }], sentAt:null }; }
+function newMat(){ return { job:activeJob(), by:state.settings.name || "", date:tday(), where:"", kind:"contract", phase:"", lines:[{ qty:"", size:"", desc:"", phase:"" }], sentAt:null }; }
 /* Phase picker shared by the material form: grouped, code plus name, blank allowed. */
 function phaseOptions(cur, blank){
   return `<option value="">${blank}</option>` + allPhaseGroups().map(g => `<optgroup label="${esc(g.name)}">${g.items.map(([c,n]) => `<option value="${esc(c)}" ${c === cur ? "selected" : ""}>${esc(c)} ${esc(n)}</option>`).join("")}</optgroup>`).join("")
@@ -1593,7 +1898,7 @@ const VC_SERVICES = [
 const VC_FUNCS = ["Isolation","Main shutoff","Zone shutoff","Equipment isolation","Balancing","Drain","Bypass","Vent","Other","To Be Determined"];
 const VC_CHIPS = ["Isolation","Main shutoff","Zone shutoff","Equipment isolation","Balancing","Drain","To Be Determined","Other"];
 const VC_ROWS = 21;
-function vcChart(){ const k = state.vcJob; if (!k) return null; state.vcs = state.vcs || {}; if (!state.vcs[k]) state.vcs[k] = { services:[], m001:true };
+function vcChart(){ if (!state.vcJob && activeJob()) state.vcJob = activeJob(); const k = state.vcJob; if (!k) return null; state.vcs = state.vcs || {}; if (!state.vcs[k]) state.vcs[k] = { services:[], m001:true };
   const c = state.vcs[k];
   if (!c.m001){ c.services.forEach(s => { const a = String(s.abbr || "").replace(/[^A-Z0-9]/gi, "");
     s.valves.forEach(v => { const m = a && String(v.no).match(new RegExp("^" + a + "-(\\d+)$", "i")); if (m) v.no = m[1].padStart(3, "0"); }); }); c.m001 = true; save(); }
@@ -2795,6 +3100,7 @@ function histLabel(kind){
 }
 function photoHistLabel(n){ const d = pd(); return `${n} ${n===1?"photo":"photos"}${d.area ? ", " + d.area : ""}`; }
 async function histAdd(kind, files, label, job, bufs){
+  if (window.PIPELINE_DEV) label = "Test: " + label;
   state.hist = state.hist || [];
   const id = uid(), size = files.reduce((t,f) => t + f.size, 0);
   const entry = { id, kind, label, job: job ? `${job.no ? job.no + " " : ""}${job.name}` : "", name:files[0].name, n:files.length, size, at:Date.now(), kept:false };
@@ -2910,11 +3216,13 @@ function renderHome(){
     <section class="wcard">
       <div class="wtop"><div><div class="wlbl">Time card, week ending ${parse(todayWE).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</div>
         <div class="whrs">${fmt(hrs)}<small>hrs</small></div></div>${status}</div>
-      <div class="wbars" aria-label="Hours by day">${dayH.map((h,i) => `<div class="wbar${i===todayI ? " today" : ""}"><i class="${h ? "" : "z"}" style="height:${h ? Math.max(8, Math.round(h / maxH * 46)) : 6}px"></i><span>${DAYS[i][0]}</span></div>`).join("")}</div>
+      <div class="wbars" aria-label="Hours by day">${dayH.map((h,i) => `<div class="wbar${i===todayI ? " today" : ""}">${(() => { const bh = h ? Math.max(8, Math.round(h / maxH * 46)) : 6, lbl = h ? String(Math.round(h * 100) / 100) : "";
+        return `${lbl && bh < 18 ? `<em class="wv out">${lbl}</em>` : ""}<i class="${h ? "" : "z"}" style="height:${bh}px">${lbl && bh >= 18 ? `<em class="wv">${lbl}</em>` : ""}</i>`; })()}<span>${DAYS[i][0]}</span></div>`).join("")}</div>
       <button class="btn primary" data-act="tab" data-t="time">Open time card</button>
     </section>
 
     ${typeof drHome === "function" ? drHome() : ""}
+    <button class="apchip" data-act="apick" aria-label="Active project"><span>Active project</span><b>${activeJob() ? esc((jobOf(activeJob()).no ? jobOf(activeJob()).no + " " : "") + jobOf(activeJob()).name) : "None selected"}</b><i aria-hidden="true">▾</i></button>
     <section class="hsec hs-field"><h2>Field</h2>
       <div class="grid2">
         <button class="ftile" data-act="tab" data-t="photos"><span class="ftop">${ICONS.photos}${pj ? `<span class="pill">${esc(pj.no || pj.name)}</span>` : ""}</span><b>Job photos</b></button>
@@ -2945,7 +3253,7 @@ function renderHome(){
 
 /* ---------- Photos ---------- */
 let photos = [];
-function pd(){ if (!state.photo) state.photo = { job:null, area:"", note:"", date:ymd(new Date()) }; return state.photo; }
+function pd(){ if (!state.photo) state.photo = { job:activeJob(), area:"", note:"", date:ymd(new Date()) }; return state.photo; }
 function photoBase(){
   const d = pd(), j = jobOf(d.job);
   const clean = x => String(x || "").replace(/[\\/:*?"<>|#%]/g, "").replace(/\s+/g, " ").trim();
@@ -3006,7 +3314,7 @@ async function sendPhotos(){
   if (!j){ toast("Pick the job first."); sheet = { type:"photojob" }; renderSheet(); return; }
   if (!photos.length) return;
   toast("Getting photos ready…");
-  const base = photoBase(), files = [];
+  const base = photoBase(); let files = [];
   try {
     for (let i = 0; i < photos.length; i++){
       const b = await shrink(photos[i].file);
@@ -3017,7 +3325,7 @@ async function sendPhotos(){
   const title = `PHOTOS - ${j.no ? j.no + " " : ""}${j.name} - ${d.date}`;
   const text = [`Job: ${j.no ? j.no + " " : ""}${j.name}`, `Date: ${d.date}`, d.area ? `Area: ${d.area}` : "", d.note ? `Note: ${d.note}` : "",
     `Taken by: ${state.settings.name || ""}`, `Photos: ${files.length}`].filter(Boolean).join("\n");
-  if (window.PIPELINE_DEV){ if (await devSend(files) === "ok") histAdd("photos", files, photoHistLabel(files.length), j, bufs); return; }
+  if (window.PIPELINE_DEV && typeof devMark === "function") files = await devMark(files, "photos");
   if (navigator.canShare && navigator.canShare({ files })){
     try { await navigator.share({ files, title, text }); toast("Sent to the share menu"); histAdd("photos", files, photoHistLabel(files.length), j, bufs); return; }
     catch(e){ if (e && e.name === "AbortError") return; }
@@ -3127,6 +3435,9 @@ function renderSheet(){
   if (sheet.type === "mxhist") inner = mxHistSheet();
   if (sheet.type === "elchart") inner = `<h2>Tenths and hundredths of a foot</h2><p class="sub">Decimal feet to inches.</p>${elChartHtml(MX().den)}`;
   if (sheet.type === "vcjob") inner = vcJobSheet();
+  if (sheet.type === "apjob") inner = `<h2>Active project</h2><p class="sub">New reports, photos, T&amp;M slips, material and valve charts start with this project. You can still change it on each form. Nothing you’ve already started changes, and time card hours are never assigned automatically.</p>
+    <div class="stack">${allJobs().filter(j => !j.hidden && j.key !== "HOL").map(j => `<button class="opt" data-act="apset" data-k="${esc(j.key)}" aria-pressed="${state.activeJob === j.key}"><b>${esc(j.no || "")}</b> ${esc(j.name)}</button>`).join("")}
+    <button class="btn ghost" data-act="apset" data-k="">No active project</button></div>`;
   if (sheet.type === "vcsvc") inner = vcSvcSheet();
   if (sheet.type === "vcsvcedit") inner = vcSvcEditSheet();
   if (sheet.type === "vcvalve") inner = vcValveSheet();
@@ -3317,14 +3628,21 @@ async function openPreview(kind){
   let r;
   try { r = await (kind === "time" ? makeTimeFiles() : kind === "tm" ? makeTMFiles() : kind === "vc" ? makeVCFiles() : kind === "daily" ? makeDailyFiles() : makeMatFiles()); }
   catch(e){ toast("Couldn’t build the PDF. Try again."); return; }
-  sheet = { type:"preview", kind, files:r.files, title:r.title }; renderSheet();
-  renderPreview(r.files[0]);
+  let files = r.files;
+  if (window.PIPELINE_DEV && typeof devMark === "function") files = await devMark(files, kind);
+  sheet = { type:"preview", kind, files, title:r.title, drRef:(kind === "daily" && window.drViewing) ? { id:drViewing.id, rev:drViewing.rev } : null }; renderSheet();
+  renderPreview(files[0]);
 }
 function previewSheet(){
   const n = sheet.files.length;
   return `<h2>Preview</h2><p class="sub">${esc(sheet.files[0].name)}${n > 1 ? `, plus ${n-1} separate ${n-1 === 1 ? "file" : "files"}` : ""}</p>
     <div id="pv" class="pv"><p class="note">Drawing the pages…</p></div>
-    <div class="pvbar"><button class="btn ghost" data-act="pvback">Back</button><button class="btn go" data-act="pvsend">Looks good, send</button></div>`;
+    <div class="pvacts"><div class="pvbar"><button class="btn ghost" data-act="pvback">Back</button><button class="btn ghost" data-act="pvdl">Download PDF</button></div>
+    <div class="pvbar">${window.PIPELINE_DEV
+      ? `<button class="btn go" style="flex:1" data-act="pvshare">Share Test PDF</button>`
+      : `<button class="btn ghost" data-act="pvshare">Share PDF</button><button class="btn go" data-act="pvsend">${sheet.kind === "hist" ? "Send again" : "Looks good, send"}</button>`}</div></div>
+    ${window.PIPELINE_DEV ? `<p class="note" style="margin:8px 0 0">Test copy. Share it by email or text for feedback; it is not recorded as a submission.</p>` : ""}
+    ${n > 1 ? `<details class="pvmore"><summary>More options</summary><button class="btn ghost" style="width:100%" data-act="pvextra">Download ${esc(sheet.files.slice(1).map(f => f.name.split(".").pop().toUpperCase()).join(", "))} data</button></details>` : ""}`;
 }
 const pvFail = why => `<p class="note" style="margin:0 0 10px">The preview couldn’t draw here. You can open the PDF to look it over, or send it as is.</p><button class="btn ghost" style="width:100%" data-act="pvopen">Open the PDF</button><p class="note" style="font-size:12px;margin:10px 0 0">Details: ${esc(why)}</p>`;
 function ensurePdfWorker(){
@@ -3353,8 +3671,33 @@ async function renderPreview(file){
     }
   } catch(e){ if (el()) el().innerHTML = pvFail(`${(e && e.name) || "Error"}: ${(e && e.message) || e} (helper ${globalThis.pdfjsWorker ? "loaded" : "not loaded"})`); }
 }
+/* ---- Shared document actions. Call these directly from the tap handler (no await first): iPhone only
+   allows the share sheet while the tap is still "active". Files are built before the preview opens. ---- */
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+function fileDownload(f){
+  const u = URL.createObjectURL(f), a = document.createElement("a");
+  a.href = u; a.download = f.name; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 300000);   // keep it alive long enough for slow phones
+}
+function pdfDownload(f){
+  // Home Screen apps on iPhone can't save a download directly; the share sheet's "Save to Files" can.
+  if (isIOS() && isStandalone() && navigator.canShare && navigator.canShare({ files:[f] })){
+    navigator.share({ files:[f] }).catch(() => {}); return "sheet"; }
+  fileDownload(f); return "download";
+}
+function pdfShare(f, title){
+  const files = [f];
+  if (navigator.canShare && navigator.canShare({ files }))
+    return navigator.share({ files, title }).then(() => "ok", e => (e && e.name === "AbortError") ? "abort" : (fileDownload(f), toast("Sharing didn’t open, so the PDF was downloaded instead."), "fallback"));
+  fileDownload(f); toast("Sharing isn’t available here, so the PDF was downloaded. Attach it from your Files or Downloads.");
+  return Promise.resolve("fallback");
+}
+function pvRecord(type, sh){
+  sh = sh || sheet; if (!sh || sh.type !== "preview") return;
+  if (sh.kind === "daily" && typeof drRecord === "function") drRecord(type, sh.drRef);
+}
 async function shareFiles(files, title){
-  if (window.PIPELINE_DEV) return devSend(files);
   if (navigator.canShare && navigator.canShare({ files })){
     try { await navigator.share({ files, title }); return "ok"; }
     catch(e){ if (e && e.name === "AbortError") return "abort"; }
@@ -3371,14 +3714,14 @@ async function shareFiles(files, title){
 }
 async function sendFromPreview(){
   const sh = sheet; if (!sh || sh.type !== "preview") return;
-  const bufs = await Promise.all(sh.files.map(f => f.arrayBuffer())).catch(() => null);
   const r = await shareFiles(sh.files, sh.title); if (r !== "ok") return;
+  const bufs = await Promise.all(sh.files.map(f => f.arrayBuffer())).catch(() => null);
   if (sh.kind === "hist"){ const h = (state.hist || []).find(x => x.id === sh.hid); if (h){ h.resentAt = Date.now(); } save(); sheet = null; render(); toast("Sent again"); return; }
   histAdd(sh.kind, sh.files, histLabel(sh.kind), currentJob(sh.kind), bufs);
   if (sh.kind === "time") wk().sentAt = Date.now();
   if (sh.kind === "tm") tmSent();
   if (sh.kind === "mat") mdraft().sentAt = Date.now();
-  if (sh.kind === "daily" && typeof drMarkSent === "function") drMarkSent();
+  if (sh.kind === "daily" && typeof drRecord === "function") drRecord("submitted", sh.drRef);
   save(); sheet = null; render();
 }
 
@@ -3466,7 +3809,7 @@ document.addEventListener("click", e => {
   const a = t.dataset.act, id = t.dataset.id, w = wk();
   if (typeof DR_ACTIONS !== "undefined" && DR_ACTIONS.has(a)){ drAction(a, t); return; }
   switch(a){
-    case "devblocked": e.preventDefault(); toast("DEV: email disabled."); break;
+    case "devblocked": e.preventDefault(); toast("DEV: use Share Test PDF to email the actual PDF."); break;
     case "day": dayIdx = +t.dataset.d; render(); break;
     case "wkprev": week = ymd(addDays(parse(week), -7)); render(); break;
     case "wknext": if (week < todayWE){ week = ymd(addDays(parse(week), 7)); render(); } break;
@@ -3479,6 +3822,8 @@ document.addEventListener("click", e => {
     case "addphase": sheet = { type:"line", mode:"addphase", job:t.dataset.job, phases:[] }; renderSheet(); break;
     case "editphase": { const l = w.lines.find(x=>x.id===id); sheet = { type:"line", mode:"editphase", id, job:l.job, orig:l.phase, phases:l.phase ? [l.phase] : [] }; renderSheet(); break; }
     case "pickjob": sheet.job = t.dataset.k; sheet.phases = []; renderSheet(); break;
+    case "apick": sheet = { type:"apjob" }; renderSheet(); break;
+    case "apset": state.activeJob = t.dataset.k || null; if (typeof drTemp !== "undefined") drTemp = null; save(); sheet = null; render(); toast(t.dataset.k ? "Active project set. New forms start with it." : "No active project"); break;
     case "newjob": sheet.adding = true; renderSheet(); setTimeout(() => document.getElementById("nj-name")?.focus(), 50); break;
     case "canceljob": sheet.adding = false; renderSheet(); break;
     case "savejob": {
@@ -3709,7 +4054,12 @@ document.addEventListener("click", e => {
       if (downloadsNS){ downloadsNS.save({ filename:f.name, data:f }).catch(() => {}); }
       else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); }
       break; }
-    case "pvsend": sendFromPreview(); break;
+    case "pvsend": if (window.PIPELINE_DEV) break; sendFromPreview(); break;
+    case "pvdl": { const f = sheet && sheet.files && sheet.files[0]; if (!f) break; const how = pdfDownload(f);
+      if (how === "sheet") toast("Choose Save to Files."); pvRecord("exported"); break; }
+    case "pvshare": { const f = sheet && sheet.files && sheet.files[0]; if (!f) break; const sh = sheet;
+      pdfShare(f, sh.title).then(r => { if (r === "ok"){ pvRecord("shared", sh); if (sheet === sh){ sheet = null; } render(); toast(window.PIPELINE_DEV ? "Test PDF shared. Not recorded as a submission." : "Shared"); } else if (r === "fallback") pvRecord("exported", sh); }); break; }
+    case "pvextra": { (sheet && sheet.files || []).slice(1).forEach(fileDownload); break; }
     case "pvback": sheet = sheet.kind === "hist" ? { type:"histitem", id:sheet.hid } : PV_BACK[sheet.kind] ? { type:PV_BACK[sheet.kind] } : null; renderSheet(); break;
     case "close": sheet = null; renderSheet(); break;
   }
