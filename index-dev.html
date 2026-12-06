@@ -791,6 +791,36 @@ body.desk .homewrap>.tcrow>.wcard{margin:0}
 #fb-mod{width:100%;height:52px;padding:0 12px;font-size:17px}
 
 </style>
+<style>/* ---- modules/whatsnew.css ---- */
+/* What's New sheet (0.29.0). Uses the standard bottom sheet; the header runs edge to edge and the button stays pinned. */
+.sheet[data-kind=whatsnew]{padding:0}
+.sheet[data-kind=whatsnew] .grab{position:absolute;left:50%;top:6px;margin:0;transform:translateX(-50%);background:rgba(255,255,255,.35);z-index:2}
+.sheet[data-kind=whatsnew] .sheetx{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.wnhead{background:var(--brand-deep);color:#fff;padding:24px 18px 16px}
+.wnbrand{display:flex;align-items:baseline;gap:10px;padding-right:44px}
+.wnbrand b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:22px;letter-spacing:.3px}
+.wnbrand i{font-style:normal;color:#9FC7E8;font-size:14px}
+.sheet .wnhead h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:34px;margin:10px 0 4px;color:#fff;line-height:1.05}
+.wnmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:#C9D8EA}
+.wnmeta .pill{background:var(--brand);color:#fff;border:0}
+.wnbody{padding:4px 18px 12px}
+.sheet .wnsec h3{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.wnsec h3 span{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:13px;color:#fff;flex:none}
+.wnsec ul{margin:0;padding:0;list-style:none}
+.wnsec li{padding:10px 12px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:16px;line-height:1.35}
+.wnsec li b{display:block;font-size:16px;margin-bottom:2px}
+.wnsec li small{display:block;color:var(--muted);font-size:14.5px}
+.wnnote{border-left:4px solid var(--accent);background:var(--sunk);padding:10px 12px;border-radius:8px;font-size:15px;margin-bottom:8px}
+.wnrel{border-bottom:1px solid var(--line);padding-bottom:6px}
+.wnrel:last-child{border-bottom:0}
+.wnrel h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 0;font-size:18px}
+.wnrel h4 span{font-size:13px;font-weight:600;color:var(--muted)}
+.wnall{display:block;margin:10px auto 0}
+.wnfoot{position:sticky;bottom:0;background:var(--surface);padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.wnfoot .btn{width:100%}
+.wnfoot p{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names and page stamps. There is no
@@ -2623,7 +2653,7 @@ const TB_TOPICS = [
    weekly talk (no months = any time of year). Add, edit or remove entries here; no other code changes are needed.
    A topic's id must never change once it has been used: the weekly schedule refers to topics by id. */
 (() => {
-if (!window.PIPELINE_DEV) return;   // with the weekly talk: DEV only until approved for production (see TB_WEEKLY_ON)
+/* 0.29.0: in production too (Joe, 12/6/2026). */
 const T = (id, title, mins, months, intro, hazards, practices, ppe, questions, takeaways, sources) =>
   ({ id, title, mins, ...(months ? { months } : {}), intro, hazards, practices, ppe, questions, takeaways, sources });
 const NIOSH = (label, url) => SRC("NIOSH: " + label, url);
@@ -3312,7 +3342,7 @@ const TB_SCHEDULE = Object.freeze({
      Regenerate the table with tools/make_tb_schedule.js when the library changes (frozen weeks stay as they are).
    - TB_WEEK_OVERRIDES: force a topic for a week (for example after an incident): "2027-01-11":"ladders".
    - Weeks past the table are picked by the same rule: season first, then no repeats for up to two years. */
-const TB_WEEKLY_ON = !!window.PIPELINE_DEV;   // live in DEV only until Joe approves it for production
+const TB_WEEKLY_ON = true;   // 0.29.0: approved for production by Joe (12/6/2026); set false to switch the weekly talk off
 const TB_WEEK_ANCHOR = "2026-11-30";
 const TB_WEEK_OVERRIDES = Object.freeze({});
 const TB_SEASONAL_SHARE = 0.5;                 // about half the weeks get a topic for the time of year
@@ -4240,7 +4270,7 @@ function fbEmail(){
   return { subject, body, id:s.id };
 }
 function fbSettingsBlock(){
-  return `<h3>Help &amp; Feedback</h3><div class="opts" style="margin-bottom:16px"><button class="opt" data-act="fbopen"><span><b>Help &amp; Feedback</b><span>Report a problem or suggest an idea</span></span></button></div>`;
+  return `<h3>Help &amp; Feedback</h3><div class="opts" style="margin-bottom:16px"><button class="opt" data-act="fbopen"><span><b>Help &amp; Feedback</b><span>Report a problem or suggest an idea</span></span></button>${typeof wnSettingsRow === "function" ? wnSettingsRow() : ""}</div>`;
 }
 function fbSheet(){
   const t = fbType(), e = fbEnv(), shareFiles = fbDraft.shot && navigator.canShare && (() => { try { return navigator.canShare({ files:[fbDraft.shot] }); } catch(x){ return false; } })();
@@ -4297,6 +4327,124 @@ function fbAction(a, el){
   }
 }
 document.addEventListener("change", e => { if (e.target && e.target.id === "fb-shot"){ fbRead(); fbDraft.shot = e.target.files && e.target.files[0] || null; renderSheet(); } });
+
+</script>
+<script>/* ---- modules/releases.js ---- */
+/* Release notes (0.29.0). The one place employee-facing notes live: the What's New sheet and
+   Settings → Help & Feedback → What's new in Pipeline both read this list. Newest first.
+   RULES (see docs/RELEASE_PROCESS.md):
+   - RELEASES[0].v must equal APP_VERSION (build.py refuses to build otherwise).
+   - Production releases only. DEV-only steps (like 0.28.x) are folded into the next production release.
+   - Write for field employees: what they can do now and why it helps. No code words.
+   - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
+   - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
+const RELEASES = Object.freeze([
+  { v:"0.29.0", date:"2026-12-06",
+    added:[
+      ["Weekly toolbox talk", "One short safety talk each week, the same for everyone. It shows on Home on Monday and is due Friday. Read it, sign it and send it in a few minutes, or your foreman can run it with the crew."],
+      ["121 toolbox topics", "Mostly plumbing, HVAC and mechanical, matched to the time of year."],
+      ["What’s new", "This screen. You can find past updates any time in Settings → Help & Feedback."]],
+    improved:[
+      ["Clean up toolbox talks", "Delete a finished talk, or clear the whole completed list. PDFs you already sent stay in Sent history."]],
+    notes:["Your time cards, drafts, photos and sent history are all still here. Nothing to reinstall."] },
+  { v:"0.27.0", date:"2026-12-05",
+    added:[
+      ["Fillable T&M slip", "The T&M slip PDF has fillable boxes, so the office can type in prices."],
+      ["Help & Feedback", "In Settings. Report a problem or suggest an idea by email, with a screenshot if you want."]] },
+  { v:"0.26.3", date:"2026-12-04",
+    fixed:[
+      ["ETO balance", "ETO you enter for earlier days this week now comes off your balance."]],
+    improved:[
+      ["Clearer ETO warning", "You’re told when ETO on your card is dated before your starting balance."]] },
+  { v:"0.26.2", date:"2026-12-04",
+    improved:[
+      ["Cleaner job list", "Sample projects removed from the job list."]] },
+  { v:"0.26.1", date:"2026-12-04",
+    added:[
+      ["ETO and holidays", "ETO and Holiday rows on the time card, an estimated ETO balance (set it up once in Settings) and company holidays filled in for you."]],
+    fixed:[
+      ["T&M slip", "Back on the approved form."]] },
+  { v:"0.25.0", date:"2026-12-04",
+    added:[
+      ["New forms", "Daily Report, Test Witness and Toolbox Talks."],
+      ["Resources", "Dimensional catalogs, suppliers and Safety Data Sheets in one place."],
+      ["Updates", "A bar tells you when a new version is ready. Tap Update now when it suits you."]],
+    notes:["Time card and stock slips keep the approved PDFs."] }
+]);
+
+</script>
+<script>/* ---- modules/whatsnew.js ---- */
+/* What's New (0.29.0). Shows the release notes once per version per install, on the Home screen only.
+   - Remembers the last version shown in its own key (WN_KEY); time cards, drafts and settings are not touched.
+   - New install (no saved data when the page loaded): a short welcome after the name is set, not history.
+   - Existing phone with no key yet (upgrading from 0.27.0 or earlier): the current release.
+   - Skipped versions: every release newer than the last one shown, newest first.
+   - Waits for Home with no other sheet open, so it never covers a form. Never reloads anything.
+   - Release history: Settings → Help & Feedback → What's new in Pipeline (all of RELEASES).
+   - Automated browsers (navigator.webdriver) skip the automatic sheet so other tests aren't covered;
+     tests opt in with window.__WN_TEST. Real phones never set navigator.webdriver. */
+const WN_KEY = window.PIPELINE_DEV ? "pipeline-dev-whatsnew-seen" : "mjm-whatsnew-seen";
+const WN_ACTIONS = new Set(["wncontinue", "wnhistory"]);
+const WN_SHEETS = new Set(["whatsnew"]);
+let wnChecked = false;
+
+const wnGet = () => { try { return localStorage.getItem(WN_KEY); } catch(e){ return null; } };
+const wnSet = v => { try { localStorage.setItem(WN_KEY, v); } catch(e){} };
+const wnDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }); };
+
+/* Which sheet, if any, this launch should show. */
+function wnPlan(){
+  const seen = wnGet();
+  if (seen === APP_VERSION) return null;
+  if (!seen) return WN_HAD_DATA ? { mode:"update", list:[RELEASES[0]] } : { mode:"welcome" };
+  const list = RELEASES.filter(r => verNewer(r.v, seen) && !verNewer(r.v, APP_VERSION));
+  return list.length ? { mode:"update", list } : null;
+}
+function wnCheck(){
+  if (wnChecked || (navigator.webdriver && !window.__WN_TEST)) return;
+  setTimeout(() => {
+    if (wnChecked || tab !== "home" || sheet || !state.settings.name) return;
+    wnChecked = true;
+    const p = wnPlan(); wnSet(APP_VERSION);
+    if (!p) return;
+    sheet = { type:"whatsnew", mode:p.mode, list:(p.list || []).map(r => r.v) }; renderSheet();
+  }, 0);
+}
+
+function wnItems(r){
+  const S = [["added", "New", "#137FC0", "★"], ["improved", "Improved", "#2E9E5B", "✓"], ["fixed", "Fixed", "#6B4FA0", "⚑"]];
+  return S.filter(([k]) => r[k] && r[k].length).map(([k, label, c, ic]) => `<section class="wnsec"><h3><span style="background:${c}" aria-hidden="true">${ic}</span>${label}</h3><ul>
+      ${r[k].map(([t, d]) => `<li><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join("")}</ul></section>`).join("")
+    + (r.notes && r.notes.length ? `<section class="wnsec"><h3><span style="background:#C98A00" aria-hidden="true">!</span>Good to know</h3>${r.notes.map(n => `<div class="wnnote">${esc(n)}</div>`).join("")}</section>` : "");
+}
+const wnHead = (title, pill, sub) => `<div class="wnhead"><div class="wnbrand"><b>Pipeline</b><i>Keep it flowing</i></div>
+  <h2>${title}</h2><div class="wnmeta"><span class="pill">${esc(pill)}</span><span>${esc(sub)}</span></div></div>`;
+
+function wnSheet(){
+  const s = sheet;
+  if (s.mode === "welcome") return `<div class="wn">${wnHead("Welcome to Pipeline", `Version ${APP_VERSION}`, "M.J. Moran field app")}
+    <div class="wnbody"><section class="wnsec"><h3><span style="background:#137FC0" aria-hidden="true">★</span>Start here</h3><ul>
+      <li><b>Time card</b><small>Right on Home. Fill in each day, then send it at the end of the week.</small></li>
+      <li><b>Field forms</b><small>T&amp;M slips, material, photos, daily reports, valve charts and toolbox talks. Each one makes a PDF you send from your phone.</small></li>
+      <li><b>Trade tools</b><small>Offsets, trade math, elevations and conversions.</small></li></ul></section>
+      <section class="wnsec"><h3><span style="background:#C98A00" aria-hidden="true">!</span>Good to know</h3><div class="wnnote">Everything stays on this phone. Add Pipeline to your Home Screen so it’s one tap away.</div></section></div>
+    <div class="wnfoot"><button class="btn go" data-act="wncontinue">Get started</button><p>Questions or ideas? Settings → Help &amp; Feedback</p></div></div>`;
+  if (s.mode === "history") return `<div class="wn">${wnHead("What’s new in Pipeline", `You have ${APP_VERSION}`, "Every update, newest first")}
+    <div class="wnbody">${RELEASES.map(r => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}</div>
+    <div class="wnfoot"><button class="btn go" data-act="wncontinue">Close</button></div></div>`;
+  const list = RELEASES.filter(r => (s.list || []).includes(r.v)), one = list.length === 1;
+  return `<div class="wn">${wnHead("What’s new", `Version ${APP_VERSION}`, one ? wnDate(list[0].date) : `${list.length} updates since you last looked`)}
+    <div class="wnbody">${one ? wnItems(list[0]) : list.map(r => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}
+      <button class="linkbtn wnall" data-act="wnhistory">See all updates</button></div>
+    <div class="wnfoot"><button class="btn go" data-act="wncontinue">Continue to Pipeline</button><p>Shows once per update</p></div></div>`;
+}
+function wnAction(a){
+  if (a === "wncontinue"){ sheet = null; renderSheet(); return; }
+  if (a === "wnhistory"){ sheet = { type:"whatsnew", mode:"history" }; renderSheet(); return; }
+}
+function wnSettingsRow(){
+  return `<button class="opt" data-act="wnhistory"><span><b>What’s new in Pipeline</b><span>Version ${esc(APP_VERSION)} and past updates</span></span></button>`;
+}
 
 </script>
 <script>/* ---- modules/keypad.js ---- */
@@ -4398,8 +4546,10 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.28.3";
+const APP_VERSION = "0.29.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
+/* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
+const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
 
 /* ---------- Dates ---------- */
 const pad = n => String(n).padStart(2,"0");
@@ -4461,7 +4611,7 @@ function render(){
   const w = wk(), dates = datesOf(week), isToday = week === todayWE;
   const todayI = (new Date().getDay()+6)%7;
   const prevWeek = latestWeekBefore(week);
-  if (tab === "home"){ renderHome(); return; }
+  if (tab === "home"){ renderHome(); if (typeof wnCheck === "function") wnCheck(); return; }
   if (tab === "daily"){ if (typeof renderDaily === "function"){ renderDaily(); return; } tab = "home"; toast("Daily Report didn’t load. Reload the app."); }
   if (tab === "toolbox"){ if (typeof renderToolbox === "function"){ renderToolbox(); return; } tab = "home"; }
   if (tab === "tests"){ if (typeof renderTests === "function"){ renderTests(); return; } tab = "home"; toast("Test witness forms didn’t load. Reload the app."); }
@@ -6621,8 +6771,9 @@ function renderSheet(){
   if (typeof TB_SHEETS !== "undefined" && TB_SHEETS.has(sheet.type)) inner = tbSheet();
   if (typeof ETO_SHEETS !== "undefined" && ETO_SHEETS.has(sheet.type)) inner = etoSheet();
   if (typeof FB_SHEETS !== "undefined" && FB_SHEETS.has(sheet.type)) inner = fbSheet();
+  if (typeof WN_SHEETS !== "undefined" && WN_SHEETS.has(sheet.type)) inner = wnSheet();
   const prevScroll = el.querySelector(".sheet") ? el.querySelector(".sheet").scrollTop : 0;
-  el.innerHTML = `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="grab" aria-hidden="true"></div><button class="sheetx" data-act="sheetclose" aria-label="Close">×</button>${inner}</div></div>`;
+  el.innerHTML = `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" data-stop data-kind="${esc(sheet.type)}"><div class="grab" aria-hidden="true"></div><button class="sheetx" data-act="sheetclose" aria-label="Close">×</button>${inner}</div></div>`;
   lockBackground();
   const sh = el.querySelector(".sheet"); sheetGestures(sh);
   if (opening) try { sh.focus({ preventScroll:true }); } catch(e){} else sh.scrollTop = prevScroll;
@@ -6994,6 +7145,7 @@ document.addEventListener("click", e => {
   if (typeof TB_ACTIONS !== "undefined" && TB_ACTIONS.has(a)){ tbAction(a, t); return; }
   if (typeof ETO_ACTIONS !== "undefined" && ETO_ACTIONS.has(a)){ etoAction(a, t); return; }
   if (typeof FB_ACTIONS !== "undefined" && FB_ACTIONS.has(a)){ fbAction(a, t); return; }
+  if (typeof WN_ACTIONS !== "undefined" && WN_ACTIONS.has(a)){ wnAction(a); return; }
   switch(a){
     case "devblocked": e.preventDefault(); toast("DEV: use Share Test PDF to email the actual PDF."); break;
     case "day": dayIdx = +t.dataset.d; render(); break;
