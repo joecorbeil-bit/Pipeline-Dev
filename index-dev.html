@@ -821,6 +821,29 @@ body.desk .homewrap>.tcrow>.wcard{margin:0}
 .wnfoot p{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
 
 </style>
+<style>/* ---- modules/smarthome.css ---- */
+/* Smart Home "Next up" (DEV 0.30.0). Big rows for gloved thumbs: whole row is the button, 64px+ tall. */
+.nxsec{margin-top:4px}
+.nxsec h2{margin-bottom:8px}
+.nxrow{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0 0 8px;padding:10px 12px 10px 14px;text-align:left;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:14px;font:inherit;cursor:pointer;box-shadow:var(--shadow)}
+.nxrow:active{transform:scale(.99);background:var(--sunk)}
+.nxrow.nx-urgent{border-left-color:var(--danger);background:var(--danger-bg)}
+.nxrow.nx-urgent .nxic{color:var(--danger)}
+.nxrow.nx-normal{border-left-color:var(--line)}
+.nxic{flex:none;width:34px;display:grid;place-items:center;color:var(--brand)}
+.nxic svg{width:28px;height:28px}
+.nxtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nxtx b{font-size:17px;line-height:1.2}
+.nxtx small{font-size:14.5px;color:var(--muted);line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nxchev{flex:none;font-size:30px;line-height:1;color:var(--muted);padding-left:4px}
+.nxdone{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:14px;background:var(--ok-bg);color:var(--ok)}
+.nxdone > span:first-child{font-size:22px;font-weight:800}
+.nxdone b{display:block;font-size:16px}
+.nxdone small{display:block;font-size:14px;opacity:.85}
+.nxmore{display:block;margin:2px auto 6px;min-height:44px;padding:0 16px;font-size:15px}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names and page stamps. There is no
@@ -4546,7 +4569,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.29.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.30.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -7476,6 +7499,115 @@ document.addEventListener("keydown", e => {
 if (!state.afMig){ state.afMig = 1; if (activeJob()) applyActiveJob(activeJob()); save(); }
 render();
 if (!state.settings.name){ sheet = { type:"settings" }; renderSheet(); }
+</script>
+<script>/* ---- modules/smarthome.js ---- */
+/* Smart Home (DEV 0.30.0). A "Next up" list under the time card: what to do now, from the day, the time and
+   what's unsent or unfinished. Read-only: it saves nothing and adds no storage keys. Recomputed every time Home
+   renders and when the app comes back to the foreground (no background tasks on an iPhone home-screen app).
+   DEV only: loaded with data-dev-only, so the production build leaves this file out entirely.
+   Loaded after the main script: it wraps renderHome, then decorates the Home that is already on screen. */
+(() => {
+if (window.__SH_OFF) return;   // tests of the production Home (weekly card) switch Smart Home off
+const SH_DR_HOUR = 14;            // Daily Report prompt from 2 PM on weekdays
+const SH_SHOW = 4;                // rows shown before "Show N more"
+const SH_RANK = { urgent:0, high:1, normal:2 };
+let shMore = false;
+
+const shDay = s => parse(s).toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
+const shHrs = w => w ? sum(w.lines.map(l => sum(l.h))) : 0;
+const shDRSent = r => r && !["none", "draft", "ready"].includes(drStatusKey(r));
+const IC_DR = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
+
+/* The list, most urgent first. Each item: { id, rank, title, why, go, icon }. */
+function shItems(now = new Date()){
+  const out = [], add = (id, rank, title, why, go, icon) => out.push({ id, rank, title, why, go, icon });
+  const dow = now.getDay(), hour = now.getHours(), today = ymd(now), weekday = dow >= 1 && dow <= 5;
+  // 1. last week's time card
+  const lastWE = ymd(addDays(parse(todayWE), -7)), lw = state.weeks[lastWE];
+  if (lw && shHrs(lw) > 0 && !lw.sentAt) add("tc-last", "urgent", "Send last week’s time card", `Week ending ${shDay(lastWE)} hasn’t been sent`, "time-last", ICONS.time);
+  // 2. weekly toolbox talk
+  if (typeof TB_WEEKLY_ON !== "undefined" && TB_WEEKLY_ON){
+    const s = tbWeekStatus(now);
+    if (s.topic && !s.done){
+      const due = parse(s.due).toLocaleDateString("en-US", { weekday:"short" });
+      add("tb-week", s.overdue ? "urgent" : dow === 1 ? "high" : "normal",
+        s.overdue ? "Toolbox talk overdue" : s.draft ? "Finish this week’s toolbox talk" : "This week’s toolbox talk",
+        `${s.topic.title} · about ${s.topic.mins} min${s.overdue ? "" : ` · due ${due}`}`, "tb-week", TB_ICON);
+    }
+  }
+  // 3. this week's time card, Thursday to Sunday
+  const cw = state.weeks[todayWE];
+  if ([4, 5, 6, 0].includes(dow) && !(cw && cw.sentAt)){
+    const h = shHrs(cw), rank = dow === 4 ? "normal" : "high";
+    if (h > 0) add("tc-week", rank, "Send this week’s time card", `${fmt(h)} hrs · week ending ${shDay(todayWE)}`, "time-review", ICONS.time);
+    else add("tc-week", rank, "Fill in this week’s time card", `Week ending ${shDay(todayWE)} · no hours yet`, "time", ICONS.time);
+  }
+  // 4. Daily Report (only for people who use it)
+  if (typeof drToday === "function" && ((state.dailyHistory || []).length || state.dailyDraft)){
+    const d = state.dailyDraft ? drNorm(state.dailyDraft) : null;
+    if (d && d.date && d.date < today) add("dr-old", "high", "Finish your Daily Report", `For ${shDay(d.date)} · not sent yet`, "daily", IC_DR);
+    const r = drToday(), mine = r && r.date === today ? r : null;
+    if (weekday && hour >= SH_DR_HOUR && !shDRSent(mine))
+      add("dr-today", "high", mine ? "Finish today’s Daily Report" : "Today’s Daily Report", mine ? "Started, not sent yet" : "End of the day: write it up while it’s fresh", "daily", IC_DR);
+  }
+  // 5. unfinished and unsent
+  const tm = state.tm;
+  if (tm && (tm.desc || tm.job) && !tm.sentAt) add("tm", tm.sig ? "high" : "normal", tm.sig ? "T&M slip signed, not sent" : "Finish your T&M slip",
+    (jobOf(tm.job) ? jobOf(tm.job).name : "No job picked yet") + (tm.sig ? " · ready to send" : " · draft"), "tm", ICONS.tm);
+  [["req", "Stock requisition"], ["ret", "Stock return"]].forEach(([m, name]) => { const d = state.mat && state.mat[m];
+    if (d && d.lines.some(l => l.desc.trim()) && !d.sentAt) add("mat-" + m, "normal", `${name} not sent`, `${d.lines.filter(l => l.desc.trim()).length} item(s) on it`, "mat:" + m, ICONS.mat); });
+  if (typeof tbAll === "function"){
+    const wk = typeof tbMondayOf === "function" ? tbMondayOf(now) : null;
+    const n = tbAll().filter(t => !tbDone(t) && !(t.weekKey && t.weekKey === wk)).length;
+    if (n) add("tb-drafts", "normal", `${n} toolbox talk draft${n === 1 ? "" : "s"}`, "Started but not completed", "tb-drafts", TB_ICON);
+  }
+  if (typeof twList === "function"){
+    const n = twList().filter(t => t.result === "pending").length;
+    if (n) add("tw", "normal", `${n} test witness form${n === 1 ? "" : "s"} open`, "Waiting for a result", "tests", TW_ICON);
+  }
+  return out.map((x, i) => [x, i]).sort((a, b) => SH_RANK[a[0].rank] - SH_RANK[b[0].rank] || a[1] - b[1]).map(a => a[0]);
+}
+window.shItems = shItems;
+
+function shHtml(){
+  const items = shItems(), shown = shMore ? items : items.slice(0, SH_SHOW), more = items.length - shown.length;
+  const row = x => `<button class="nxrow nx-${x.rank}" data-act="nxgo" data-go="${esc(x.go)}" data-id="${esc(x.id)}"><span class="nxic">${x.icon}</span>
+    <span class="nxtx"><b>${esc(x.title)}</b><small>${esc(x.why)}</small></span><span class="nxchev" aria-hidden="true">›</span></button>`;
+  return `<section class="hsec nxsec" aria-label="Next up"><h2>Next up${items.length ? `<small>${items.length} thing${items.length === 1 ? "" : "s"}</small>` : ""}</h2>
+    ${items.length ? shown.map(row).join("") : `<div class="nxdone"><span aria-hidden="true">✓</span><span><b>All caught up</b><small>Nothing waiting right now.</small></span></div>`}
+    ${more > 0 ? `<button class="linkbtn nxmore" data-act="nxmore">Show ${more} more</button>` : shMore && items.length > SH_SHOW ? `<button class="linkbtn nxmore" data-act="nxmore">Show less</button>` : ""}</section>`;
+}
+function shDecorate(){
+  const main = document.querySelector("#app main.homewrap"); if (!main) return;
+  main.querySelectorAll(".tbwk, .alert[data-act=openlast], .nxsec").forEach(el => el.remove());   // now rows in Next up
+  let tc = main.querySelector(".tcrow") || (main.querySelector('[data-act=tab][data-t=time]') || {}).closest?.("section");
+  if (document.body.classList.contains("desk") && tc && tc.nextElementSibling && tc.nextElementSibling.matches(".drcard")) tc = tc.nextElementSibling;   // desktop: keep time card and Daily Report side by side
+  const html = shHtml();
+  if (tc) tc.insertAdjacentHTML("afterend", html); else main.insertAdjacentHTML("afterbegin", html);
+}
+function shGo(go){
+  sheet = null;
+  if (go === "time" || go === "time-review"){ tab = "time"; week = todayWE; dayIdx = (new Date().getDay() + 6) % 7; if (go === "time-review") sheet = { type:"review" }; }
+  else if (go === "time-last"){ tab = "time"; week = ymd(addDays(parse(todayWE), -7)); sheet = { type:"review" }; }
+  else if (go === "tb-week"){ tbSoloStart(); save(); tab = "toolbox"; }
+  else if (go === "tb-drafts"){ tab = "toolbox"; tbOpenId = null; tbView = "drafts"; }
+  else if (go.startsWith("mat:")){ state.matMode = go.slice(4); save(); tab = "mat"; }
+  else tab = go;   // daily, tm, tests
+  render(); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-act=nxgo],[data-act=nxmore]"); if (!t) return;
+  e.stopPropagation(); e.preventDefault();
+  if (t.dataset.act === "nxmore"){ shMore = !shMore; shDecorate(); return; }
+  shGo(t.dataset.go);
+}, true);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tab === "home" && !sheet) render(); });
+
+const shBase = renderHome;
+renderHome = function(){ shBase(); shDecorate(); };
+if (tab === "home") shDecorate();
+})();
+
 </script>
 </body>
 </html>
