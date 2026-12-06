@@ -4362,6 +4362,13 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.30.1", date:"2026-12-06",
+    fixed:[
+      ["What’s new in DEV", "This screen now shows DEV updates too, so you know what to test."]] },
+  { v:"0.30.0", date:"2026-12-06",
+    added:[
+      ["Next up on Home", "Right under your time card, Pipeline shows what to do next: the weekly toolbox talk, sending your time card at the end of the week, today’s Daily Report in the afternoon, and anything you started but didn’t send. Tap a row to go straight there."]],
+    notes:["DEV test build. Nothing here is sent for real."] },
   { v:"0.29.0", date:"2026-12-06",
     added:[
       ["Weekly toolbox talk", "One short safety talk each week, the same for everyone. It shows on Home on Monday and is due Friday. Read it, sign it and send it in a few minutes, or your foreman can run it with the crew."],
@@ -4569,7 +4576,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.30.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.30.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
