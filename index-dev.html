@@ -846,8 +846,9 @@ body.desk .homewrap>.tcrow>.wcard{margin:0}
 </style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
-   While present: isolated storage, DEV banner and title, TEST- file names and page stamps. There is no
-   "send/submit" in DEV: the preview offers Download PDF and Share Test PDF (manual, user-initiated). */
+   While present: isolated storage, DEV banner and title, TEST- file names, page stamps, "Test:" history labels
+   and a TEST subject on emailed time cards. Since DEV 0.30.2, sending and clearing work exactly as in production
+   (Joe needs to test the real flows); nothing is ever sent without the person choosing to send it. */
 window.PIPELINE_DEV = true;
 document.title = "Pipeline DEV";
 (() => { const st = document.createElement("style");
@@ -993,7 +994,7 @@ const wxCompass = deg => (deg === "" || deg == null || isNaN(+deg)) ? "" : WX_DI
    Photos are stored in IndexedDB as "drp:<reportId>:<photoId>". Nothing is sent from here: the
    host's preview -> send -> Sent history flow does that (and DEV safeguards apply). */
 const DR_ACTIONS = new Set(["draddlog","dradddelay","drremove","drcopylogs","drans","drweather","drphotodel","drsign","drunsign",
-  "drreview","drpreview","drarchive","drrestore","drrevise","drdelhist","drview","drhist","drqedit","drqadd","drqdel","drqup","drqreset","drqapply","drnew","drjob","drpickjob"]);
+  "drreview","drpreview","drarchive","drrestore","drrevise","drdelhist","drview","drhist","drqedit","drqadd","drqdel","drqup","drqreset","drqapply","drnew","drjob","drpickjob","drdiscard"]);
 const DR_SHEETS = new Set(["drreview","drqedit","drjob"]);
 const DR_DEFAULT_QUESTIONS = ["Any accidents or injuries?","Any safety concerns or near misses?","Any schedule delays?","Any weather delays?",
   "Any work areas unavailable?","Any material shortages?","Any trade conflicts?","Any extra work requested?","Any inspections or testing?",
@@ -1016,12 +1017,20 @@ function drNorm(d){
   d.weather.slots.forEach(x => { if (x.dir === undefined) x.dir = ""; if (x.kind === undefined) x.kind = ""; }); d.stamps = d.stamps || {};
   d.photos = d.photos || []; d.signature = d.signature || null; d.rev = d.rev || 1; d.schemaVersion = 2;
   (d.logs || []).forEach(l => { if (!l.id) l.id = uid(); }); (d.delays || []).forEach(x => { if (!x.id) x.id = uid(); });   // 0.25: stable ids for structured data
-  if (!d.events) d.events = d.sentAt ? [{ type: window.PIPELINE_DEV ? "exported" : "submitted", at:d.sentAt, test:!!window.PIPELINE_DEV }] : [];
+  if (!d.events) d.events = d.sentAt ? [{ type:"submitted", at:d.sentAt, test:!!window.PIPELINE_DEV }] : [];
   d.delays = (d.delays || []).map(x => ({ party:"", ...x }));
   return d;
 }
 /* A draft is saved only once something is entered; opening the form alone saves nothing. */
-let drTemp = null;
+let drTemp = null, drDiscardArmed = 0;
+/* A Daily Report draft counts as started only when someone typed, answered, signed or added photos. */
+function drHasContent(d){
+  if (!d) return false; const t = v => String(v || "").trim();
+  return !!(["conditions","notes","safety","quality","tomorrow","address"].some(k => t(d[k])) || (d.photos || []).length || d.signature
+    || (d.logs || []).some(l => Object.entries(l).some(([k, v]) => k !== "id" && typeof v !== "object" && t(v)))
+    || (d.delays || []).length || (d.survey || []).some(s => t(s.answer) || t(s.note))
+    || (d.weather && (d.weather.slots || []).some(s => t(s.temp) || t(s.condition))));
+}
 function drCur(){ if (state.dailyDraft) return drNorm(state.dailyDraft); return drTemp || (drTemp = drNew()); }
 function drTouch(){ if (!state.dailyDraft){ state.dailyDraft = drCur(); drTemp = null; } return state.dailyDraft; }
 const drJobKey = () => drCur().job;
@@ -1090,7 +1099,7 @@ function renderDaily(){
   const d = drCur(), w = d.weather, hist = state.dailyHistory || [];
   const jobs = allJobs().filter(j => !j.hidden && j.key !== "HOL");
   document.getElementById("app").innerHTML = `${brandbar()}${tabsHtml()}<main class="wrap drwrap">
-  ${window.PIPELINE_DEV ? `<p class="note">DEV: drafts stay on this device; sending only downloads test copies.</p>` : ""}
+  ${window.PIPELINE_DEV ? `<p class="note">DEV build: PDFs are watermarked as test copies.</p>` : ""}
   ${drSec("Report details", `<label class="field"><span>Project</span><select class="in" data-dr="job"><option value="">Select project</option>${jobs.map(j => `<option value="${esc(j.key)}" ${d.job === j.key ? "selected" : ""}>${esc((j.no ? j.no + " " : "") + j.name)}</option>`).join("")}</select></label><button class="linkbtn drjobbtn" data-act="drjob">Job not listed? Add it</button>
     <div class="two">${drIn("date","Report date",{type:"date"})}${drIn("shift","Shift",{ph:"Day"})}</div>${drIn("author","Prepared by")}${drIn("address","Project address (optional)")}`)}
   ${drSec("Weather", `${drIn("weather.placeQuery","Project town or ZIP, for weather",{ph:"Northampton MA"})}<div class="wxps" id="wxps">${drPanelsHtml(d)}</div><div class="drwx"><button class="btn ghost" data-act="drweather">Get weather automatically</button>
@@ -1119,7 +1128,7 @@ function renderDaily(){
   <div id="drhistsec">${drSec("Report history", drHistHtml())}</div>
   <div class="drend"><button class="btn ghost" data-act="drarchive">Save to history and start new</button></div>
   </main>
-  <div class="bar"><div class="wrap" style="display:flex;gap:10px"><button class="btn go" style="flex:1" data-act="drreview">Review and send</button></div></div>`;
+  <div class="bar"><div class="wrap" style="display:flex;gap:10px">${state.dailyDraft ? `<button class="btn ghost" data-act="drdiscard">Discard draft</button>` : ""}<button class="btn go" style="flex:1" data-act="drreview">Review and send</button></div></div>`;
   drThumbs(); renderSheet();
 }
 function drHistHtml(){
@@ -1415,6 +1424,9 @@ function drAction(a, t){
       if (state.dailyDraft && !confirm("Replace the report you’re working on with a new revision?")) return;
       const c = drNorm(structuredClone(g[0])); c.rev = g[0].rev + 1; c.sentAt = null; c.events = []; c.finalizedAt = null; c.signature = null; c.createdAt = Date.now();
       state.dailyDraft = c; drTemp = null; toast(`Revision ${c.rev}. The original stays in history. Sign again if needed.`); break; }
+    case "drdiscard": { const d = state.dailyDraft; if (!d) return;
+      if (Date.now() - drDiscardArmed > 3000){ drDiscardArmed = Date.now(); toast("Tap Discard draft again to erase this report."); return; }
+      drDiscardArmed = 0; state.dailyDraft = null; drTemp = null; drDropPhotos(d); save(); toast("Draft discarded"); break; }
     case "drdelhist": { const h = state.dailyHistory || [], i = h.findIndex(x => x.id === t.dataset.id && x.rev === +t.dataset.rev); if (i < 0) return;
       if (!confirm("Delete this copy from this device? Anything already sent to the office is not affected.")) return;
       const [r] = h.splice(i, 1); save(); drDropPhotos(r); break; }
@@ -2202,7 +2214,7 @@ function twCard(t){
 function renderTWList(){
   const all = twList().map(twNorm), open = all.filter(t => t.result === "pending"), done = all.filter(t => t.result !== "pending");
   document.getElementById("app").innerHTML = `${brandbar()}${tabsHtml()}<main class="wrap twwrap">
-    ${window.PIPELINE_DEV ? `<p class="note">DEV: tests stay on this device; sharing only makes test copies.</p>` : ""}
+    ${window.PIPELINE_DEV ? `<p class="note">DEV build: PDFs are watermarked as test copies.</p>` : ""}
     <p class="note">Record the test as specified for the job. Pipeline never suggests a pressure or a duration, and only you set pass or fail.</p>
     <h2 class="twh">Open tests</h2>${open.length ? open.map(twCard).join("") : `<p class="note">No open tests.</p>`}
     ${done.length ? `<h2 class="twh">Finished</h2>${done.map(twCard).join("")}` : ""}
@@ -3484,15 +3496,21 @@ function tbEdited(t){
 function tbSetJob(key){ const t = tbCur(); if (!t || tbDone(t) || t.job === key) return; tbEdited(t); setFormJob(t, key); }
 
 /* ---------- home tile, history label ---------- */
+/* A toolbox draft counts as started only when it has people, notes, photos, a signature or a custom title. */
+function tbHasContent(t){
+  const s = v => String(v || "").trim();
+  return !!(t && ((t.attendees || []).some(a => a.sig || (t.mode !== "individual" && s(a.name))) || t.supSig || t.ack || (t.photos || []).length
+    || ["siteHazards","notes","concerns","corrective"].some(k => s(t[k])) || (t.custom && s(t.topic && t.topic.title))));
+}
 function tbHome(){
-  const drafts = tbAll().filter(t => !tbDone(t)).length;
+  const drafts = tbAll().filter(t => !tbDone(t) && tbHasContent(t)).length;
   return `<button class="ftile" data-act="tab" data-t="toolbox"><span class="ftop">${TB_ICON}${drafts ? `<span class="pill warn">${drafts} draft${drafts === 1 ? "" : "s"}</span>` : ""}</span><b>Toolbox talks</b></button>`;
 }
 const TB_ICON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a4 4 0 0 1 4-4h2"/><circle cx="9" cy="7" r="3"/><path d="M14 10h7v8h-4l-3 3v-3"/></svg>`;
 function tbHistLabel(){ const t = tbCur(); return t ? `${t.docId} ${t.topic.title || "Toolbox talk"}: ${t.attendees.length} attendees` : ""; }
 
 /* ---------- screens ---------- */
-const tbWrap = inner => `${brandbar()}${tabsHtml()}<main class="wrap twwrap">${window.PIPELINE_DEV ? `<p class="note">DEV: talks stay on this device; sharing only makes test copies.</p>` : ""}${inner}</main>`;
+const tbWrap = inner => `${brandbar()}${tabsHtml()}<main class="wrap twwrap">${window.PIPELINE_DEV ? `<p class="note">DEV build: PDFs are watermarked as test copies.</p>` : ""}${inner}</main>`;
 const tbDraftNote = tp => tp.status === "draft" ? `<span class="pill">OSHA-based</span>` : tp.status === "approved" ? `<span class="pill ok">Approved${tp.reviewer ? " by " + esc(tp.reviewer) : ""}</span>`
   : tp.status === "custom" ? `<span class="pill">Site-specific</span>` : `<span class="pill warn">Draft, not yet approved</span>`;
 function tbCard(t){
@@ -4362,6 +4380,12 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.30.2", date:"2026-12-06",
+    improved:[
+      ["Send works in DEV", "Share PDF and Looks good, send work the same as the live app. Sent items get marked sent, leave Next up and show in Sent history. PDFs still carry the test watermark."],
+      ["Discard draft", "T&M slips, stock slips and Daily Reports have a Discard draft button. Tap it twice to erase the draft."]],
+    fixed:[
+      ["T&M draft that never went away", "The T&M tile and Next up only show a draft once you've typed something. Sending a T&M slip now clears the form."]] },
   { v:"0.30.1", date:"2026-12-06",
     fixed:[
       ["What’s new in DEV", "This screen now shows DEV updates too, so you know what to test."]] },
@@ -4576,7 +4600,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.30.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.30.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -4762,6 +4786,16 @@ function newTM(){
 const usd = s => (s || "").trim();
 const mdy = s => { if (!s) return ""; const [y,m,d] = s.split("-"); return `${+m}/${+d}/${y}`; };
 const md2 = s => { if (!s) return ""; const [y,m,d] = s.split("-"); return `${+m}/${+d}`; };
+/* A T&M slip counts as started only when someone typed or signed something. A new slip copies the active
+   project's job, the employee's name and today's dates on its own; those alone don't make a draft. */
+function tmHasContent(d){
+  if (!d || d.sentAt) return false;
+  const me = (state.settings.name || "").trim(), t = v => String(v || "").trim();
+  return !!(t(d.to) || t(d.location) || t(d.desc) || t(d.completed) || t(d.orderedBy) || d.sig || (d.atts || []).length
+    || (d.labor || []).some(l => t(l.hrs) || (t(l.name) && t(l.name) !== me))
+    || (d.mats || []).some(m => t(m.qty) || t(m.item))
+    || Object.values(d.other || {}).some(v => t(v)));
+}
 const tmHours = () => sum(tmd().labor.map(l => parseFloat(l.hrs) || 0));
 function sigBoxHtml(){
   const d = tmd();
@@ -4822,7 +4856,7 @@ function renderTM(){
     </div></article>
   </main>
   <nav class="bar"><div class="wrap">
-    <button class="btn ghost" data-act="tmclear">${d.sentAt ? "New slip" : "Clear"}</button>
+    <button class="btn ghost" data-act="tmclear">${d.sentAt ? "New slip" : "Discard draft"}</button>
     <button class="btn go" data-act="tmreview">Review and send</button>
   </div></nav>`;
   renderSheet();
@@ -5095,7 +5129,7 @@ function renderMat(){
     </div></article>
   </main>
   <nav class="bar"><div class="wrap">
-    <button class="btn ghost" data-act="matclear">${d.sentAt ? "New" : "Clear"}</button>
+    <button class="btn ghost" data-act="matclear">${d.sentAt ? "New" : "Discard draft"}</button>
     <button class="btn go" data-act="matreview">Review and send</button>
   </div></nav>`;
   renderSheet();
@@ -6555,7 +6589,7 @@ function renderHome(){
   const status = cw.sentAt ? `<span class="pill ok">Sent</span>` : hrs ? `<span class="pill warn">Not sent</span>` : `<span class="pill">No hours yet</span>`;
   const pj = jobOf(state.photo && state.photo.job);
   const tmd0 = state.tm, tmj = tmd0 && jobOf(tmd0.job);
-  const tmSt = !tmd0 || (!tmd0.desc && !tmd0.job) ? "" : tmd0.sentAt ? `<span class="pill ok">Sent</span>` : tmd0.sig ? `<span class="pill warn">Signed</span>` : `<span class="pill">Draft</span>`;
+  const tmSt = !tmHasContent(tmd0) ? "" : tmd0.sig ? `<span class="pill warn">Signed</span>` : `<span class="pill">Draft</span>`;
   const matOpen = ["req","ret"].filter(m => { const d = state.mat && state.mat[m]; return d && d.lines.some(l => l.desc.trim()) && !d.sentAt; }).length;
   const vcN = state.vcJob && jobOf(state.vcJob) && (state.vcs||{})[state.vcJob] ? state.vcs[state.vcJob].services.reduce((t,x) => t + x.valves.length, 0) : 0;
   const recent = (state.hist || []).slice(0, 3);
@@ -6910,7 +6944,7 @@ function emailText(){
   out.push("END");
   return out.join("\r\n");
 }
-function subject(){ return `TIMECARD - ${state.settings.name} - ${week}`; }
+function subject(){ return `${window.PIPELINE_DEV ? "TEST - " : ""}TIMECARD - ${state.settings.name} - ${week}`; }
 function mailto(){
   return `mailto:${encodeURIComponent(state.settings.sendTo || "")}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(emailText())}`;
 }
@@ -6936,7 +6970,7 @@ function reviewSheet(){
       ${bad.length
         ? `<button class="btn go" disabled>Send time card</button>`
         : `<button class="btn go" data-act="sendpdf">Preview and send</button>
-           <a class="btn ghost" href="${window.PIPELINE_DEV ? "#" : mailto()}" target="_top" data-act="${window.PIPELINE_DEV ? "devblocked" : "sent"}">Send as email text</a>`}
+           <a class="btn ghost" href="${mailto()}" target="_top" data-act="sent">Send as email text</a>`}
     </div>
     <p class="note">Send PDF makes your time sheet and opens the share menu. Pick Mail${state.settings.sendTo ? `, send it to ${esc(state.settings.sendTo)}` : ""}, and tap Send.</p>`;
 }
@@ -6994,10 +7028,8 @@ function previewSheet(){
   return `<h2>Preview</h2><p class="sub">${esc(sheet.files[0].name)}${n > 1 ? `, plus ${n-1} separate ${n-1 === 1 ? "file" : "files"}` : ""}</p>
     <div id="pv" class="pv"><p class="note">Drawing the pages…</p></div>
     <div class="pvacts"><div class="pvbar"><button class="btn ghost" data-act="pvback">Back</button><button class="btn ghost" data-act="pvdl">Download PDF</button></div>
-    <div class="pvbar">${window.PIPELINE_DEV
-      ? `<button class="btn go" data-act="pvshare">Share Test PDF</button>`
-      : `<button class="btn ghost" data-act="pvshare">Share PDF</button><button class="btn go" data-act="pvsend">${sheet.kind === "hist" ? "Send again" : "Looks good, send"}</button>`}</div></div>
-    ${window.PIPELINE_DEV ? `<p class="note" style="margin:8px 0 0">Test copy. Share it by email or text for feedback; it is not recorded as a submission.</p>` : ""}
+    <div class="pvbar"><button class="btn ghost" data-act="pvshare">Share PDF</button><button class="btn go" data-act="pvsend">${sheet.kind === "hist" ? "Send again" : "Looks good, send"}</button></div></div>
+    ${window.PIPELINE_DEV ? `<p class="note" style="margin:8px 0 0">DEV build: PDFs are watermarked as test copies.</p>` : ""}
     ${n > 1 ? `<details class="pvmore"><summary>More options</summary><button class="btn ghost" style="width:100%" data-act="pvextra">Download ${esc(sheet.files.slice(1).map(f => f.name.split(".").pop().toUpperCase()).join(", "))} data</button></details>` : ""}`;
 }
 const pvFail = why => `<p class="note" style="margin:0 0 10px">The preview couldn’t draw here. You can open the PDF to look it over, or send it as is.</p><button class="btn ghost" style="width:100%" data-act="pvopen">Open the PDF</button><p class="note" style="font-size:12px;margin:10px 0 0">Details: ${esc(why)}</p>`;
@@ -7077,8 +7109,9 @@ async function sendFromPreview(){
   if (sh.kind === "hist"){ const h = (state.hist || []).find(x => x.id === sh.hid); if (h){ h.resentAt = Date.now(); } save(); sheet = null; render(); toast("Sent again"); return; }
   histAdd(sh.kind, sh.files, histLabel(sh.kind), currentJob(sh.kind), bufs);
   if (sh.kind === "time"){ wk().sentAt = Date.now(); if (typeof etoOnSent === "function") etoOnSent(week); }
-  if (sh.kind === "tm") tmSent();
-  if (sh.kind === "mat") mdraft().sentAt = Date.now();
+  /* Sending clears the draft: the sent copy lives in Sent history, the form starts fresh. */
+  if (sh.kind === "tm"){ tmSent(); (tmd().atts || []).forEach(dropAtt); state.tm = newTM(); toast("T&M slip sent. It’s in Sent history."); }
+  if (sh.kind === "mat") mdraft().sentAt = Date.now();   // kept (not cleared) so a corrected requisition goes out as revision 2
   if (sh.kind === "daily" && typeof drRecord === "function") drRecord("submitted", sh.drRef);
   if (sh.kind === "tw" && typeof twRecord === "function") twRecord("submitted", sh.twId);
   if (sh.kind === "tb" && typeof tbRecord === "function") tbRecord("submitted", sh.tbId);
@@ -7177,7 +7210,6 @@ document.addEventListener("click", e => {
   if (typeof FB_ACTIONS !== "undefined" && FB_ACTIONS.has(a)){ fbAction(a, t); return; }
   if (typeof WN_ACTIONS !== "undefined" && WN_ACTIONS.has(a)){ wnAction(a); return; }
   switch(a){
-    case "devblocked": e.preventDefault(); toast("DEV: use Share Test PDF to email the actual PDF."); break;
     case "day": dayIdx = +t.dataset.d; render(); break;
     case "wkprev": week = ymd(addDays(parse(week), -7)); render(); break;
     case "wknext": if (week < todayWE){ week = ymd(addDays(parse(week), 7)); render(); } break;
@@ -7337,8 +7369,9 @@ document.addEventListener("click", e => {
     case "matreview": sheet = { type:"matreview" }; renderSheet(); break;
     case "sendmat": openPreview("mat"); break;
     case "matclear": { const d = mdraft();
-      if (!d.sentAt && Date.now() - matClearArmed > 3000){ matClearArmed = Date.now(); toast("Tap Clear again to erase this form."); break; }
-      matClearArmed = 0; state.mat[state.matMode] = newMat(); save(); render(); window.scrollTo(0,0); break; }
+      if (!d.sentAt && !d.lines.some(l => l.desc.trim() || String(l.qty || "").trim())){ toast("Nothing to discard."); break; }
+      if (!d.sentAt && Date.now() - matClearArmed > 3000){ matClearArmed = Date.now(); toast("Tap Discard draft again to erase this form."); break; }
+      matClearArmed = 0; state.mat[state.matMode] = newMat(); save(); render(); window.scrollTo(0,0); if (!d.sentAt) toast("Draft discarded"); break; }
     case "tmjob": sheet = { type:"tmjob" }; renderSheet(); break;
     case "picktmjob": if (tmd().job === t.dataset.k){ sheet = null; render(); break; } setFormJob(tmd(), t.dataset.k); if (tmd().sig){ tmd().sig = null; toast("Signature cleared because the slip changed."); } save(); sheet = null; render(); break;
     case "tmadd": { const d = tmd(), last = d.labor[d.labor.length-1];
@@ -7362,8 +7395,9 @@ document.addEventListener("click", e => {
     case "tmreview": sheet = { type:"tmreview" }; renderSheet(); break;
     case "sendtm": openPreview("tm"); break;
     case "tmclear": { const d = tmd();
-      if (!d.sentAt && Date.now() - tmClearArmed > 3000){ tmClearArmed = Date.now(); toast("Tap Clear again to erase this slip."); break; }
-      tmClearArmed = 0; (d.atts || []).forEach(dropAtt); state.tm = newTM(); save(); render(); window.scrollTo(0,0); break; }
+      if (!d.sentAt && !tmHasContent(d)){ toast("Nothing to discard."); break; }
+      if (!d.sentAt && Date.now() - tmClearArmed > 3000){ tmClearArmed = Date.now(); toast("Tap Discard draft again to erase this slip."); break; }
+      tmClearArmed = 0; (d.atts || []).forEach(dropAtt); state.tm = newTM(); save(); render(); window.scrollTo(0,0); if (!d.sentAt) toast("Draft discarded"); break; }
     case "photojob": sheet = { type:"photojob" }; renderSheet(); break;
     case "pickphotojob": setFormJob(pd(), t.dataset.k); save(); sheet = null; render(); break;
     case "rmphoto": { const ph = photos.splice(+t.dataset.i, 1)[0]; if (ph) URL.revokeObjectURL(ph.url); render(); break; }
@@ -7428,11 +7462,11 @@ document.addEventListener("click", e => {
       if (downloadsNS){ downloadsNS.save({ filename:f.name, data:f }).catch(() => {}); }
       else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); }
       break; }
-    case "pvsend": if (window.PIPELINE_DEV) break; sendFromPreview(); break;
+    case "pvsend": sendFromPreview(); break;
     case "pvdl": { const f = sheet && sheet.files && sheet.files[0]; if (!f) break; const how = pdfDownload(f);
       if (how === "sheet") toast("Choose Save to Files."); pvRecord("exported"); break; }
     case "pvshare": { const f = sheet && sheet.files && sheet.files[0]; if (!f) break; const sh = sheet;
-      pdfShare(f, sh.title).then(r => { if (r === "ok"){ pvRecord("shared", sh); if (sheet === sh){ sheet = null; } render(); toast(window.PIPELINE_DEV ? "Test PDF shared. Not recorded as a submission." : "Shared"); } else if (r === "fallback") pvRecord("exported", sh); }); break; }
+      pdfShare(f, sh.title).then(r => { if (r === "ok"){ pvRecord("shared", sh); if (sheet === sh){ sheet = null; } render(); toast("Shared"); } else if (r === "fallback") pvRecord("exported", sh); }); break; }
     case "pvextra": { (sheet && sheet.files || []).slice(1).forEach(fileDownload); break; }
     case "pvback": sheet = sheet.kind === "hist" ? { type:"histitem", id:sheet.hid } : PV_BACK[sheet.kind] ? { type:PV_BACK[sheet.kind] } : null; renderSheet(); break;
     case "close": sheet = null; renderSheet(); break;
@@ -7552,20 +7586,21 @@ function shItems(now = new Date()){
   // 4. Daily Report (only for people who use it)
   if (typeof drToday === "function" && ((state.dailyHistory || []).length || state.dailyDraft)){
     const d = state.dailyDraft ? drNorm(state.dailyDraft) : null;
-    if (d && d.date && d.date < today) add("dr-old", "high", "Finish your Daily Report", `For ${shDay(d.date)} · not sent yet`, "daily", IC_DR);
-    const r = drToday(), mine = r && r.date === today ? r : null;
+    if (d && d.date && d.date < today && drHasContent(d)) add("dr-old", "high", "Finish your Daily Report", `For ${shDay(d.date)} · not sent yet`, "daily", IC_DR);
+    const r = drToday(), mine0 = r && r.date === today ? r : null;
+    const mine = mine0 && (!state.dailyDraft || mine0.id !== state.dailyDraft.id || drHasContent(mine0)) ? mine0 : null;   // an empty draft isn't "started"
     if (weekday && hour >= SH_DR_HOUR && !shDRSent(mine))
       add("dr-today", "high", mine ? "Finish today’s Daily Report" : "Today’s Daily Report", mine ? "Started, not sent yet" : "End of the day: write it up while it’s fresh", "daily", IC_DR);
   }
   // 5. unfinished and unsent
   const tm = state.tm;
-  if (tm && (tm.desc || tm.job) && !tm.sentAt) add("tm", tm.sig ? "high" : "normal", tm.sig ? "T&M slip signed, not sent" : "Finish your T&M slip",
+  if (tmHasContent(tm)) add("tm", tm.sig ? "high" : "normal", tm.sig ? "T&M slip signed, not sent" : "Finish your T&M slip",
     (jobOf(tm.job) ? jobOf(tm.job).name : "No job picked yet") + (tm.sig ? " · ready to send" : " · draft"), "tm", ICONS.tm);
   [["req", "Stock requisition"], ["ret", "Stock return"]].forEach(([m, name]) => { const d = state.mat && state.mat[m];
     if (d && d.lines.some(l => l.desc.trim()) && !d.sentAt) add("mat-" + m, "normal", `${name} not sent`, `${d.lines.filter(l => l.desc.trim()).length} item(s) on it`, "mat:" + m, ICONS.mat); });
   if (typeof tbAll === "function"){
     const wk = typeof tbMondayOf === "function" ? tbMondayOf(now) : null;
-    const n = tbAll().filter(t => !tbDone(t) && !(t.weekKey && t.weekKey === wk)).length;
+    const n = tbAll().filter(t => !tbDone(t) && !(t.weekKey && t.weekKey === wk) && tbHasContent(t)).length;
     if (n) add("tb-drafts", "normal", `${n} toolbox talk draft${n === 1 ? "" : "s"}`, "Started but not completed", "tb-drafts", TB_ICON);
   }
   if (typeof twList === "function"){
