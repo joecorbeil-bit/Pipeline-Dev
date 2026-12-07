@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pipeline">
@@ -509,9 +509,22 @@ input,textarea,select{font-size:max(16px,1em)}
 .pbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px}
 .pbtn{height:60px;gap:10px;cursor:pointer}
 .pbtn svg{width:24px;height:24px}
+
+/* Home groups and tool directory */
+.hs-records > .ttile{width:100%}
+.hs-records .reclist{margin-top:8px}
+.homewrap .linkbtn,.toolgroup .linkbtn{min-height:44px}
+.homewrap .nxwrap{margin:0}
+.homewrap > .drcard{margin-bottom:0}
+
+#storage-status:not(:empty){
+  position:sticky;top:0;z-index:98;padding:10px 16px;
+  background:#8a3e00;color:#fff;font-size:15px;font-weight:600;text-align:center
+}
 </style>
 </head>
 <body>
+<div id="storage-status" role="alert"></div>
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -666,7 +679,7 @@ body.kpopen{padding-bottom:260px}
   body.desk .homewrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;padding-top:18px}
   body.desk .homewrap>*{grid-column:1/-1}
   body.desk .homewrap>.wcard{grid-column:auto;margin:0}
-  body.desk .homewrap>.hs-res,body.desk .homewrap>.hs-recent{grid-column:auto}
+  body.desk .homewrap>.hs-benefits,body.desk .homewrap>.hs-records{grid-column:auto}
   body.desk .homewrap .hs-field .grid2,body.desk .homewrap .hs-tools .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}
   /* material lines on one row: qty | size | description | phase | remove */
   body.desk .srow{grid-template-columns:110px 130px minmax(0,1fr) 230px 40px;align-items:center}
@@ -729,7 +742,6 @@ body.kpopen{padding-bottom:260px}
 .etorows em{font-style:normal;color:var(--muted)}
 
 /* Home */
-.tcrow{display:grid;gap:12px}
 .etohome{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;width:100%;padding:12px 14px;border-radius:var(--r-card,14px);border:1.5px solid var(--brand);background:var(--surface);color:var(--ink);text-align:left;font:inherit}
 .etohome > svg{width:30px;height:30px;color:var(--brand)}
 .etomain{display:flex;flex-direction:column;line-height:1.15;min-width:0}
@@ -741,8 +753,7 @@ body.kpopen{padding-bottom:260px}
 .etohol > span{display:flex;flex-direction:column;line-height:1.2}
 .etohol small{color:var(--muted);font-size:11.5px}
 .etohome > .etohol:not(:has(svg)){flex-direction:row;justify-content:space-between}
-@media (min-width:700px){ .tcrow{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:stretch}
-  .etohome{align-content:start} }
+@media (min-width:700px){ .etohome{align-content:start} }
 
 /* Details */
 .etohero{padding:12px 14px;border-radius:12px;background:var(--sunk);margin:0 0 12px}
@@ -771,10 +782,6 @@ body.kpopen{padding-bottom:260px}
 .etorev small{color:var(--muted)}
 .etochk{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:15px}
 .etochk input{width:22px;height:22px}
-/* Desktop home: time card and ETO share the time card's half of the grid, stacked. */
-body.desk .homewrap>.tcrow{grid-column:auto;grid-template-columns:minmax(0,1fr)}
-body.desk .homewrap>.tcrow>.wcard{margin:0}
-
 </style>
 <style>/* ---- modules/feedback.css ---- */
 /* Help & Feedback (0.27) */
@@ -4525,6 +4532,12 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.36.0", date:"2026-12-07",
+    improved:[
+      ["Consolidation & Refinement", "Home groups field operations, tools, references, time and benefits, and records. Your active project, time card and Daily Report are at the top."],
+      ["Needs attention", "Reminders and the week wrap-up are in one place. Open a reminder to go straight to the form."],
+      ["Trade tools", "Browse calculators by task or open plumbing code sizing from Home. The Reference library groups code, catalogs, suppliers and safety data sheets."],
+      ["Local saves", "Pipeline warns when it can’t save your changes and keeps the app open if an update would discard unsaved work."]]},
   { v:"0.35.1", date:"2026-12-06",
     added:[
       ["Say it", "On stock slips and T&M materials, tap Say it, then the mic on your keyboard, and talk: “120 half inch ProPress 90s, next 40 three quarter couplings.” Pipeline puts the quantity, size and description in the right boxes. Check the lines and tap Add."]],
@@ -4731,7 +4744,7 @@ function wnSettingsRow(){
    Adds a sidebar that uses the app's own data-act="tab" buttons, and marks the active screen. */
 (() => {
   const mq = window.matchMedia ? matchMedia("(min-width:1100px) and (hover:hover) and (pointer:fine)") : { matches:false, addEventListener(){} };
-  const NAV = [["home","Home"],["daily","Daily Report"],["tests","Test witness"],["toolbox","Toolbox talks"],["time","Time card"],["photos","Job photos"],["tm","T&amp;M slip"],["mat","Material"],["vc","Valve charts"],["tools","Trade Tools"],["res","Resources"],["hist","Sent history"]];
+  const NAV = [["home","Home"],["daily","Daily Report"],["tests","Test witness"],["toolbox","Toolbox talks"],["time","Time card"],["photos","Job photos"],["tm","T&amp;M slip"],["mat","Material"],["vc","Valve charts"],["tools","Trade Tools"],["res","Reference library"],["hist","My records"]];
   let nav = null;
   function build(){
     nav = document.createElement("nav"); nav.id = "dnav"; nav.setAttribute("aria-label","Main menu");
@@ -4754,6 +4767,106 @@ function wnSettingsRow(){
   window.addEventListener("DOMContentLoaded", () => { hook(); sync(); }); setTimeout(() => { hook(); sync(); }, 0);
 })();
 
+</script>
+<script>/* ---- modules/storage.js ---- */
+/* The main snapshot and IndexedDB retain their existing names and record formats. */
+let savedSnapshot = null;
+let snapshotReadFailed = false;
+
+function storageNotice(message){
+  document.getElementById("storage-status").textContent = message;
+}
+
+function load(){
+  try {
+    savedSnapshot = localStorage.getItem(STORE);
+    if (savedSnapshot === null) return seed();
+    const saved = JSON.parse(savedSnapshot);
+    if (!saved?.settings || !saved.weeks ||
+        typeof saved.settings !== "object" || Array.isArray(saved.settings) ||
+        typeof saved.weeks !== "object" || Array.isArray(saved.weeks)){
+      throw new Error("Invalid Pipeline snapshot");
+    }
+    // Older phase rows can inherit a job from the preceding row.
+    for (const savedWeek of Object.values(saved.weeks)){
+      let lastJob = null;
+      for (const line of savedWeek.lines){
+        if (!line.job && lastJob) line.job = lastJob;
+        if (line.job) lastJob = line.job;
+      }
+    }
+    return saved;
+  } catch (error){
+    snapshotReadFailed = true;
+    storageNotice("Pipeline couldn’t open your saved records. Changes won’t be saved in this session. Contact support to recover your records.");
+    return seed();
+  }
+}
+
+function save(){
+  if (snapshotReadFailed) return false;
+  try {
+    if (localStorage.getItem(STORE) !== savedSnapshot){
+      storageNotice("Another Pipeline window changed the saved records. Your edits are only in this window. Keep it open and contact support before reloading.");
+      return false;
+    }
+    const nextSnapshot = JSON.stringify(state);
+    localStorage.setItem(STORE, nextSnapshot);
+    savedSnapshot = nextSnapshot;
+    storageNotice("");
+    return true;
+  } catch (error){
+    const detail = error?.name === "QuotaExceededError" ? "Device storage may be full." : "Browser storage may be unavailable.";
+    storageNotice(`Changes couldn’t be saved. ${detail} Keep Pipeline open and try again after storage is available.`);
+    return false;
+  }
+}
+
+const idb = (() => {
+  let connection;
+  function open(){
+    if (connection) return connection;
+    connection = new Promise((resolve, reject) => {
+      const request = indexedDB.open(window.PIPELINE_DEV ? "pipeline-dev-field" : "mjm-field", 1);
+      let blocked = false;
+      request.onupgradeneeded = () => request.result.createObjectStore("att");
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error("Pipeline file storage is blocked by another window"));
+      };
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (blocked){ db.close(); return; }
+        const reset = () => { db.close(); connection = null; };
+        db.onversionchange = reset;
+        db.onclose = reset;
+        resolve(db);
+      };
+    }).catch(error => {
+      connection = null;
+      throw error;
+    });
+    return connection;
+  }
+
+  async function transaction(mode, action){
+    if (snapshotReadFailed && mode === "readwrite") throw new Error("Pipeline snapshot is unavailable");
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("att", mode);
+      const request = action(tx.objectStore("att"));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error || request.error || new Error("Pipeline file transaction was aborted"));
+    });
+  }
+
+  return {
+    get: key => transaction("readonly", store => store.get(key)),
+    set: (key, value) => transaction("readwrite", store => store.put(value, key)),
+    del: key => transaction("readwrite", store => store.delete(key))
+  };
+})();
 </script>
 <script>
 /* ---------- Placeholder lists (swap for the real ones) ---------- */
@@ -4785,7 +4898,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.35.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.36.0";   // build.py checks the newest release note
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -4820,16 +4933,6 @@ function seed(){
   };
 }
 function uid(){ return Math.random().toString(36).slice(2,9); }
-function load(){
-  try { const s = localStorage.getItem(STORE);
-    if (s){ const st = JSON.parse(s);
-      // Phases listed under a job belong to that job.
-      Object.values(st.weeks || {}).forEach(w => { let last = null;
-        w.lines.forEach(l => { if (!l.job && last) l.job = last; if (l.job) last = l.job; }); });
-      return st; } } catch(e){}
-  return seed();
-}
-function save(){ try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){} }
 function wk(){ if(!state.weeks[week]) state.weeks[week] = { lines:[], sentAt:null }; return state.weeks[week]; }
 const allJobs = () => JOBS.concat(state.customJobs || []);
 /* Paid time off rows (0.26): ETO and Holiday, no job number or phase; kept out of job lists and project cards. */
@@ -5175,44 +5278,69 @@ function buildTMRedesign(){
   return k;
 }
 /* ---------- T&M attachments ---------- */
-const idb = (() => {
-  let p;
-  const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open(window.PIPELINE_DEV ? "pipeline-dev-field" : "mjm-field", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("att"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
-  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction("att", mode), rq = fn(t.objectStore("att"));
-    t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }));
-  return { get:k => tx("readonly", s => s.get(k)), set:(k,v) => tx("readwrite", s => s.put(v, k)), del:k => tx("readwrite", s => s.delete(k)) };
-})();
 const attMem = new Map(), attURL = new Map();
-let attLoading = false;
+const attUnavailable = new Set();
+let attLoading;
 function urlFor(id){ if (attURL.has(id)) return attURL.get(id); const b = attMem.get(id); if (!b) return ""; const u = URL.createObjectURL(b); attURL.set(id, u); return u; }
-async function loadAtts(){
-  if (attLoading) return; attLoading = true; let changed = false;
-  for (const a of (tmd().atts || [])) if (!attMem.has(a.id)){ try { const v = await idb.get("att:" + a.id); const b = v && v.buf ? new Blob([v.buf], { type:v.type }) : v; if (b && b.size){ attMem.set(a.id, b); changed = true; } } catch(e){} }
-  attLoading = false; if (changed && tab === "tm" && !sheet) render();
+function loadAtts(){
+  if (attLoading) return attLoading;
+  const atts = (tmd().atts || []).filter(a => !attMem.has(a.id));
+  attLoading = (async () => {
+    let changed = false;
+    for (const a of atts){
+      let blob;
+      try {
+        const value = await idb.get("att:" + a.id);
+        blob = value && value.buf ? new Blob([value.buf], { type:value.type }) : value;
+      } catch (error){}
+      if (blob?.size){
+        attMem.set(a.id, blob);
+        attUnavailable.delete(a.id);
+        changed = true;
+      } else if (!attUnavailable.has(a.id)){
+        attUnavailable.add(a.id);
+        changed = true;
+      }
+    }
+    if (changed && tab === "tm" && !sheet) render();
+  })().finally(() => { attLoading = null; });
+  return attLoading;
 }
 async function addTMFiles(files, kind){
-  const d = tmd(); d.atts = d.atts || []; let n = 0;
-  for (const f of files){
-    const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-    const isImg = f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png)$/i.test(f.name);
-    if (!(isImg || (isPdf && kind === "slip"))) continue;
-    let blob = f;
-    if (isImg){ try { blob = await shrink(f); } catch(e){ toast("One file couldn’t be read."); continue; } }
-    const id = uid(); attMem.set(id, blob);
-    d.atts.push({ id, kind, type:isPdf ? "pdf" : "img", name:f.name });
-    try { await idb.set("att:" + id, { buf:await blob.arrayBuffer(), type:blob.type || (isPdf ? "application/pdf" : "image/jpeg") }); } catch(e){}
-    n++;
+  const draft = tmd();
+  let added = 0, failed = 0;
+  for (const file of files){
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const isImage = file.type.startsWith("image/") || /\.(heic|heif|jpe?g|png)$/i.test(file.name);
+    if (!(isImage || (isPdf && kind === "slip"))){ failed++; continue; }
+    const id = uid();
+    try {
+      const blob = isImage ? await shrink(file) : file;
+      const buf = await blob.arrayBuffer();
+      if (!buf.byteLength) throw new Error("Empty attachment");
+      await idb.set("att:" + id, { buf, type:blob.type || (isPdf ? "application/pdf" : "image/jpeg") });
+      if (state.tm !== draft || draft.sentAt){
+        await idb.del("att:" + id);
+        failed++;
+        continue;
+      }
+      attMem.set(id, blob);
+      (draft.atts ||= []).push({ id, kind, type:isPdf ? "pdf" : "img", name:file.name });
+      added++;
+    } catch (error){ failed++; }
   }
-  save(); render(); if (n) toast(`${n} added`);
+  const saved = !added || save();
+  if (tab === "tm" && !sheet) render();
+  if (failed) toast(`${failed} attachment${failed === 1 ? "" : "s"} couldn’t be added. Check the files and try again.`);
+  else if (added && saved) toast(`${added} added`);
 }
-function dropAtt(a){ attMem.delete(a.id); if (attURL.has(a.id)){ URL.revokeObjectURL(attURL.get(a.id)); attURL.delete(a.id); } idb.del("att:" + a.id).catch(() => {}); }
+function dropAtt(a){ attUnavailable.delete(a.id); attMem.delete(a.id); if (attURL.has(a.id)){ URL.revokeObjectURL(attURL.get(a.id)); attURL.delete(a.id); } idb.del("att:" + a.id).catch(() => {}); }
 function attCard(){
   const atts = tmd().atts || [];
   const grid = (kind, label, accept, id, hint) => { const list = atts.filter(a => a.kind === kind);
     return `<h4 class="pg" style="margin-top:2px">${label}${list.length ? ` <span style="font-weight:500;color:var(--muted)">(${list.length})</span>` : ""}</h4>
     <div class="thumbs" style="margin-bottom:12px">${list.map(a => { const u = a.type === "img" ? urlFor(a.id) : "";
-      const inner = a.type === "pdf" ? `<div class="pdftile"><b>PDF</b><span>${esc(a.name)}</span></div>` : u ? `<img src="${u}" alt="">` : `<div class="pdftile"><span>Loading</span></div>`;
+      const inner = attUnavailable.has(a.id) ? `<div class="pdftile"><b>Unavailable</b><span>${esc(a.name)}</span></div>` : a.type === "pdf" ? `<div class="pdftile"><b>PDF</b><span>${esc(a.name)}</span></div>` : u ? `<img src="${u}" alt="">` : `<div class="pdftile"><span>Loading</span></div>`;
       return `<figure class="thumb">${inner}<button class="rm" data-act="tmatrm" data-id="${a.id}" aria-label="Remove">×</button></figure>`; }).join("")}
       <label class="addtile"><input id="${id}" type="file" accept="${accept}" multiple class="sr"><span style="font-size:30px;line-height:1">+</span><span>${hint}</span></label></div>`; };
   return `<article class="line"><div class="sechead">Attachments <small>optional</small></div><div class="body">
@@ -5580,10 +5708,10 @@ const fmtIn = v => isFinite(v) ? `${(Math.round(v*1000)/1000).toFixed(3)} in` : 
 const num3 = (v, d=3) => isFinite(v) ? String(Math.round(v * 10**d) / 10**d) : "–";
 
 const TOOLS = [
-  { id:"math", name:"Trade Math", desc:"Feet, inches, fractions and everyday calculations" },
-  { id:"offsets", name:"Offsets", desc:"Simple, rolling, and parallel offsets in one place" },
-  { id:"elev", name:"Elevations & Inverts", desc:"Decimal feet, slope, inverts, laser, grade schedules" },
-  { id:"convert", name:"Conversions", desc:"Pressure and head, length, temperature" },
+  { id:"math", group:"Trade math & conversions", name:"Trade Math", desc:"Feet, inches, fractions and everyday calculations" },
+  { id:"offsets", group:"Pipe layout & fabrication", name:"Offsets", desc:"Simple, rolling, and parallel offsets in one place" },
+  { id:"elev", group:"Elevations & drainage", name:"Elevations & Inverts", desc:"Decimal feet, slope, inverts, laser, grade schedules" },
+  { id:"convert", group:"Trade math & conversions", name:"Conversions", desc:"Pressure and head, length, temperature" },
 ];
 const OFFSET_SUBS = [["offset","Simple"],["rolling","Rolling"],["parallel","Parallel"]];
 const offSub = () => { const v = TT().osub; return OFFSET_SUBS.some(o => o[0] === v) ? v : "offset"; };
@@ -5764,7 +5892,13 @@ function renderTools(){
   let body;
   if (!t){
     body = `<p class="note" style="margin:0 0 10px">Works without signal. Type measurements like <b>10' 4 3/8</b>, <b>14-3/8</b>, or <b>4.375</b>.</p>
-      ${TOOLS.map(x => `<button class="hrow" data-act="topen" data-id="${x.id}"><span class="hb"><b>${x.name}</b><span>${x.desc}</span></span><span class="tchev">${ICONS.chev}</span></button>`).join("")}
+      ${["Pipe layout & fabrication", "Elevations & drainage", "Trade math & conversions"].map(group => {
+        const items = TOOLS.filter(tool => tool.group === group);
+        return `<section class="hsec toolgroup"><h2>${group}</h2> ${items.map(x => `<button class="hrow" data-act="topen" data-id="${x.id}"><span class="hb"><b>${x.name}</b><span>${x.desc}</span></span><span class="tchev">${ICONS.chev}</span></button>`).join("")}</section>`;
+      }).join("")}
+      <section class="hsec toolgroup"><h2>Plumbing code sizing</h2>
+        <button class="hrow" data-act="cropenhub" data-k="tools"><span class="hb"><b>Code tools and sizing</b><span>Massachusetts sizing, lookups and saved results</span></span><span class="tchev">${ICONS.chev}</span></button>
+      </section>
       <div class="line" style="padding:14px;margin-top:12px"><div style="font-weight:700;margin-bottom:8px">Round answers to</div>${tChips("denom", [[8,'1/8"'],[16,'1/16"'],[32,'1/32"']], T.denom)}</div>
       <p class="note" style="text-align:center">Check critical cuts with a tape before cutting. Takeoffs are the numbers you enter, not built-in fitting data.</p>`;
   } else {
@@ -6604,19 +6738,31 @@ async function histAdd(kind, files, label, job, bufs){
   if (typeof docJsonOnSend === "function") docJsonOnSend(kind, entry, files);   // internal structured record; never shared
   try { bufs = bufs || await Promise.all(files.map(f => f.arrayBuffer()));
     if (bufs.every(b => b && b.byteLength)){ await idb.set("hist:" + id, files.map((f,i) => ({ name:f.name, type:f.type, buf:bufs[i] }))); entry.kept = true; } } catch(e){}
-  while (state.hist.length > HIST_MAX){ const old = state.hist.pop(); idb.del("hist:" + old.id).catch(() => {}); }
-  save(); if (tab === "home" && !sheet) render();
+  if (!entry.kept) toast("The file couldn’t be saved in Sent history.");
+  const expired = state.hist.splice(HIST_MAX);
+  const saved = save();
+  if (saved) expired.forEach(old => idb.del("hist:" + old.id).catch(() => {}));
+  else state.hist.push(...expired);
+  if (tab === "home" && !sheet) render();
+  return saved && entry.kept;
 }
 async function histFiles(id){ try { const v = await idb.get("hist:" + id);
   return (v || []).map(x => new File([x.buf || x.blob], x.name, { type:x.type })).filter(f => f.size > 0); } catch(e){ return []; } }
-function histDrop(list){ list.forEach(h => idb.del("hist:" + h.id).catch(() => {})); const ids = new Set(list.map(h => h.id)); state.hist = (state.hist || []).filter(h => !ids.has(h.id)); save(); }
+function histDrop(list){
+  const history = state.hist || [];
+  const ids = new Set(list.map(h => h.id));
+  state.hist = history.filter(h => !ids.has(h.id));
+  if (!save()){ state.hist = history; return false; }
+  list.forEach(h => idb.del("hist:" + h.id).catch(() => {}));
+  return true;
+}
 let histFilter = "all", histClearArmed = 0;
 const ago = t => { const d = Math.round((Date.now() - t) / 86400000); return new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + (d >= 1 ? ` (${d} ${d===1?"day":"days"} ago)` : ""); };
 function renderHist(){
   const all = state.hist || [], list = histFilter === "all" ? all : all.filter(h => h.kind === histFilter);
   const label = histFilter === "all" ? "all history" : HK[histFilter].toLowerCase() + " history";
   document.getElementById("app").innerHTML = `${brandbar()}${tabsHtml()}
-  <div class="filt wrap">${[["all","All"],["daily","Daily reports"],["tw","Tests"],["tb","Toolbox"],["time","Time cards"],["tm","T&amp;M"],["mat","Material"],["photos","Photos"],["vc","Valve charts"]].map(([k,l]) =>
+  <div class="filt wrap">${[["all","All"],["daily","Daily reports"],["tw","Tests"],["tb","Toolbox"],["time","Time cards"],["tm","T&amp;M"],["mat","Material"],["photos","Photos"],["vc","Valve charts"],["scan","Scans"],["sizing","Pipe sizing"],["grease","Grease sizing"],["separator","Oil separators"]].map(([k,l]) =>
     `<button data-act="histf" data-k="${k}" aria-pressed="${histFilter===k}">${l}</button>`).join("")}</div>
   <main class="wrap">
     ${list.length ? list.map(h => `<button class="hrow" data-act="histopen" data-id="${h.id}">
@@ -6747,7 +6893,7 @@ async function checkForUpdate(manual){
   if (manual) toast(latest ? `You’re up to date (v${APP_VERSION}).` : "Couldn’t read the version. Try again later.");
 }
 function applyUpdate(){
-  save();                                   // make sure the latest edits are stored before the page reloads
+  if (!save()) return;                     // keep unsaved edits in this window
   location.replace(`${location.href.split("#")[0].split("?")[0]}?u=${Date.now()}`);
 }
 if (/[?&]u=\d+/.test(location.search)) try { history.replaceState(null, "", location.pathname + location.hash); } catch(e){}
@@ -6770,7 +6916,7 @@ function renderHome(){
   const dayH = DAYS.map((_, i) => sum(cw.lines.map(l => l.h[i] || 0)));
   const hrs = sum(dayH), maxH = Math.max(8, ...dayH), todayI = (new Date().getDay() + 6) % 7;
   const lastWE = ymd(addDays(parse(todayWE), -7)), lw = state.weeks[lastWE];
-  const lastUnsent = lw && lw.lines.some(l => sum(l.h) > 0) && !lw.sentAt;
+  const lastUnsent = !window.renderAttention && lw && lw.lines.some(l => sum(l.h) > 0) && !lw.sentAt;
   const status = cw.sentAt ? `<span class="pill ok">Sent</span>` : hrs ? `<span class="pill warn">Not sent</span>` : `<span class="pill">No hours yet</span>`;
   const pj = jobOf(state.photo && state.photo.job);
   const tmd0 = state.tm, tmj = tmd0 && jobOf(tmd0.job);
@@ -6778,46 +6924,52 @@ function renderHome(){
   const matOpen = ["req","ret"].filter(m => { const d = state.mat && state.mat[m]; return d && d.lines.some(l => l.desc.trim()) && !d.sentAt; }).length;
   const vcN = state.vcJob && jobOf(state.vcJob) && (state.vcs||{})[state.vcJob] ? state.vcs[state.vcJob].services.reduce((t,x) => t + x.valves.length, 0) : 0;
   const recent = (state.hist || []).slice(0, 3);
-  const T = (id, name, sub) => `<button class="ttile" data-act="tool" data-id="${id}"><b>${name}</b><span>${sub}</span></button>`;
   document.getElementById("app").innerHTML = `${brandbar()}
   <main class="wrap homewrap">
     <button class="apchip" data-act="apick" aria-label="Active project"><span>Active project</span><b>${activeJob() ? esc((jobOf(activeJob()).no ? jobOf(activeJob()).no + " " : "") + jobOf(activeJob()).name) : "None selected"}</b><i aria-hidden="true">▾</i></button>
     ${lastUnsent ? `<button class="alert" style="margin:0" data-act="openlast">Your time card for week ending ${parse(lastWE).toLocaleDateString("en-US",{month:"short",day:"numeric"})} hasn’t been sent. Tap to review it.</button>` : ""}
-    ${typeof etoHome === "function" ? `<div class="tcrow">` : ""}<section class="wcard">
+    <section class="wcard">
       <div class="wtop"><div><div class="wlbl">Time card, week ending ${parse(todayWE).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</div>
         <div class="whrs">${fmt(hrs)}<small>hrs</small></div></div>${status}</div>
       <div class="wbars" aria-label="Hours by day">${dayH.map((h,i) => `<div class="wbar${i===todayI ? " today" : ""}">${(() => { const bh = h ? Math.max(8, Math.round(h / maxH * 46)) : 6, lbl = h ? String(Math.round(h * 100) / 100) : "";
         return `${lbl && bh < 18 ? `<em class="wv out">${lbl}</em>` : ""}<i class="${h ? "" : "z"}" style="height:${bh}px">${lbl && bh >= 18 ? `<em class="wv">${lbl}</em>` : ""}</i>`; })()}<span>${DAYS[i][0]}</span></div>`).join("")}</div>
       <button class="btn primary" data-act="tab" data-t="time">Open time card</button>
-    </section>${typeof etoHome === "function" ? etoHome() + "</div>" : ""}
-    ${typeof tbWeeklyHome === "function" ? tbWeeklyHome({ home:true }) : ""}
+    </section>
 
     ${typeof drHome === "function" ? drHome() : ""}
-    <section class="hsec hs-field"><h2>Field</h2>
+    ${window.renderAttention ? renderAttention() : typeof tbWeeklyHome === "function" ? tbWeeklyHome({ home:true }) : ""}
+    <section class="hsec hs-field"><h2>Field operations</h2>
       <div class="grid2">
         <button class="ftile" data-act="tab" data-t="photos"><span class="ftop">${ICONS.photos}${pj ? `<span class="pill">${esc(pj.no || pj.name)}</span>` : ""}</span><b>Job photos</b></button>
         <button class="ftile" data-act="tab" data-t="tm"><span class="ftop">${ICONS.tm}${tmSt}</span><b>T&amp;M slip</b></button>
-        <button class="ftile" data-act="tab" data-t="mat"><span class="ftop">${ICONS.mat}${matOpen ? `<span class="pill warn">${matOpen} not sent</span>` : ""}</span><b>Material</b></button>
+        <button class="ftile" data-act="tab" data-t="mat"><span class="ftop">${ICONS.mat}${matOpen ? `<span class="pill warn">${matOpen} not sent</span>` : ""}</span><b>Material management</b></button>
         <button class="ftile" data-act="tab" data-t="vc"><span class="ftop">${ICONS.vc}${vcN ? `<span class="pill">${esc(jobOf(state.vcJob).no || jobOf(state.vcJob).name)}: ${vcN}</span>` : ""}</span><b>Valve charts</b></button>
         ${typeof twHome === "function" ? twHome() : ""}
         ${typeof tbHome === "function" ? tbHome() : ""}
+        ${window.scHome ? scHome() : ""}
+        ${window.qrHome ? qrHome() : ""}
       </div></section>
 
-    <section class="hsec hs-tools"><h2>Trade tools<button class="linkbtn" data-act="tab" data-t="tools">All tools</button></h2>
+    <section class="hsec hs-tools"><h2>Trade tools</h2>
       <div class="grid2">
-        ${T("offsets","Offsets","Simple, rolling, parallel")}${T("math","Trade Math","Feet, inches, fractions")}
-        ${T("elev","Elevations","Inverts, slope, laser")}${T("convert","Convert","psi, head, mm, °F")}
+        <button class="ttile" data-act="toolhub"><b>Calculators</b><span>Offsets, elevations, math and conversions</span></button>
+        <button class="ttile" data-act="czopen"><b>Plumbing code sizing</b><span>Sizing tools and saved reports</span></button>
       </div></section>
-
-    <section class="hsec hs-res"><h2>Resources<button class="linkbtn" data-act="tab" data-t="res">All resources</button></h2>
+    <section class="hsec hs-res"><h2>Reference library</h2>
       <div class="grid2">
-        <a class="ftile" href="https://mjmoraninc.sds.center" target="_blank" rel="noopener" style="min-height:76px"><span class="ftop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="pill">Opens site</span></span><b>Safety Data Sheets</b></a>
-        <button class="ftile" data-act="tab" data-t="hist" style="min-height:76px"><span class="ftop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>${(state.hist || []).length ? `<span class="pill">${state.hist.length}</span>` : ""}</span><b>Sent history</b></button>
+        <button class="ttile" data-act="cropenhub"><b>Massachusetts plumbing code</b><span>Search, tables and installation requirements</span></button>
+        <button class="ttile" data-act="tab" data-t="res"><b>Field references</b><span>Catalogs, suppliers and safety data sheets</span></button>
       </div></section>
-
-    ${recent.length ? `<section class="hsec hs-recent"><h2>Recent</h2><div class="reclist">
+    <section class="hsec hs-benefits"><h2>My time &amp; benefits</h2>
+      ${window.mnCard ? mnCard() : ""}
+      ${typeof etoHome === "function" ? etoHome() : ""}
+    </section>
+    <section class="hsec hs-records"><h2>My records</h2>
+      <button class="ttile" data-act="tab" data-t="hist"><b>Sent history</b><span>Review or resend saved submissions</span></button>
+    ${recent.length ? `<div class="reclist">
       ${recent.map(h => `<button class="recrow" data-act="recent" data-id="${h.id}"><i></i><span><b>${HK[h.kind]}${h.job ? ", " + esc(h.job) : ""}</b><small>Sent ${new Date(h.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</small></span></button>`).join("")}
-    </div></section>` : ""}
+    </div>` : ""}
+    </section>
     <p class="homever">Pipeline v${APP_VERSION}${window.PIPELINE_DEV ? " DEV" : ""}</p>
   </main>`;
   renderSheet();
@@ -7230,7 +7382,7 @@ async function renderPreview(file){
   try {
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     await ensurePdfWorker();
-    const pdf = await pdfjsLib.getDocument({ data:new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pdf = await pdfjsLib.getDocument({ data:new Uint8Array(await file.arrayBuffer()), isEvalSupported:false }).promise;
     if (!el()) return; el().innerHTML = "";
     for (let i = 1; i <= pdf.numPages; i++){
       const box = el(); if (!box) return;
@@ -7289,13 +7441,22 @@ async function shareFiles(files, title){
 }
 async function sendFromPreview(){
   const sh = sheet; if (!sh || sh.type !== "preview") return;
+  const draft = sh.kind === "tm" ? tmd() : null;
   const r = await shareFiles(sh.files, sh.title); if (r !== "ok") return;
   const bufs = await Promise.all(sh.files.map(f => f.arrayBuffer())).catch(() => null);
   if (sh.kind === "hist"){ const h = (state.hist || []).find(x => x.id === sh.hid); if (h){ h.resentAt = Date.now(); } save(); sheet = null; render(); toast("Sent again"); return; }
-  histAdd(sh.kind, sh.files, histLabel(sh.kind), currentJob(sh.kind), bufs);
+  const history = histAdd(sh.kind, sh.files, histLabel(sh.kind), currentJob(sh.kind), bufs);
   if (sh.kind === "time"){ wk().sentAt = Date.now(); if (typeof etoOnSent === "function") etoOnSent(week); }
   /* Sending clears the draft: the sent copy lives in Sent history, the form starts fresh. */
-  if (sh.kind === "tm"){ tmSent(); (tmd().atts || []).forEach(dropAtt); state.tm = newTM(); toast("T&M slip sent. It’s in Sent history."); }
+  if (sh.kind === "tm" && state.tm === draft && await history && state.tm === draft){
+    tmSent();
+    state.tm = newTM();
+    if (save()){
+      (draft.atts || []).forEach(dropAtt);
+      toast("T&M slip sent. It’s in Sent history.");
+    } else state.tm = draft;
+  }
+  if (sh.kind === "tm" && state.tm === draft) tmSent();
   if (sh.kind === "mat") mdraft().sentAt = Date.now();   // kept (not cleared) so a corrected requisition goes out as revision 2
   if (sh.kind === "daily" && typeof drRecord === "function") drRecord("submitted", sh.drRef);
   if (sh.kind === "tw" && typeof twRecord === "function") twRecord("submitted", sh.twId);
@@ -7427,9 +7588,14 @@ document.addEventListener("click", e => {
       if (wipeArmed !== w || Date.now() - wipeAt > 4000){ wipeArmed = w; wipeAt = Date.now(); toast(`Tap again to clear ${label}. This can’t be undone.`); break; }
       wipeArmed = null;
       if (w === "time"){ state.weeks = {}; week = todayWE; }
-      if (w === "tm"){ (tmd().atts || []).forEach(dropAtt); state.tm = newTM(); state.tmNames = []; }
+      if (w === "tm"){
+        const draft = tmd(), names = state.tmNames;
+        state.tm = newTM(); state.tmNames = [];
+        if (!save()){ state.tm = draft; state.tmNames = names; break; }
+        (draft.atts || []).forEach(dropAtt);
+      }
       if (w === "mat"){ state.mat = {}; }
-      if (w === "hist"){ histDrop(state.hist || []); }
+      if (w === "hist" && !histDrop(state.hist || [])) break;
       if (w === "vc"){ state.vcs = {}; state.vcSvc = null; }
       if (w === "photos"){ photos.forEach(ph => URL.revokeObjectURL(ph.url)); photos = []; state.photo = null; }
       save(); sheet = null; render(); toast(`Cleared ${label}`); break; }
@@ -7529,6 +7695,7 @@ document.addEventListener("click", e => {
     case "appupdate": checkForUpdate(true); break;
     case "updnow": applyUpdate(); break;
     case "osub": TT().osub = t.dataset.v; save(); render(); break;
+    case "toolhub": state.toolSel = null; tab = "tools"; sheet = null; render(); window.scrollTo(0, 0); break;
     case "tool": tab = "tools"; state.toolSel = t.dataset.id; save(); render(); window.scrollTo(0,0); break;
     case "recent": tab = "hist"; sheet = { type:"histitem", id:t.dataset.id }; render(); window.scrollTo(0,0); break;
     case "histf": histFilter = t.dataset.k; histClearArmed = 0; render(); break;
@@ -7539,10 +7706,10 @@ document.addEventListener("click", e => {
     case "histsend": { const id = t.dataset.id, h = (state.hist || []).find(x => x.id === id); histFiles(id).then(async fs => {
         if (!fs.length){ toast("That file is no longer on this phone."); return; }
         const r = await shareFiles(fs, h ? `${HK[h.kind]} - ${h.job}` : ""); if (r === "ok" && h){ h.resentAt = Date.now(); save(); sheet = null; render(); toast("Sent again"); } }); break; }
-    case "histdel": { const h = (state.hist || []).find(x => x.id === t.dataset.id); if (h) histDrop([h]); sheet = null; render(); toast("Deleted from history"); break; }
+    case "histdel": { const h = (state.hist || []).find(x => x.id === t.dataset.id); if (!h || !histDrop([h])) break; sheet = null; render(); toast("Deleted from history"); break; }
     case "histclear": {
       if (Date.now() - histClearArmed > 4000){ histClearArmed = Date.now(); toast("Tap again to clear. This can’t be undone."); break; }
-      histClearArmed = 0; histDrop((state.hist || []).filter(h => histFilter === "all" || h.kind === histFilter)); render(); toast("History cleared"); break; }
+      histClearArmed = 0; if (histDrop((state.hist || []).filter(h => histFilter === "all" || h.kind === histFilter))){ render(); toast("History cleared"); } break; }
     case "matmode": state.matMode = t.dataset.m; save(); render(); window.scrollTo(0,0); break;
     case "matjob": sheet = { type:"matjob" }; renderSheet(); break;
     case "pickmatjob": setFormJob(mdraft(), t.dataset.k); save(); sheet = null; render(); break;
@@ -7576,13 +7743,20 @@ document.addEventListener("click", e => {
       if (sheet.target === "dr" && typeof drSetSignature === "function"){ drSetSignature(nm, document.getElementById("sigpad").toDataURL("image/png")); sheet = null; render(); toast("Signature saved"); break; }
       const d = tmd(); d.orderedBy = nm; d.sig = document.getElementById("sigpad").toDataURL("image/png"); d.sigAt = Date.now();
       save(); sheet = null; render(); toast("Signature saved"); break; }
-    case "tmatrm": { const d = tmd(), a = (d.atts || []).find(x => x.id === t.dataset.id); if (a){ dropAtt(a); d.atts = d.atts.filter(x => x !== a); save(); render(); } break; }
+    case "tmatrm": { const d = tmd(), a = (d.atts || []).find(x => x.id === t.dataset.id); if (a){
+      const attachments = d.atts;
+      d.atts = attachments.filter(x => x !== a);
+      if (save()){ dropAtt(a); render(); }
+      else d.atts = attachments;
+    } break; }
     case "tmreview": sheet = { type:"tmreview" }; renderSheet(); break;
     case "sendtm": openPreview("tm"); break;
     case "tmclear": { const d = tmd();
       if (!d.sentAt && !tmHasContent(d)){ toast("Nothing to discard."); break; }
       if (!d.sentAt && Date.now() - tmClearArmed > 3000){ tmClearArmed = Date.now(); toast("Tap Discard draft again to erase this slip."); break; }
-      tmClearArmed = 0; (d.atts || []).forEach(dropAtt); state.tm = newTM(); save(); render(); window.scrollTo(0,0); if (!d.sentAt) toast("Draft discarded"); break; }
+      tmClearArmed = 0; state.tm = newTM();
+      if (!save()){ state.tm = d; break; }
+      (d.atts || []).forEach(dropAtt); render(); window.scrollTo(0,0); if (!d.sentAt) toast("Draft discarded"); break; }
     case "photojob": sheet = { type:"photojob" }; renderSheet(); break;
     case "pickphotojob": setFormJob(pd(), t.dataset.k); save(); sheet = null; render(); break;
     case "rmphoto": { const ph = photos.splice(+t.dataset.i, 1)[0]; if (ph) URL.revokeObjectURL(ph.url); render(); break; }
@@ -7720,11 +7894,6 @@ document.addEventListener("keydown", e => {
   else if (k === " "){ M.expr += " "; save(); mxRefresh(); e.preventDefault(); return; }
   if (key){ e.preventDefault(); mxKey(key); }
 });
-
-/* 0.23: drafts saved before forms followed the active project snap to it once (unless sent or signed). */
-if (!state.afMig){ state.afMig = 1; if (activeJob()) applyActiveJob(activeJob()); save(); }
-render();
-if (!state.settings.name){ sheet = { type:"settings" }; renderSheet(); }
 </script>
 <script>/* ---- modules/screens.js ---- */
 /* Screen plumbing (0.31.0 DEV; both builds since 0.35.0, for the Code screens). Lets a module add whole screens
@@ -7758,7 +7927,7 @@ document.addEventListener("click", e => {
    what's unsent or unfinished. Read-only: it saves nothing and adds no storage keys. Recomputed every time Home
    renders and when the app comes back to the foreground (no background tasks on an iPhone home-screen app).
    DEV only: loaded with data-dev-only, so the production build leaves this file out entirely.
-   Loaded after the main script: it wraps renderHome, then decorates the Home that is already on screen. */
+   The Home template calls renderAttention after modules register. */
 (() => {
 if (window.__SH_OFF) return;   // tests of the production Home (weekly card) switch Smart Home off
 const SH_DR_HOUR = 14;            // Daily Report prompt from 2 PM on weekdays
@@ -7769,7 +7938,6 @@ let shMore = false;
 const shDay = s => parse(s).toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
 const shHrs = w => w ? sum(w.lines.map(l => sum(l.h))) : 0;
 const shDRSent = r => r && !["none", "draft", "ready"].includes(drStatusKey(r));
-const IC_WEEK = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg>`;
 const IC_DR = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
 
 /* The list, most urgent first. Each item: { id, rank, title, why, go, icon }. */
@@ -7796,9 +7964,6 @@ function shItems(now = new Date()){
     if (h > 0) add("tc-week", rank, "Send this week’s time card", `${fmt(h)} hrs · week ending ${shDay(todayWE)}`, "time-review", ICONS.time);
     else add("tc-week", rank, "Fill in this week’s time card", `Week ending ${shDay(todayWE)} · no hours yet`, "time", ICONS.time);
   }
-  // 3b. Friday in 60 seconds (DEV 0.31.0), Friday to Sunday, when anything is left
-  if ([5, 6, 0].includes(dow) && typeof fxLeft === "function"){ const n = fxLeft();
-    if (n) add("fri", "high", "Friday in 60 seconds", `${n} thing${n === 1 ? "" : "s"} left this week · see it all on one screen`, "friday", IC_WEEK); }
   // 4. Daily Report (only for people who use it)
   if (typeof drToday === "function" && ((state.dailyHistory || []).length || state.dailyDraft)){
     const d = state.dailyDraft ? drNorm(state.dailyDraft) : null;
@@ -7831,19 +7996,13 @@ function shHtml(){
   const items = shItems(), shown = shMore ? items : items.slice(0, SH_SHOW), more = items.length - shown.length;
   const row = x => `<button class="nxrow nx-${x.rank}" data-act="nxgo" data-go="${esc(x.go)}" data-id="${esc(x.id)}"><span class="nxic">${x.icon}</span>
     <span class="nxtx"><b>${esc(x.title)}</b><small>${esc(x.why)}</small></span><span class="nxchev" aria-hidden="true">›</span></button>`;
-  return `<section class="hsec nxsec" aria-label="Next up"><h2>Next up${items.length ? `<small>${items.length} thing${items.length === 1 ? "" : "s"}</small>` : ""}</h2>
-    ${items.length ? shown.map(row).join("") : `<div class="nxdone"><span aria-hidden="true">✓</span><span><b>All caught up</b><small>Nothing waiting right now.</small></span></div>`}
-    ${more > 0 ? `<button class="linkbtn nxmore" data-act="nxmore">Show ${more} more</button>` : shMore && items.length > SH_SHOW ? `<button class="linkbtn nxmore" data-act="nxmore">Show less</button>` : ""}
-    ${typeof fxItems === "function" ? `<button class="linkbtn nxwrap" data-act="nxgo" data-go="friday">Week wrap-up ›</button>` : ""}</section>${typeof mnCard === "function" ? mnCard() : ""}`;
+  const wrap = typeof fxLeft === "function" ? fxLeft() : 0;
+  return `<section class="hsec nxsec"><h2>Needs attention</h2>
+    ${items.length ? shown.map(row).join("") : ""}
+    ${items.length > SH_SHOW ? `<button class="linkbtn nxmore" data-act="nxmore" aria-expanded="${shMore}">${shMore ? "Show less" : `Show ${more} more`}</button>` : ""}
+    <button class="linkbtn nxwrap" data-act="nxgo" data-go="friday">Week wrap-up${wrap ? ` · ${wrap} left` : ""} ›</button></section>`;
 }
-function shDecorate(){
-  const main = document.querySelector("#app main.homewrap"); if (!main) return;
-  main.querySelectorAll(".tbwk, .alert[data-act=openlast], .nxsec, .mncard").forEach(el => el.remove());   // now rows in Next up
-  let tc = main.querySelector(".tcrow") || (main.querySelector('[data-act=tab][data-t=time]') || {}).closest?.("section");
-  if (document.body.classList.contains("desk") && tc && tc.nextElementSibling && tc.nextElementSibling.matches(".drcard")) tc = tc.nextElementSibling;   // desktop: keep time card and Daily Report side by side
-  const html = shHtml();
-  if (tc) tc.insertAdjacentHTML("afterend", html); else main.insertAdjacentHTML("afterbegin", html);
-}
+window.renderAttention = shHtml;
 function shGo(go){
   sheet = null;
   if (go === "time" || go === "time-review"){ tab = "time"; week = todayWE; dayIdx = (new Date().getDay() + 6) % 7; if (go === "time-review") sheet = { type:"review" }; }
@@ -7857,16 +8016,17 @@ function shGo(go){
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-act=nxgo],[data-act=nxmore]"); if (!t) return;
   e.stopPropagation(); e.preventDefault();
-  if (t.dataset.act === "nxmore"){ shMore = !shMore; shDecorate(); return; }
+  if (t.dataset.act === "nxmore"){
+    shMore = !shMore;
+    t.closest(".nxsec").outerHTML = shHtml();
+    document.querySelector(".nxmore").focus();
+    return;
+  }
   shGo(t.dataset.go);
 }, true);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tab === "home" && !sheet) render(); });
 
-const shBase = renderHome;
-renderHome = function(){ shBase(); shDecorate(); };
-if (tab === "home") shDecorate();
 })();
-
 </script>
 <script>/* ---- modules/friday.js ---- */
 /* Friday in 60 seconds (DEV 0.31.0). One screen for the week: time card, toolbox talk, Daily Reports,
@@ -8290,11 +8450,7 @@ devActs("sc", async (a, t) => {
   }
 });
 
-/* Home: a Scan tile in Field. */
-const base = renderHome;
-renderHome = function(){ base(); const g = document.querySelector("#app .hs-field .grid2");
-  if (g && !g.querySelector("[data-act=scopen]")) g.insertAdjacentHTML("beforeend", `<button class="ftile" data-act="scopen"><span class="ftop">${SC_ICON}</span><b>Scan</b></button>`); };
-if (tab === "home") renderHome();
+window.scHome = () => `<button class="ftile" data-act="scopen"><span class="ftop">${SC_ICON}</span><b>Scan document</b></button>`;
 /* For tests: the image steps without a camera. */
 window.scTest = { detect:scDetect, warp:scWarp, enhance:scEnhance, homography:scHomography, state:() => sc, add:scAdd };
 })();
@@ -8557,11 +8713,7 @@ devActs("qr", (a, t) => {
   }
 });
 
-/* Home: a Crew QR tile in Field. */
-const base = renderHome;
-renderHome = function(){ base(); const g = document.querySelector("#app .hs-field .grid2");
-  if (g && !g.querySelector("[data-act=qropen]")) g.insertAdjacentHTML("beforeend", `<button class="ftile" data-act="qropen"><span class="ftop">${QR_ICON}</span><b>Crew QR</b></button>`); };
-if (tab === "home") renderHome();
+window.qrHome = () => `<button class="ftile" data-act="qropen"><span class="ftop">${QR_ICON}</span><b>Crew QR</b></button>`;
 window.qrTest = { parts:qrParts, svg:qrSvg, hours:qrHours, receive:qrReceive, state:() => qr };
 })();
 
@@ -9188,7 +9340,7 @@ document.addEventListener("input", e => { if (tab === "code" && e.target.id === 
 devActs("cr", async (a, t) => {
   const id = t.dataset.id, k = t.dataset.k;
   switch (a){
-    case "cropenhub": cr.view = null; cr.tab = "search"; return devGo("code");
+    case "cropenhub": cr.view = null; cr.tab = k === "tools" ? "tools" : "search"; return devGo("code");
     case "crtab": cr.tab = k; cr.view = null; return render();
     case "cropen": cr.view = "p:" + id; crSeen("p:" + id); render(); return window.scrollTo(0, 0);
     case "crtool": return codeOpenTool(id);
@@ -9597,13 +9749,7 @@ devActs("cz", (a, t) => {
   }
 });
 
-/* Home: one "Code" tile in Trade tools (0.33.0). Code sizing lives under Code → Tools. */
-const base = renderHome;
-renderHome = function(){ base(); const g = document.querySelector("#app .hs-tools .grid2");
-  if (g && !g.querySelector("[data-act=cropenhub]")) g.insertAdjacentHTML("beforeend", `<button class="ttile" data-act="cropenhub"><b>Code</b><span>Search, sizing, grease, lookups</span></button>`); };
-if (tab === "home") renderHome();
 })();
-
 </script>
 <script>/* ---- modules/codetools.js ---- */
 /* Code lookups, Phase 1 (DEV 0.33.0): hangers, trap arm, trap sizes, cleanouts, air gaps, testing, hot water,
@@ -10029,6 +10175,12 @@ devActs("gr", (a, t) => { const d = gr(), id = t.dataset.id, k = t.dataset.k;
 window.grTest = { gr, grCalc, grText, TYPES };
 })();
 
+</script>
+<script>/* ---- modules/startup.js ---- */
+/* 0.23: drafts saved before forms followed the active project snap to it once (unless sent or signed). */
+if (!state.afMig){ state.afMig = 1; if (activeJob()) applyActiveJob(activeJob()); save(); }
+render();
+if (!state.settings.name){ sheet = { type:"settings" }; renderSheet(); }
 </script>
 </body>
 </html>
