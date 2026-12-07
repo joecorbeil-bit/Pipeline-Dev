@@ -969,6 +969,25 @@ body.desk .homewrap>.tcrow>.wcard{margin:0}
 .ackbtn .box{flex:none;width:30px;height:30px;border:2px solid var(--brand);border-radius:7px;display:grid;place-items:center;font-weight:800;color:var(--brand)}
 
 </style>
+<style>/* ---- modules/sayit.css ---- */
+/* Say it (DEV 0.35.0): the mic button on material lists and the dictation panel. Big targets for gloves. */
+.saybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:8px 0 0;border:1.5px dashed var(--brand);border-radius:12px;background:transparent;color:var(--brand);font:inherit;font-weight:700;font-size:17px}
+.sayscrim{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(12px, env(safe-area-inset-top)) 10px 10px;overflow:auto}
+body.sayopen{overflow:hidden}
+.saybox{width:100%;max-width:560px;background:var(--surface);color:var(--ink);border-radius:18px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.sayhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.sayhead b{font-size:20px}
+.sayhead .sheetx{position:static}
+#say-text{width:100%;min-height:96px;font-size:18px;padding:12px;border-radius:12px;margin:8px 0;box-sizing:border-box;resize:vertical}
+.sayrows{margin:4px 0 10px}
+.sayrow{display:grid;grid-template-columns:1fr 1.2fr 44px;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.sayrow .in{min-height:46px;font-size:16px;width:100%;box-sizing:border-box}
+.sayrow .ds{grid-column:1 / -1}
+.sayrow .x{min-width:44px;min-height:46px}
+.sayalt{grid-column:1 / -1;min-height:44px;border:1px solid var(--accent,#F2B233);background:var(--sunk);color:var(--ink);border-radius:10px;font:inherit;font-size:15px;text-align:left;padding:6px 10px}
+.saybox .btnrow{margin-top:6px}.saybox .btnrow .btn{min-height:54px;font-size:17px}
+.saybox .linkbtn{display:block;margin-top:10px;min-height:44px}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names, page stamps, "Test:" history labels
@@ -4506,6 +4525,10 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.35.1", date:"2026-12-06",
+    added:[
+      ["Say it", "On stock slips and T&M materials, tap Say it, then the mic on your keyboard, and talk: “120 half inch ProPress 90s, next 40 three quarter couplings.” Pipeline puts the quantity, size and description in the right boxes. Check the lines and tap Add."]],
+    notes:["Pipeline never listens to your microphone itself. Your iPhone’s keyboard turns speech into text, and Pipeline sorts the text.", "Fix a word once and Pipeline remembers it on this phone."] },
   { v:"0.34.1", date:"2026-12-06",
     improved:[
       ["One report per job", "Grease interceptors and oil separators now have Add to job sizing list too. Pipes, grease and separators for the job all go out in one PDF. Find the list under Code sizing or Code → Tools → Job sizing list."]] },
@@ -4762,7 +4785,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.34.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.35.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -8540,6 +8563,207 @@ renderHome = function(){ base(); const g = document.querySelector("#app .hs-fiel
   if (g && !g.querySelector("[data-act=qropen]")) g.insertAdjacentHTML("beforeend", `<button class="ftile" data-act="qropen"><span class="ftop">${QR_ICON}</span><b>Crew QR</b></button>`); };
 if (tab === "home") renderHome();
 window.qrTest = { parts:qrParts, svg:qrSvg, hours:qrHours, receive:qrReceive, state:() => qr };
+})();
+
+</script>
+<script>/* ---- modules/sayit.js ---- */
+/* Say it (DEV 0.35.0): speak a material list with the iPhone's own keyboard dictation, and Pipeline sorts each
+   item into quantity, size and description. "120 half inch ProPress 90s, 40 three quarter couplings" → two lines.
+   Joe's rules: no new network calls (we never listen to the microphone ourselves; iOS dictation turns speech into
+   text and Pipeline only reads that text), units go with the quantity ("20 ft"), corrections are learned on this
+   phone. Nothing is added until the person taps Add. Stock slips (requisition and return) and T&M materials.
+   DEV only (data-dev-only). */
+(() => {
+const SAY_KEY = window.PIPELINE_DEV ? "pipeline-dev-sayit" : "pipeline-sayit", LEARN_MAX = 300;
+
+/* ---------- words → numbers ---------- */
+const ONES = { zero:0, a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13,
+  fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19 };
+const TENS = { twenty:20, thirty:30, forty:40, fourty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+const FRAC = { "half":"1/2", "halves":"1/2", "quarter":"1/4", "quarters":"1/4", "three quarter":"3/4", "three quarters":"3/4", "three-quarter":"3/4", "three-quarters":"3/4",
+  "eighth":"1/8", "three eighths":"3/8", "three eighth":"3/8", "five eighths":"5/8", "five eighth":"5/8", "seven eighths":"7/8", "seven eighth":"7/8" };
+const UNI = { "½":"1/2", "¼":"1/4", "¾":"3/4", "⅛":"1/8", "⅜":"3/8", "⅝":"5/8", "⅞":"7/8" };
+function wordsToNumbers(s){
+  // fractions said as words first ("three quarter", "inch and a half", "one and a half")
+  s = s.replace(/\b(\d+|one|two|three|four|five|six)\s+and\s+(?:a|one)\s+(half|quarter)\b/g, (m, n, f) => `${ONES[n] ?? n}~${FRAC[f]}`);
+  s = s.replace(/\b(an?\s+)?inch\s+and\s+(?:a|one)\s+(half|quarter)\b/g, (m, a, f) => `1~${FRAC[f]} inch`);
+  s = s.replace(/\b(?:one\s+|a\s+)?(three[- ]quarters?|three eighths?|five eighths?|seven eighths?)\b/g, m => FRAC[m.replace(/^(one|a)\s+/, "")]);
+  s = s.replace(/\b(?:one\s+|a\s+)?(half|quarter|eighth)(?=\s+(?:inch|in\b|"|pipe|copper|pex|pvc|cpvc|propress|black|galv|threaded|sch|type|ball|coupling|90|45|tee|elbow|cap|union|nipple|valve))/g, (m, f) => FRAC[f]);
+  // cardinal words ("a hundred twenty", "one thousand two hundred")
+  const W = Object.keys(ONES).concat(Object.keys(TENS), ["hundred", "thousand"]).join("|");
+  s = s.replace(new RegExp(`\\b(?:${W})(?:[\\s-]+(?:and\\s+)?(?:${W}))*\\b`, "g"), m => {
+    const parts = m.split(/[\s-]+/).filter(w => w !== "and");
+    if (parts.length === 1 && (parts[0] === "a" || parts[0] === "an")) return m;   // leave "a"/"an" alone on their own
+    let total = 0, cur = 0;
+    for (const w of parts){
+      if (w in ONES) cur += ONES[w]; else if (w in TENS) cur += TENS[w];
+      else if (w === "hundred") cur = (cur || 1) * 100; else if (w === "thousand"){ total += (cur || 1) * 1000; cur = 0; }
+    }
+    return String(total + cur);
+  });
+  return s;
+}
+
+/* ---------- trade words ---------- */
+const UNITS = { ft:"ft", feet:"ft", foot:"ft", "lf":"ft", "lin ft":"ft", "linear feet":"ft", sticks:"sticks", stick:"stick", lengths:"lengths", length:"length",
+  boxes:"boxes", box:"box", bags:"bags", bag:"bag", rolls:"rolls", roll:"roll", pieces:"pcs", piece:"pc", pcs:"pcs", pc:"pc", each:"ea", ea:"ea",
+  cases:"cases", case:"case", pails:"pails", pail:"pail", gallons:"gal", gallon:"gal", gal:"gal", tubes:"tubes", tube:"tube", cans:"cans", can:"can",
+  coils:"coils", coil:"coil", spools:"spools", spool:"spool", bundles:"bundles", bundle:"bundle", sets:"sets", set:"set", pairs:"pairs", pair:"pair", pounds:"lb", pound:"lb", lbs:"lb", lb:"lb" };
+const DICT = [   // [pattern, replacement], applied to the description (case-insensitive, whole words)
+  [/\bpro[\s-]?press(?:es)?\b/g, "ProPress"], [/\bmega[\s-]?press\b/g, "MegaPress"], [/\bshark[\s-]?bites?\b/g, "SharkBite"],
+  [/\bpex[\s-]?a\b/g, "PEX-A"], [/\bpex\b/g, "PEX"], [/\bc\.?p\.?v\.?c\.?\b/g, "CPVC"], [/\bp\.?v\.?c\.?\b/g, "PVC"], [/\babs\b/g, "ABS"], [/\bd\.?w\.?v\.?\b/g, "DWV"],
+  [/\bno[\s-]?hubs?\b/g, "No-hub"], [/\bschedule\s*(\d+)\b/g, "Sch $1"], [/\bsch\.?\s*(\d+)\b/g, "Sch $1"], [/\btype\s+([klm])\b/g, (m, t) => "Type " + t.toUpperCase()],
+  [/\bc\s*by\s*c\b/g, "CxC"], [/\bc\s*x\s*c\b/g, "CxC"], [/\bf\.?i\.?p\.?\b/g, "FIP"], [/\bm\.?i\.?p\.?\b/g, "MIP"], [/\bf\.?p\.?t\b/g, "FPT"], [/\bm\.?p\.?t\b/g, "MPT"],
+  [/\bnineties\b/g, "90"], [/\bninety\b/g, "90"], [/\bforty[\s-]?fives?\b/g, "45"], [/\b90s\b/g, "90"], [/\b45s\b/g, "45"], [/\b90's\b/g, "90"], [/\b45's\b/g, "45"],
+  [/\bgalvanized\b/g, "galv"], [/\bp[\s-]?traps?\b/g, "P-trap"], [/\bball valves\b/g, "ball valve"], [/\bgate valves\b/g, "gate valve"], [/\bcheck valves\b/g, "check valve"],
+  [/\bclevis(?:es)?\b/g, "clevis"], [/\ball[\s-]?thread\b/g, "all-thread"], [/\bunistrut\b/g, "Unistrut"], [/\bteflon\b/g, "Teflon"] ];
+const SINGULAR = ["coupling", "elbow", "ell", "tee", "wye", "cap", "plug", "union", "nipple", "bushing", "reducer", "adapter", "adaptor", "hanger", "strap", "clamp",
+  "valve", "flange", "gasket", "bolt", "nut", "washer", "anchor", "fitting", "connector", "bend", "sleeve", "escutcheon", "stub", "riser", "trap", "drain", "cleanout", "rod", "bracket", "spigot", "hub"];
+const SING_RE = new RegExp(`\\b(${SINGULAR.join("|")})(e?s)\\b`, "g");
+
+/* ---------- learned corrections (this phone only) ---------- */
+const lGet = () => { try { const v = JSON.parse(localStorage.getItem(SAY_KEY) || "{}"); return { words:v.words || {}, phrases:v.phrases || {} }; } catch(e){ return { words:{}, phrases:{} }; } };
+const lPut = v => { try {
+  for (const k of ["words", "phrases"]){ const e = Object.entries(v[k]); if (e.length > LEARN_MAX) v[k] = Object.fromEntries(e.slice(-LEARN_MAX)); }
+  localStorage.setItem(SAY_KEY, JSON.stringify(v)); } catch(e){} };
+function learn(before, after){
+  before = (before || "").trim(); after = (after || "").trim(); if (!before || !after || before === after) return;
+  const v = lGet(), b = before.split(/\s+/), a = after.split(/\s+/);
+  if (b.length === a.length){ b.forEach((w, i) => { if (w !== a[i]) v.words[w.toLowerCase()] = a[i]; }); }
+  else v.phrases[before.toLowerCase()] = after;
+  lPut(v);
+}
+function applyLearned(desc){
+  const v = lGet(); if (v.phrases[desc.toLowerCase()]) return v.phrases[desc.toLowerCase()];
+  return desc.split(/\s+/).map(w => v.words[w.toLowerCase()] || w).join(" ");
+}
+
+/* ---------- parse ---------- */
+/* Mixed sizes are joined with "~" while parsing ("1~1/2"), so "2 1/2 inch couplings" reads as 2 of ½″, while
+   "two and a half inch" or "2-1/2 inch" reads as 2½″. Decimal inches become fractions (1.5 → 1 1/2). */
+const SIZE_NUM = "(?:\\d+~\\d\\/\\d{1,2}|\\d\\/\\d{1,2}|\\d+(?:\\.\\d+)?)";
+const INCH = "(?:\\s*(?:\"|inches|inch|in\\b))";
+const DEC = { ".125":"1/8", ".25":"1/4", ".375":"3/8", ".5":"1/2", ".625":"5/8", ".75":"3/4", ".875":"7/8" };
+function fmtSize(raw){
+  let x = raw.trim(); const m = x.match(/^(\d*)(\.\d+)$/);
+  if (m && DEC[m[2]]) x = (m[1] && m[1] !== "0" ? m[1] + " " : "") + DEC[m[2]];
+  return x.replace("~", " ") + '"';
+}
+const UNIT_RE = Object.keys(UNITS).sort((a, b) => b.length - a.length).map(u => u.replace(" ", "\\s+")).join("|");
+function parseItem(t){
+  let s = t.trim(), qty = "", size = "", m;
+  // quantity: a leading whole number (not a fraction), with an optional unit and "of"
+  if ((m = s.match(new RegExp(`^(\\d+(?:\\.\\d+)?)(?![\\/~\\d])(?:\\s+(${UNIT_RE})\\b(?:\\s+of\\b)?)?\\s*`)))){
+    const rest = s.slice(m[0].length);
+    if (m[2] || !new RegExp(`^${INCH.replace("\\s*", "")}`).test(rest) && !/^(?:"|inch|inches|in\b)/.test(rest.trim())){
+      qty = m[1] + (m[2] ? " " + UNITS[m[2].replace(/\s+/g, " ")] : ""); s = rest;
+    }
+  }
+  // size: right after the quantity (inch mark optional), else anywhere with an inch mark; "by"/"x" joins reducing sizes
+  const tail = `(?:\\s*(?:by|x|×)\\s*(${SIZE_NUM})${INCH}?)?(?:\\s*(?:by|x|×)\\s*(${SIZE_NUM})${INCH}?)?`;
+  let sm = qty ? s.match(new RegExp(`^(${SIZE_NUM})${INCH}?${tail}(?=\\s|$)`)) : s.match(new RegExp(`^(${SIZE_NUM})${INCH}${tail}(?=\\s|$)`));
+  if (!sm) sm = s.match(new RegExp(`(?:^|\\s)(${SIZE_NUM})${INCH}${tail}(?=\\s|$)`));
+  let alt = null;
+  if (sm){ size = [sm[1], sm[2], sm[3]].filter(Boolean).map(fmtSize).join(" x "); s = s.replace(sm[0], " ");
+    // "1 1/2 inch coupling" can mean one ½″ or a 1½″: offer the other reading when the quantity is small and bare
+    if (/^\d{1,2}$/.test(qty) && +qty <= 12 && /^\d\/\d{1,2}$/.test(sm[1]) && !sm[2]) alt = { qty:"", size:`${qty} ${sm[1]}"` }; }
+  // description: trade words, singular fitting names, learned fixes
+  let d = (" " + s + " ").replace(/^\s*(?:of|x|an?|the)\s+/, " ").replace(/~/g, " ").replace(/\s+/g, " ").trim();
+  DICT.forEach(([re, rep]) => { d = d.replace(new RegExp(re.source, "gi"), rep); });
+  d = d.replace(new RegExp(SING_RE.source, "gi"), "$1");
+  d = applyLearned(d);
+  if (d) d = d[0].toUpperCase() + d.slice(1);
+  return alt ? { qty, size, desc:d, alt } : { qty, size, desc:d };
+}
+function sayParse(text){
+  let s = " " + String(text || "").toLowerCase() + " ";
+  Object.entries(UNI).forEach(([u, f]) => { s = s.replace(new RegExp(`(\\d)?\\s*${u}`, "g"), (m, d) => d ? `${d}~${f}` : ` ${f}`); });
+  s = s.replace(/[“”″]/g, '"').replace(/(\d)\s*-\s*(\d\/\d)/g, "$1~$2");   // "1-1/2" → one size
+  s = wordsToNumbers(s);
+  // item breaks: new lines, commas, semicolons, periods between items, "next", "then", "and" before a number
+  const items = s.split(/[\n;,]+|\.(?=\s)|\bnext\b|\bthen\b|\balso\b|\band\b(?=\s+\d)/).map(x => x.trim()).filter(x => /[a-z0-9]/.test(x));
+  return items.map(parseItem).filter(r => r.qty || r.size || r.desc);
+}
+window.sayParse = sayParse;
+
+/* ---------- screen ---------- */
+let sv = null;   // { target:"mat"|"tm", text, rows:[{ qty, size, desc, orig }] }
+const MIC = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>`;
+function sayOpen(target){
+  sv = { target, text:"", rows:[] };
+  const el = document.createElement("div"); el.id = "sayit"; el.className = "sayscrim"; el.innerHTML = sayHtml(); document.body.appendChild(el);
+  document.body.classList.add("sayopen");
+  const ta = el.querySelector("#say-text"); ta.focus();
+}
+function sayClose(){ const el = document.getElementById("sayit"); if (el) el.remove(); document.body.classList.remove("sayopen"); sv = null; }
+const rowsHtml = () => sv.rows.length ? `<div class="sayrows">${sv.rows.map((r, i) => `<div class="sayrow">
+    <input class="in" data-sr="${i}" data-k="qty" value="${esc(r.qty)}" placeholder="Qty" aria-label="Quantity ${i + 1}" autocapitalize="off" autocorrect="off">
+    <input class="in" data-sr="${i}" data-k="size" value="${esc(r.size)}" placeholder="Size" aria-label="Size ${i + 1}" autocapitalize="off" autocorrect="off">
+    <button class="x" data-act="sayrm" data-i="${i}" aria-label="Remove ${i + 1}">×</button>
+    <input class="in ds" data-sr="${i}" data-k="desc" value="${esc(r.desc)}" placeholder="Description" aria-label="Description ${i + 1}">
+    ${r.alt ? `<button class="sayalt" data-act="sayalt" data-i="${i}">${r.alt.qty ? `Or ${esc(r.alt.qty)} of ${esc(r.alt.size)}? Tap to switch` : `Or one size, ${esc(r.alt.size)}? Tap to switch`}</button>` : ""}</div>`).join("")}</div>`
+  : `<p class="note">Lines show here as you talk.</p>`;
+function sayHtml(){
+  return `<div class="saybox" role="dialog" aria-modal="true" aria-label="Say your materials">
+    <div class="sayhead"><b>Say your materials</b><button class="sheetx" data-act="sayclose" aria-label="Close">×</button></div>
+    <p class="note">Tap the <b>mic on the keyboard</b> and talk. Pause or say “next” between items. Example: “120 half inch ProPress 90s, next 40 three quarter couplings”.</p>
+    <textarea id="say-text" class="in" rows="3" placeholder="Or type here" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(sv.text)}</textarea>
+    <div id="say-rows">${rowsHtml()}</div>
+    <div class="btnrow"><button class="btn ghost" data-act="sayclose">Cancel</button><button class="btn" data-act="sayadd" ${sv.rows.length ? "" : "disabled"}>${sv.rows.length ? `Add ${sv.rows.length} line${sv.rows.length > 1 ? "s" : ""}` : "Add"}</button></div>
+    ${(() => { const v = lGet(), n = Object.keys(v.words).length + Object.keys(v.phrases).length; return n ? `<button class="linkbtn" data-act="sayforget">Forget ${n} learned word${n > 1 ? "s" : ""}</button>` : ""; })()}
+  </div>`;
+}
+function sayReparse(){
+  const parsed = sayParse(sv.text);
+  // keep edits the person already made to rows that still line up
+  sv.rows = parsed.map((r, i) => { const old = sv.rows[i]; return old && old.edited && old.orig === r.desc ? old : { ...r, orig:r.desc }; });
+  const box = document.getElementById("say-rows"); if (box) box.innerHTML = rowsHtml();
+  const add = document.querySelector('#sayit [data-act=sayadd]'); if (add){ add.disabled = !sv.rows.length; add.textContent = sv.rows.length ? `Add ${sv.rows.length} line${sv.rows.length > 1 ? "s" : ""}` : "Add"; }
+}
+function sayAdd(){
+  const rows = sv.rows.filter(r => (r.qty || r.size || r.desc).trim()); if (!rows.length) return;
+  rows.forEach(r => { if (r.edited) learn(r.orig, r.desc); });
+  if (sv.target === "mat"){
+    const d = mdraft(), blank = l => !(l.qty || "").trim() && !(l.size || "").trim() && !(l.desc || "").trim();
+    while (d.lines.length && blank(d.lines[d.lines.length - 1])) d.lines.pop();
+    rows.forEach(r => d.lines.push({ qty:r.qty, size:r.size, desc:r.desc, phase:d.phase || "" }));
+  } else {
+    const d = tmd(), blank = m => !(m.qty || "").trim() && !(m.item || "").trim();
+    while (d.mats.length && blank(d.mats[d.mats.length - 1])) d.mats.pop();
+    rows.forEach(r => d.mats.push({ qty:r.qty, item:[r.size, r.desc].filter(Boolean).join(" ") }));
+  }
+  const n = rows.length; save(); sayClose(); render(); toast(`Added ${n} line${n > 1 ? "s" : ""}. Check them before you send.`);
+}
+document.addEventListener("input", e => {
+  if (!sv) return;
+  if (e.target.id === "say-text"){ sv.text = e.target.value; return sayReparse(); }
+  const i = e.target.dataset && e.target.dataset.sr; if (i == null) return;
+  const r = sv.rows[+i]; if (r){ r[e.target.dataset.k] = e.target.value; if (e.target.dataset.k === "desc") r.edited = true; }
+});
+/* Its own click handler (capture), so the app's own handlers don't see these taps. */
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-act]"); if (!t) return; const a = t.dataset.act;
+  if (a === "sayopen"){ e.stopPropagation(); e.preventDefault(); return sayOpen(t.dataset.k); }
+  if (!sv || !a.startsWith("say")) return; e.stopPropagation(); e.preventDefault();
+  if (a === "sayclose") return sayClose();
+  if (a === "sayadd") return sayAdd();
+  if (a === "sayalt"){ const r = sv.rows[+t.dataset.i]; if (r && r.alt){ const o = { qty:r.qty, size:r.size }; r.qty = r.alt.qty; r.size = r.alt.size; r.alt = { qty:o.qty, size:o.size, back:!r.alt.back }; r.edited = true; r.orig = r.orig || r.desc; }
+    const box = document.getElementById("say-rows"); if (box) box.innerHTML = rowsHtml(); return; }
+  if (a === "sayrm"){ sv.rows.splice(+t.dataset.i, 1); const box = document.getElementById("say-rows"); if (box) box.innerHTML = rowsHtml(); return; }
+  if (a === "sayforget"){ lPut({ words:{}, phrases:{} }); t.remove(); return toast("Learned words cleared on this phone"); }
+}, true);
+document.addEventListener("keydown", e => { if (sv && e.key === "Escape") sayClose(); });
+
+/* Say it buttons beside "+ Add line" (stock slips) and "+ Add material" (T&M). */
+const base = render;
+render = function(){
+  base.apply(this, arguments);
+  const add = (sel, k) => { const b = document.querySelector(sel); if (b && !b.parentNode.querySelector(`[data-act=sayopen][data-k=${k}]`))
+    b.insertAdjacentHTML("afterend", `<button class="saybtn" data-act="sayopen" data-k="${k}">${MIC}<span>Say it</span></button>`); };
+  add('main [data-act=matadd]', "mat"); add('main [data-act=tmadd][data-list=mats]', "tm");
+};
+if (typeof tab !== "undefined") render();
+window.sayTest = { sayParse, learn, lGet, applyLearned, open:sayOpen };
 })();
 
 </script>
