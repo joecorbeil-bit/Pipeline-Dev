@@ -1073,6 +1073,31 @@ body.sayopen{overflow:hidden}
 .ptwok{width:100%;margin-top:8px}
 
 </style>
+<style>/* ---- modules/toolsignout.css ---- */
+/* Tool sign-out (DEV 0.38.0) */
+.tsowrap .twh{margin:4px 0 8px}
+.tsopoc{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--sunk);border-left:4px solid var(--warn,#F2B233)}
+.tsofilters{flex-wrap:wrap;margin:0 0 10px}.tsofilters .chip{min-height:44px}.tsofilters .chip b{margin-left:4px}
+.tsoadd{width:100%;min-height:52px;margin:4px 0 12px}
+.tsocard{width:100%;text-align:left}
+.tsocard .twct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tsocard .twct .pill{margin-left:auto}
+.pill.bad{background:rgba(208,64,43,.14);color:var(--danger,#D0402B)}
+.tsotag{margin:8px 0;font-size:16px}
+.tsobox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.tsogrid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px;margin-top:4px}.tsogrid>span{color:var(--muted,#667)}.tsogrid>b{overflow-wrap:anywhere}
+.tsohist{font-size:15px}
+.tsoh{margin:18px 0 4px;font-size:17px}
+.bigbtn{width:100%;min-height:56px;font-size:18px;margin:12px 0}
+.tsochips{flex-wrap:wrap;margin:4px 0 12px}.tsochips .chip{min-height:48px;padding:0 16px}
+.tsocam{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;margin:6px 0}
+.tsoph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.tsoph figure{position:relative;margin:0;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--sunk)}
+.tsoph img{width:100%;height:100%;object-fit:cover}.tsoph .x{position:absolute;top:4px;right:4px}
+.tsofoot{margin:18px 0}.tsofoot .btn,.tsodel{width:100%;min-height:48px}
+.tsowrap input[type=date],.tsowrap input[type=datetime-local]{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+.tsowrap .two>.field{min-width:0}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names, page stamps, "Test:" history labels
@@ -1257,7 +1282,7 @@ function drHasContent(d){
   if (!d) return false; const t = v => String(v || "").trim();
   return !!(["conditions","notes","safety","quality","tomorrow","address"].some(k => t(d[k])) || (d.photos || []).length || d.signature
     || (d.logs || []).some(l => Object.entries(l).some(([k, v]) => k !== "id" && typeof v !== "object" && t(v)))
-    || (d.delays || []).length || (d.survey || []).some(s => t(s.answer) || t(s.note))
+    || (d.delays || []).length || (typeof drSubHas === "function" && drSubHas(d)) || (d.survey || []).some(s => t(s.answer) || t(s.note))
     || (d.weather && (d.weather.slots || []).some(s => t(s.temp) || t(s.condition))));
 }
 function drCur(){ if (state.dailyDraft) return drNorm(state.dailyDraft); return drTemp || (drTemp = drNew()); }
@@ -1343,6 +1368,7 @@ function renderDaily(){
       <div class="two">${drIn(`logs.${i}.trade`,"Trade / crew",{ph:"Pipefitters"})}${drIn(`logs.${i}.area`,"Area / room",{ph:"Mech room 101"})}</div>
       <div class="three">${drPhaseSel(`logs.${i}.phase`, l.phase)}${drIn(`logs.${i}.workers`,"Workers",{mode:"numeric"})}${drIn(`logs.${i}.hours`,"Labor hrs",{mode:"decimal"})}</div>
       ${drIn(`logs.${i}.work`,"Work performed",{area:true})}</div>`).join("") + `<div class="drbtns"><button class="addphase" data-act="draddlog">+ Work log</button>${hist.length ? `<button class="addphase" data-act="drcopylogs">Copy logs from last report</button>` : ""}</div><p class="note" style="margin:6px 0 0">Total labor: <b>${drFmtN(drHrs(d))} hrs</b></p>`)}
+  ${typeof drSubSection === "function" ? drSubSection(d) : ""}
   ${drSec("Delays and hold-ups", d.delays.map((x,i) => `<div class="drcardin"><div class="drrowh"><b>Delay ${i+1}</b><button class="linkbtn" data-act="drremove" data-list="delays" data-i="${i}">Remove</button></div>
       ${drIn(`delays.${i}.cause`,"What happened",{area:true,rows:2})}<div class="two">${drIn(`delays.${i}.area`,"Location")}${drIn(`delays.${i}.impact`,"Labor hrs affected",{mode:"decimal"})}</div>
       <div class="two">${drIn(`delays.${i}.party`,"Responsible party",{ph:"GC, owner, other trade"})}${drIn(`delays.${i}.status`,"Status",{ph:"Open"})}</div>${drIn(`delays.${i}.action`,"Who was notified / action taken",{area:true,rows:2})}</div>`).join("") + `<button class="addphase" data-act="dradddelay">+ Delay</button>`)}
@@ -1379,7 +1405,7 @@ function drUpdate(el){
   const m = path.match(/^weather\.slots\.(\d+)\.(\w+)$/);
   if (m){ const s = d.weather.slots[+m[1]]; if (!s.ovr.includes(m[2])) s.ovr.push(m[2]); const ps = document.getElementById("wxps"); if (ps) ps.innerHTML = drPanelsHtml(d); }
   // who wrote each entry and when it was last changed (shown on the PDF like Raken)
-  const who = d.author || state.settings.name || "", li = path.match(/^(logs|delays)\.(\d+)\./);
+  const who = d.author || state.settings.name || "", li = path.match(/^(logs|delays|subs)\.(\d+)\./);
   if (li){ const it = d[li[1]][+li[2]]; it.by = it.by || who; it.at = Date.now(); }
   else if (/^(notes|safety|quality|tomorrow|conditions)$/.test(path)) d.stamps[path] = { by:who, at:Date.now() };
   else { const sv = path.match(/^survey\.(\d+)\.note$/); if (sv){ const q = d.survey[+sv[1]]; q.by = who; q.at = Date.now(); } }
@@ -1572,6 +1598,7 @@ async function buildDailyPdf(d){
       { foot:[["Total","","","", String(logs.reduce((t,l) => t + (parseFloat(l.workers) || 0), 0) || ""), drFmtN(drHrs(d))]], didDrawCell:withStamp,
         columnStyles:{ 0:{ cellWidth:78, fontStyle:"bold" }, 1:{ cellWidth:64 }, 2:{ cellWidth:38 }, 4:{ cellWidth:44, halign:"center" }, 5:{ cellWidth:40, halign:"center" } } }); }
   else empty("Work Logs");
+  if (typeof drSubPdf === "function") drSubPdf(d, head, tbl, empty);   // subcontractor work logs (DEV 0.38.0)
   // ---- delays ----
   if (d.delays.length){ head("Delays and Hold-ups");
     tbl(["What happened","Location","Labor hrs","Responsible","Status","Notified / action"], d.delays.map(x => [descCell(drV(x.cause), stamp(x)), drV(x.area), drV(x.impact), drV(x.party), drV(x.status), drV(x.action)]), [null,66,46,70,44,110], { didDrawCell:withStamp }); }
@@ -1636,7 +1663,7 @@ function drAction(a, t){
     case "dradddelay": drTouch().delays.push(drBlankDelay()); break;
     case "drremove": drTouch()[t.dataset.list].splice(i, 1); break;
     case "drcopylogs": { const last = (state.dailyHistory || [])[0]; if (!last) return; const d = drTouch();
-      d.logs = d.logs.filter(l => l.trade || l.work || l.hours || l.area).concat(last.logs.map(l => ({ ...l, hours:"", workers:l.workers }))); if (!d.job) d.job = last.job; toast("Copied. Update hours and today’s work."); break; }
+      d.logs = d.logs.filter(l => l.trade || l.work || l.hours || l.area).concat(last.logs.map(l => ({ ...l, hours:"", workers:l.workers }))); if (typeof drSubCopy === "function") drSubCopy(d, last); if (!d.job) d.job = last.job; toast("Copied. Update hours and today’s work."); break; }
     case "drans": { const d = drTouch(), s = d.survey[i]; s.answer = s.answer === t.dataset.v ? "" : t.dataset.v; s.by = d.author || state.settings.name || ""; s.at = Date.now(); break; }
     case "drweather": drGetWeather(); return;
     case "drphotodel": { const d = drTouch(); d.photos = d.photos.filter(p => p.id !== t.dataset.id); if (!drPhotoUsed(d.id, t.dataset.id)) idb.del(drPhotoKey(d.id, t.dataset.id)).catch(() => {}); break; }
@@ -1898,6 +1925,7 @@ const DOC_JSON = {
         workLogs:d.logs.filter(l => l.trade || l.work || l.hours || l.area).map((l, i) => ({ id:jId(l), trade:jTxt(l.trade), area:jTxt(l.area), phaseCode:jTxt(l.phase),
           workers:jNum(l.workers), laborHours:jNum(l.hours), description:jTxt(l.work) })),
         totalLaborHours:drHrs(d), totalWorkers:d.logs.reduce((t, l) => t + (jNum(l.workers) || 0), 0),
+        ...(typeof drSubJson === "function" ? { subcontractorLogs:drSubJson(d, jId, jTxt, jNum) } : {}),
         delays:(d.delays || []).filter(x => x.area || x.cause || x.impact || x.party || x.action).map((x, i) => ({ id:jId(x), area:jTxt(x.area), cause:jTxt(x.cause), responsibleParty:jTxt(x.party), impact:jTxt(x.impact),
           correctiveAction:jTxt(x.action), status:jTxt(x.status), lostLaborHours:null, category:null, recurringIssueId:null })),
         questionnaire:(d.survey || []).map((q, i) => ({ id:`q${i + 1}`, question:q.q || null, answer:jTxt(q.answer), note:jTxt(q.note), answeredBy:jTxt(q.by), answeredAt:jIso(q.at) })),
@@ -4633,6 +4661,10 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.38.0", date:"2026-12-08",
+    added:[
+      ["Subcontractor work logs", "Daily Report has its own section for subcontractors: company, trade, headcount, hours, area, work performed, and any issues or delays they caused. Their hours stay separate from M.J.M. labor, and they get their own table on the PDF."],
+      ["Tool sign-out", "A new Home tile. Add the shop’s tools, sign one out to a job and person with an expected return date, condition and photos, and return it to the shop. See what’s at the shop, what’s out and what’s overdue. For now the list is on this phone only."]] },
   { v:"0.37.0", date:"2026-12-08",
     added:[
       ["Temperature compensation, reworked", "Pressure test vs. temperature now shows expected pressure, expected and actual change, deviation from expected, and the reading corrected back to the starting temperature, with a plain-language read. Optional gauge accuracy (± psi or % of full scale), local atmospheric pressure, an interactive graph, and field tips. psig only, dry air or nitrogen."],
@@ -5022,7 +5054,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.37.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.38.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -7074,6 +7106,7 @@ function renderHome(){
         ${typeof tbHome === "function" ? tbHome() : ""}
         ${window.scHome ? scHome() : ""}
         ${window.qrHome ? qrHome() : ""}
+        ${window.tsoHome ? tsoHome() : ""}
       </div></section>
 
     <section class="hsec hs-tools"><h2>Trade tools</h2>
@@ -9463,6 +9496,223 @@ window.ptTWPdf = (k, y, t) => {
 })();
 
 </script>
+<script>/* ---- modules/dr-subs.js ---- */
+/* Daily Report: subcontractor work logs (DEV 0.38.0, Joe). Kept apart from M.J.M. work logs and labor totals.
+   Each entry: company, trade, headcount, hours, area, work performed, issues or delays they caused. Saved on the
+   report as d.subs (old reports have none and open unchanged). Hooks in daily-report.js / doc-json.js:
+   drSubSection, drSubHas, drSubCopy, drSubPdf, drSubJson. DEV only (data-dev-only). */
+(() => {
+const blank = () => ({ id:uid(), company:"", trade:"", workers:"", hours:"", area:"", work:"", issues:"" });
+const has = s => ["company", "trade", "workers", "hours", "area", "work", "issues"].some(k => String(s[k] || "").trim());
+const num = v => parseFloat(v) || 0;
+const used = d => (d.subs || []).filter(has);
+/* companies used before, for quick typing */
+function known(){ const m = new Map();
+  [state.dailyDraft, ...(state.dailyHistory || [])].filter(Boolean).forEach(r => (r.subs || []).forEach(s => { const c = String(s.company || "").trim(); if (c && !m.has(c.toLowerCase())) m.set(c.toLowerCase(), c); }));
+  return [...m.values()].sort((a, b) => a.localeCompare(b)); }
+window.drSubSection = d => {
+  const subs = d.subs || [], u = used(d), co = known();
+  return drSec("Subcontractor work logs", `${co.length ? `<datalist id="drsubco">${co.map(c => `<option value="${esc(c)}">`).join("")}</datalist>` : ""}
+    ${subs.map((s, i) => `<div class="drcardin drsub"><div class="drrowh"><b>Subcontractor ${i + 1}</b><button class="linkbtn" data-act="drremove" data-list="subs" data-i="${i}">Remove</button></div>
+      <div class="two">${drIn(`subs.${i}.company`, "Company", { ph:"Sub’s company", list:co.length ? "drsubco" : "" })}${drIn(`subs.${i}.trade`, "Trade", { ph:"Electrical" })}</div>
+      <div class="two">${drIn(`subs.${i}.workers`, "Headcount", { mode:"numeric" })}${drIn(`subs.${i}.hours`, "Hours", { mode:"decimal" })}</div>
+      ${drIn(`subs.${i}.area`, "Area / room", { ph:"Mech room 101" })}
+      ${drIn(`subs.${i}.work`, "Work performed", { area:true })}
+      ${drIn(`subs.${i}.issues`, "Issues or delays they caused (optional)", { area:true, rows:2 })}</div>`).join("")}
+    <div class="drbtns"><button class="addphase" data-act="drsubadd">+ Subcontractor</button></div>
+    ${u.length ? `<p class="note" style="margin:6px 0 0">Subcontractors: <b>${u.reduce((t, s) => t + num(s.workers), 0)} workers, ${drFmtN(u.reduce((t, s) => t + num(s.hours), 0))} hrs</b>. Not counted in M.J.M. labor.</p>`
+      : `<p class="note" style="margin:6px 0 0">Log other companies’ crews here. Their hours stay separate from M.J.M. labor.</p>`}`);
+};
+window.drSubHas = d => used(d).length > 0;
+/* "Copy logs from last report": bring the same subs forward without hours or today's work */
+window.drSubCopy = (d, last) => { const from = (last.subs || []).filter(has); if (!from.length) return;
+  d.subs = used(d).concat(from.map(s => ({ ...blank(), company:s.company, trade:s.trade, workers:s.workers, area:s.area }))); };
+window.drSubPdf = (d, head, tbl, empty) => {
+  const u = used(d), T = "Subcontractor Work Logs";
+  if (!u.length) return empty(T);
+  head(T);
+  tbl(["Company", "Trade", "Area", "Work performed", "Issues / delays", "Crew", "Hours"],
+    u.map(s => [s.company || "", s.trade || "", s.area || "", s.work || "", s.issues || "", s.workers || "", s.hours || ""]), [84, 60, 60, null, 96, 36, 38],
+    { foot:[["Total", "", "", "", "", String(u.reduce((t, s) => t + num(s.workers), 0) || ""), drFmtN(u.reduce((t, s) => t + num(s.hours), 0))]],
+      columnStyles:{ 0:{ cellWidth:84, fontStyle:"bold" }, 1:{ cellWidth:60 }, 2:{ cellWidth:60 }, 4:{ cellWidth:96 }, 5:{ cellWidth:36, halign:"center" }, 6:{ cellWidth:38, halign:"center" } } });
+};
+window.drSubJson = (d, jId, jTxt, jNum) => used(d).map(s => ({ id:jId(s), company:jTxt(s.company), trade:jTxt(s.trade), area:jTxt(s.area),
+  workers:jNum(s.workers), hours:jNum(s.hours), description:jTxt(s.work), issues:jTxt(s.issues) }));
+devActs("drsub", a => { if (a === "drsubadd"){ (drTouch().subs = drTouch().subs || []).push(blank()); save(); render();
+  const c = document.querySelectorAll(".drsub"); if (c.length) c[c.length - 1].scrollIntoView({ block:"center" }); } });
+})();
+
+</script>
+<script>/* ---- modules/toolsignout.js ---- */
+/* Tool sign-out (DEV 0.38.0, Joe). Proof of concept: the tool list lives on this phone only (no server, no
+   SharePoint). The data shape is kept simple so a shared tool database can take it over later.
+   state.shopTools = [{ id, name, tag (ID or serial), note, createdAt,
+     out:null | { id, job, who, outAt, due, cond, condNote, photos:[{id}] },
+     history:[{ ...out, inAt, inCond, inNote, inPhotos:[{id}], inBy }] }]   newest first
+   Photos are kept in IndexedDB as tso:<tool id>:<photo id>. Home tile, own screen ("tools"). DEV only. */
+(() => {
+const ICON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>`;
+const COND = ["Good", "Fair", "Needs repair"];
+const L = () => (state.shopTools = state.shopTools || []);
+const get = id => L().find(t => t.id === id);
+const today = () => ymd(new Date());
+const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const jobName = k => { const j = k && jobOf(k); return j ? (j.no ? j.no + " " : "") + j.name : (k ? "Unknown job" : "No job"); };
+const fDT = v => { if (!v) return ""; const d = new Date(v); return isNaN(d) ? v : d.toLocaleString("en-US", { month:"numeric", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" }); };
+const fD = v => { if (!v) return ""; const d = new Date(v + "T12:00"); return isNaN(d) ? v : d.toLocaleDateString("en-US", { month:"numeric", day:"numeric", year:"numeric" }); };
+const overdue = t => !!(t.out && t.out.due && t.out.due < today());
+const status = t => !t.out ? "shop" : overdue(t) ? "late" : "out";
+const pill = t => { const s = status(t);
+  return s === "shop" ? `<span class="pill ok">At the shop</span>` : s === "late" ? `<span class="pill bad">Overdue since ${esc(fD(t.out.due))}</span>` : `<span class="pill warn">Out</span>`; };
+/* screen state (form drafts live here until saved) */
+let v = { view:"list", id:null, filter:"all", q:"", f:null };
+const go = (view, more = {}) => { v = { ...v, view, ...more }; render(); window.scrollTo(0, 0); };
+
+/* ---------- photos ---------- */
+const pKey = (tid, pid) => `tso:${tid}:${pid}`;
+const urls = new Map();
+async function thumbs(){
+  for (const img of document.querySelectorAll("img[data-tsop]")){
+    const [tid, pid] = img.dataset.tsop.split("|"); let u = urls.get(pid);
+    if (!u){ try { const x = await idb.get(pKey(tid, pid)); if (x){ u = URL.createObjectURL(new Blob([x.buf], { type:x.type })); urls.set(pid, u); } } catch(e){} }
+    if (u && img.isConnected) img.src = u;
+  }
+}
+const ph = (tid, list, del) => (list || []).length ? `<div class="tsoph">${list.map(p => `<figure><img data-tsop="${esc(tid)}|${esc(p.id)}" alt="Tool photo">${del ? `<button class="x" data-act="tsophdel" data-pid="${esc(p.id)}" aria-label="Remove photo">×</button>` : ""}</figure>`).join("")}</div>` : "";
+document.addEventListener("change", async e => {
+  if (e.target.id !== "tso-cam") return; const files = [...e.target.files]; e.target.value = ""; if (!v.f || !files.length) return;
+  toast("Adding photo…");
+  for (const f of files){ try { const b = await shrink(f), pid = uid(); await idb.set(pKey(v.id, pid), { name:f.name, type:"image/jpeg", buf:await b.arrayBuffer() }); v.f.photos.push({ id:pid }); }
+    catch(err){ toast("A photo couldn’t be read and was skipped."); } }
+  render();
+});
+const dropPhotos = (tid, list) => (list || []).forEach(p => idb.del(pKey(tid, p.id)).catch(() => {}));
+
+/* ---------- screens ---------- */
+const field = (k, label, o = {}) => { const val = esc(v.f[k] || ""), ph = esc(o.ph || "");
+  return `<label class="field"><span>${label}</span>${o.area ? `<textarea class="in" data-tsof="${k}" rows="${o.rows || 2}" placeholder="${ph}">${val}</textarea>`
+    : `<input class="in" data-tsof="${k}" type="${o.type || "text"}" value="${val}" placeholder="${ph}" autocomplete="off">`}</label>`; };
+const condChips = k => `<span class="flabel">Condition</span><div class="chips tsochips">${COND.map(c => `<button class="chip" data-act="tsocond" data-k="${k}" data-v="${c}" aria-pressed="${v.f[k] === c}">${c}</button>`).join("")}</div>`;
+const camBtn = () => `<label class="btn ghost tsocam"><input id="tso-cam" type="file" accept="image/*" capture="environment" class="sr">Add photo</label>`;
+function listView(){
+  const all = L(), n = { all:all.length, shop:all.filter(t => !t.out).length, out:all.filter(t => t.out).length, late:all.filter(overdue).length };
+  const chip = (k, l) => `<button class="chip" data-act="tsofilter" data-k="${k}" aria-pressed="${v.filter === k}">${l} <b>${n[k]}</b></button>`;
+  return `<h2 class="twh">Tool sign-out</h2>
+    <p class="note tsopoc">Proof of concept: this list is on this phone only. A shared list everyone can see comes later.</p>
+    <div class="chips tsofilters">${chip("all", "All")}${chip("shop", "At the shop")}${chip("out", "Out")}${n.late ? chip("late", "Overdue") : ""}</div>
+    ${all.length ? `<label class="field"><span>Search</span><input class="in" id="tso-q" type="search" value="${esc(v.q)}" placeholder="Tool, ID, job or person" autocomplete="off"></label>` : ""}
+    <button class="btn primary tsoadd" data-act="tsonew">+ Add a tool</button>
+    <div id="tso-rows">${rowsHtml()}</div>`;
+}
+function rowsHtml(){
+  const all = L(), q = v.q.trim().toLowerCase();
+  let rows = all.filter(t => v.filter === "all" || (v.filter === "shop" ? !t.out : v.filter === "out" ? !!t.out : overdue(t)))
+    .filter(t => !q || [t.name, t.tag, t.note, t.out && jobName(t.out.job), t.out && t.out.who].some(x => String(x || "").toLowerCase().includes(q)));
+  rows.sort((a, b) => (status(b) === "late") - (status(a) === "late") || a.name.localeCompare(b.name));
+  return `${rows.map(t => `<button class="twcard tsocard" data-act="tsoopen" data-id="${esc(t.id)}"><span class="twct"><b>${esc(t.name)}</b>${pill(t)}</span>
+      <span class="twcs">${t.tag ? `ID ${esc(t.tag)} · ` : ""}${t.out ? `${esc(jobName(t.out.job))} · ${esc(t.out.who)}${t.out.due && !overdue(t) ? ` · back ${esc(fD(t.out.due))}` : ""}` : "Available"}</span></button>`).join("")
+      || `<p class="note">${all.length ? "No tools match." : "No tools yet. Add the shop’s tools to start signing them out."}</p>`}`;
+}
+function toolView(t){
+  const o = t.out;
+  return `<button class="linkbtn" data-act="tsolist">‹ All tools</button>
+    <div class="twtop"><h2 class="twh" style="margin:6px 0">${esc(t.name)}</h2></div>${pill(t)}
+    ${t.tag ? `<p class="tsotag">ID / serial: <b>${esc(t.tag)}</b></p>` : ""}${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
+    ${o ? `<div class="tsobox"><div class="tsogrid"><span>Job</span><b>${esc(jobName(o.job))}</b><span>Who has it</span><b>${esc(o.who)}</b>
+        <span>Signed out</span><b>${esc(fDT(o.outAt))}</b><span>Expected back</span><b>${o.due ? esc(fD(o.due)) : "Not set"}</b>
+        <span>Condition out</span><b>${esc(o.cond || "Not noted")}</b></div>${o.condNote ? `<p class="note">${esc(o.condNote)}</p>` : ""}${ph(t.id, o.photos)}</div>
+      <button class="btn go bigbtn" data-act="tsoin">Return to the shop</button>`
+      : `<button class="btn go bigbtn" data-act="tsoout">Sign out this tool</button>`}
+    <h3 class="tsoh">History</h3>
+    ${(t.history || []).map(h => `<div class="tsobox tsohist"><b>${esc(jobName(h.job))}</b> · ${esc(h.who)}
+      <div class="tsogrid"><span>Out</span><b>${esc(fDT(h.outAt))}${h.cond ? `, ${esc(h.cond)}` : ""}</b><span>Back</span><b>${esc(fDT(h.inAt))}${h.inCond ? `, ${esc(h.inCond)}` : ""}</b></div>
+      ${h.condNote ? `<p class="note">Out: ${esc(h.condNote)}</p>` : ""}${h.inNote ? `<p class="note">Back: ${esc(h.inNote)}</p>` : ""}${ph(t.id, (h.photos || []).concat(h.inPhotos || []))}</div>`).join("")
+      || `<p class="note">Not signed out yet.</p>`}
+    <div class="tsofoot"><button class="btn ghost" data-act="tsoedit">Edit tool</button></div>`;
+}
+function editView(t){
+  return `<button class="linkbtn" data-act="${t ? "tsoopen" : "tsolist"}" data-id="${t ? esc(t.id) : ""}">‹ ${t ? "Back" : "All tools"}</button>
+    <h2 class="twh">${t ? "Edit tool" : "Add a tool"}</h2>
+    ${field("name", "Tool", { ph:"e.g. Ridgid 300 threader" })}${field("tag", "ID or serial number", { ph:"Shop tag or serial" })}${field("note", "Notes (optional)", { area:true, ph:"Case, accessories, anything worth knowing" })}
+    <button class="btn go bigbtn" data-act="tsosave">${t ? "Save changes" : "Add tool"}</button>
+    ${t ? `<button class="btn ghost tsodel" data-act="tsodelete">Delete this tool</button>` : ""}`;
+}
+function outView(t){
+  const jobs = allJobs().filter(j => !j.hidden && j.key !== "HOL");
+  return `<button class="linkbtn" data-act="tsoopen" data-id="${esc(t.id)}">‹ Back</button>
+    <h2 class="twh">Sign out: ${esc(t.name)}</h2>
+    <label class="field"><span>Job it’s going to</span><select class="in" data-tsof="job"><option value="">Pick a job</option>${jobs.map(j => `<option value="${esc(j.key)}" ${v.f.job === j.key ? "selected" : ""}>${esc((j.no ? j.no + " " : "") + j.name)}</option>`).join("")}</select></label>
+    ${field("who", "Who has it", { ph:"Name" })}
+    <div class="two">${field("outAt", "Date out", { type:"datetime-local" })}${field("due", "Expected back", { type:"date" })}</div>
+    ${condChips("cond")}${field("condNote", "Condition notes (optional)", { area:true, ph:"Missing parts, damage" })}
+    ${ph(t.id, v.f.photos, true)}${camBtn()}
+    <button class="btn go bigbtn" data-act="tsodoout">Sign out</button>`;
+}
+function inView(t){
+  return `<button class="linkbtn" data-act="tsoopen" data-id="${esc(t.id)}">‹ Back</button>
+    <h2 class="twh">Return: ${esc(t.name)}</h2>
+    <p class="note">From ${esc(jobName(t.out.job))}, ${esc(t.out.who)}. Out ${esc(fDT(t.out.outAt))}${t.out.cond ? `, ${esc(t.out.cond)}` : ""}.</p>
+    ${field("inAt", "Date back", { type:"datetime-local" })}
+    ${condChips("inCond")}${field("inNote", "Condition notes (optional)", { area:true, ph:"Damage, missing parts, needs service" })}
+    ${ph(t.id, v.f.photos, true)}${camBtn()}
+    <button class="btn go bigbtn" data-act="tsodoin">Return to the shop</button>`;
+}
+devScreen("toolsout", "Tool sign-out", () => {
+  const t = v.id && get(v.id);
+  if (v.view !== "list" && v.view !== "edit" && !t) v.view = "list";
+  const inner = v.view === "tool" ? toolView(t) : v.view === "edit" ? editView(t) : v.view === "out" ? outView(t) : v.view === "in" ? inView(t) : listView();
+  document.getElementById("app").innerHTML = devFrame(inner, "tsowrap");
+  thumbs();
+});
+
+/* ---------- actions ---------- */
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.tsof; if (k && v.f) v.f[k] = e.target.value;
+  if (e.target.id === "tso-q"){ v.q = e.target.value; const r = document.getElementById("tso-rows"); if (r) r.innerHTML = rowsHtml(); } });
+document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.tsof; if (k && v.f && e.target.tagName === "SELECT") v.f[k] = e.target.value; });
+devActs("tso", (a, el) => {
+  const t = v.id && get(v.id);
+  switch (a){
+    case "tsohome": v.view = "list"; v.id = null; return devGo("toolsout");
+    case "tsolist": cancelPhotos(); return go("list", { id:null, f:null });
+    case "tsofilter": v.filter = el.dataset.k; return render();
+    case "tsoopen": cancelPhotos(); return el.dataset.id ? go("tool", { id:el.dataset.id, f:null }) : go("list", { id:null, f:null });
+    case "tsonew": return go("edit", { id:null, f:{ name:"", tag:"", note:"" } });
+    case "tsoedit": if (t) go("edit", { f:{ name:t.name, tag:t.tag || "", note:t.note || "" } }); return;
+    case "tsosave": { const f = v.f, name = (f.name || "").trim(); if (!name) return toast("Enter the tool’s name.");
+      const tag = (f.tag || "").trim(); if (tag && L().some(x => x !== t && (x.tag || "").trim().toLowerCase() === tag.toLowerCase())) return toast("Another tool already has that ID.");
+      if (t){ t.name = name; t.tag = tag; t.note = (f.note || "").trim(); save(); return go("tool", { f:null }); }
+      const n = { id:uid(), name, tag, note:(f.note || "").trim(), createdAt:Date.now(), out:null, history:[] }; L().push(n); save(); toast("Tool added");
+      return go("tool", { id:n.id, f:null }); }
+    case "tsodelete": if (!t || !confirm(`Delete ${t.name} and its sign-out history?`)) return;
+      dropPhotos(t.id, [].concat(t.out ? t.out.photos : [], ...(t.history || []).map(h => (h.photos || []).concat(h.inPhotos || []))));
+      state.shopTools = L().filter(x => x !== t); save(); toast("Tool deleted"); return go("list", { id:null, f:null });
+    case "tsoout": if (!t || t.out) return;
+      return go("out", { f:{ job:(typeof activeJob === "function" && activeJob()) || "", who:state.settings.name || "", outAt:nowLocal(), due:"", cond:"", condNote:"", photos:[] } });
+    case "tsoin": if (!t || !t.out) return; return go("in", { f:{ inAt:nowLocal(), inCond:"", inNote:"", photos:[] } });
+    case "tsocond": if (v.f){ v.f[el.dataset.k] = v.f[el.dataset.k] === el.dataset.v ? "" : el.dataset.v; render(); } return;
+    case "tsophdel": if (v.f){ const p = v.f.photos.find(x => x.id === el.dataset.pid); if (p){ dropPhotos(v.id, [p]); v.f.photos = v.f.photos.filter(x => x !== p); render(); } } return;
+    case "tsodoout": { if (!t || t.out) return; const f = v.f;
+      if (!f.job) return toast("Pick the job it’s going to."); if (!(f.who || "").trim()) return toast("Enter who has it.");
+      if (f.due && f.outAt && f.due < f.outAt.slice(0, 10)) return toast("Expected back is before the date out.");
+      t.out = { id:uid(), job:f.job, who:f.who.trim(), outAt:f.outAt || nowLocal(), due:f.due || "", cond:f.cond || "", condNote:(f.condNote || "").trim(), photos:f.photos, by:state.settings.name || "" };
+      save(); toast(`Signed out to ${jobName(f.job)}`); return go("tool", { f:null }); }
+    case "tsodoin": { if (!t || !t.out) return; const f = v.f;
+      if (f.inAt && t.out.outAt && f.inAt < t.out.outAt) return toast("Date back is before the date out.");
+      (t.history = t.history || []).unshift({ ...t.out, inAt:f.inAt || nowLocal(), inCond:f.inCond || "", inNote:(f.inNote || "").trim(), inPhotos:f.photos, inBy:state.settings.name || "" });
+      t.out = null; save(); toast("Back at the shop"); return go("tool", { f:null }); }
+  }
+});
+/* leaving a form without saving drops the photos taken for it */
+const cancelPhotos = () => { if (v.f && v.f.photos && (v.view === "out" || v.view === "in")) { dropPhotos(v.id, v.f.photos); v.f.photos = []; } };
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return; const a = el.dataset.act;
+  if (!a.startsWith("tso")) cancelPhotos(); }, true);
+
+window.tsoHome = () => { const all = L(), out = all.filter(t => t.out).length, late = all.filter(overdue).length;
+  return `<button class="ftile" data-act="tsohome"><span class="ftop">${ICON}${late ? `<span class="pill bad">${late} overdue</span>` : out ? `<span class="pill">${out} out</span>` : ""}</span><b>Tool sign-out</b></button>`; };
+window.tsoState = () => v;   // tests
+})();
+
+</script>
 <script>/* ---- modules/mytools.js ---- */
 /* My tools (DEV 0.36.1): each person picks the forms and tools they use; the rest are hidden from Home, the
    menus and Needs attention. Idea from employee feedback FB-20261207-185111 ("it can be overwhelming if they only
@@ -9481,6 +9731,7 @@ const F = [   // [key, group, label, selectors to hide, Needs attention row ids 
   ["tests", "Field forms", "Test witness", ['[data-act=tab][data-t=tests]'], ["tw"]],
   ["scan", "Field forms", "Scan document", ['[data-act=scopen]'], []],
   ["qr", "Field forms", "Crew QR", ['[data-act=qropen]'], []],
+  ["tso", "Field forms", "Tool sign-out", ['[data-act=tsohome]'], []],
   ["t-math", "Calculators", "Trade Math", ['[data-act=topen][data-id=math]'], []],
   ["t-offsets", "Calculators", "Offsets", ['[data-act=topen][data-id=offsets]'], []],
   ["t-elev", "Calculators", "Elevations & Inverts", ['[data-act=topen][data-id=elev]'], []],
