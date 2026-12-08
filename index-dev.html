@@ -110,7 +110,7 @@ main.wrap{margin-top:0}
 .srow:first-child{border-top:none;padding-top:0}
 .srow .ds{grid-column:1/-1}
 .srow .mph{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.srow .mph select{width:auto;min-width:150px;height:40px;font-size:14px}
+.srow .mph select{width:auto;min-width:150px;height:44px;font-size:16px}
 .srow .mph.set select{border-color:var(--brand);background:var(--brand-soft)}
 .srow .mph small{color:var(--brand);font-weight:700;font-size:12px}
 .matdef{margin-bottom:6px}.matdef .hint{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
@@ -993,6 +993,17 @@ body.sayopen{overflow:hidden}
 .sayalt{grid-column:1 / -1;min-height:44px;border:1px solid var(--accent,#F2B233);background:var(--sunk);color:var(--ink);border-radius:10px;font:inherit;font-size:15px;text-align:left;padding:6px 10px}
 .saybox .btnrow{margin-top:6px}.saybox .btnrow .btn{min-height:54px;font-size:17px}
 .saybox .linkbtn{display:block;margin-top:10px;min-height:44px}
+
+</style>
+<style>/* ---- modules/mytools.css ---- */
+/* My tools (DEV 0.36.1): the picker reuses the Say it panel frame (sayit.css). */
+.mtbox h2{font-size:22px;margin:0;outline:none}
+.mtg{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+.mtopt{width:100%;min-height:56px;margin:0 0 6px}
+.mtbtns{position:sticky;bottom:-14px;background:var(--surface);padding:10px 0 4px}
+.mtlink{display:block;margin:6px auto 0;min-height:44px}
+.mtrow{width:100%;margin:0 0 12px}
+.mt-off{display:none!important}
 
 </style>
 <script>/* ---- modules/dev.js ---- */
@@ -4532,6 +4543,10 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.36.1", date:"2026-12-07",
+    added:[
+      ["My tools", "Pick the forms and calculators you use, and Home only shows those. Find it in Settings → My tools, or at the bottom of Home. Nothing is deleted: turn a tool back on and its drafts are still there."]],
+    notes:["Your time card and toolbox talks always stay on.", "Suggested through Send feedback. Thanks!"] },
   { v:"0.36.0", date:"2026-12-07",
     improved:[
       ["Consolidation & Refinement", "Home groups field operations, tools, references, time and benefits, and records. Your active project, time card and Daily Report are at the top."],
@@ -4898,7 +4913,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.36.0";   // build.py checks the newest release note
+const APP_VERSION = "0.36.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -8916,6 +8931,122 @@ render = function(){
 };
 if (typeof tab !== "undefined") render();
 window.sayTest = { sayParse, learn, lGet, applyLearned, open:sayOpen };
+})();
+
+</script>
+<script>/* ---- modules/mytools.js ---- */
+/* My tools (DEV 0.36.1): each person picks the forms and tools they use; the rest are hidden from Home, the
+   menus and Needs attention. Idea from employee feedback FB-20261207-185111 ("it can be overwhelming if they only
+   want to use the app for a certain feature"). Asked once after the first sign-in, changeable in Settings → My tools.
+   Hiding never deletes anything: turning a tool back on brings its drafts back. The time card and toolbox talks
+   (company safety) always stay on. Choices live in state.myTools on this device. Later the office could set the
+   choices per person or role from SharePoint (see the NEIT questions); this is the personal layer only.
+   DEV only (data-dev-only). */
+(() => {
+const F = [   // [key, group, label, selectors to hide, Needs attention row ids (prefix match)]
+  ["photos", "Field forms", "Job photos", ['[data-act=tab][data-t=photos]'], []],
+  ["tm", "Field forms", "T&M slips", ['[data-act=tab][data-t=tm]'], ["tm"]],
+  ["mat", "Field forms", "Material (stock slips)", ['[data-act=tab][data-t=mat]'], ["mat-"]],
+  ["daily", "Field forms", "Daily Report", ['.drcard', '[data-act=tab][data-t=daily]'], ["dr-"]],
+  ["vc", "Field forms", "Valve charts", ['[data-act=tab][data-t=vc]'], []],
+  ["tests", "Field forms", "Test witness", ['[data-act=tab][data-t=tests]'], ["tw"]],
+  ["scan", "Field forms", "Scan document", ['[data-act=scopen]'], []],
+  ["qr", "Field forms", "Crew QR", ['[data-act=qropen]'], []],
+  ["t-math", "Calculators", "Trade Math", ['[data-act=topen][data-id=math]'], []],
+  ["t-offsets", "Calculators", "Offsets", ['[data-act=topen][data-id=offsets]'], []],
+  ["t-elev", "Calculators", "Elevations & Inverts", ['[data-act=topen][data-id=elev]'], []],
+  ["t-convert", "Calculators", "Conversions", ['[data-act=topen][data-id=convert]'], []],
+  ["sizing", "Plumbing code", "Plumbing code sizing", ['[data-act=czopen]', '[data-act=cropenhub][data-k=tools]'], []],
+  ["code", "Plumbing code", "Massachusetts plumbing code", ['.hs-res [data-act=cropenhub]'], []],
+  ["res", "References & benefits", "Field references", ['[data-act=tab][data-t=res]'], []],
+  ["eto", "References & benefits", "Earned time off & holidays", ['.etohome', '[data-act=etoopen]:not(.btn)'], []],
+  ["mynumbers", "References & benefits", "My numbers", ['.mncard'], []],
+];
+const GROUPS = [...new Set(F.map(f => f[1]))];
+const MT = () => { state.myTools = state.myTools || { hidden:[], asked:false }; state.myTools.hidden = state.myTools.hidden || []; return state.myTools; };
+const isOff = k => MT().hidden.includes(k);
+window.mtOn = k => !isOff(k);
+
+/* ---------- hide what's off, after every render ---------- */
+const hide = el => el.classList.add("mt-off"), gone = el => !!el.closest(".mt-off");
+function mtDecorate(){
+  const app = document.getElementById("app"), off = F.filter(f => isOff(f[0]));
+  if (!app) return;
+  off.forEach(f => f[3].forEach(sel => app.querySelectorAll(sel).forEach(el => {
+    if (el.closest(".sheet, #mtpanel, .mtpanel")) return;
+    hide(el); el.dataset.mtHidden = f[0]; })));
+  // Needs attention rows for hidden forms
+  const pre = off.flatMap(f => f[4]);
+  if (pre.length) app.querySelectorAll(".nxrow[data-id]").forEach(r => { if (pre.some(p => r.dataset.id === p || (p.endsWith("-") && r.dataset.id.startsWith(p)))) hide(r); });
+  // desktop menu
+  off.forEach(f => f[3].forEach(sel => { const m = sel.match(/data-t=(\w+)/); if (m) document.querySelectorAll(`#dnav [data-t=${m[1]}]`).forEach(hide); }));
+  // all calculators off: hide the Calculators tile; empty groups and Home sections disappear
+  if (F.filter(f => f[1] === "Calculators").every(f => isOff(f[0]))) app.querySelectorAll('[data-act=toolhub]').forEach(hide);
+  app.querySelectorAll(".toolgroup").forEach(g => { if (![...g.querySelectorAll(".hrow")].some(r => !gone(r))) hide(g); });
+  app.querySelectorAll("main.homewrap > .hsec").forEach(s => {
+    if (s.classList.contains("nxsec")) return;
+    const items = [...s.querySelectorAll(".ftile, .ttile, .mncard, .etohome, .recrow, .reclist")];
+    if (items.length && !items.some(el => !gone(el))) hide(s);
+  });
+  // a link to My tools at the bottom of Home
+  const ver = app.querySelector(".homever");
+  if (ver && !app.querySelector("[data-act=mtopen]")) ver.insertAdjacentHTML("beforebegin",
+    `<button class="linkbtn mtlink" data-act="mtopen">${off.length ? `${off.length} tool${off.length > 1 ? "s" : ""} hidden · ` : ""}Choose my tools</button>`);
+}
+const base = render;
+render = function(){ base.apply(this, arguments); mtDecorate(); mtFirstRun(); };
+
+/* Settings → My tools */
+const baseSettings = settingsSheet;
+settingsSheet = function(){
+  const html = baseSettings.apply(this, arguments);
+  if (!state.settings.name) return html;
+  const n = MT().hidden.length;
+  return html.replace('<div class="stack">', `<button class="hrow mtrow" data-act="mtopen"><span class="hb"><b>My tools</b><span>${n ? `${n} hidden. ` : ""}Pick the forms and tools you use</span></span></button><div class="stack">`);
+};
+
+/* ---------- the picker ---------- */
+let draft = null;
+function mtOpen(first){
+  draft = new Set(MT().hidden);
+  const el = document.createElement("div"); el.id = "mtpanel"; el.className = "sayscrim"; el.innerHTML = panel(first); document.body.appendChild(el);
+  document.body.classList.add("sayopen");
+  setTimeout(() => { const h = el.querySelector("h2"); if (h) h.focus(); }, 0);
+}
+function mtClose(){ const el = document.getElementById("mtpanel"); if (el) el.remove(); document.body.classList.remove("sayopen"); draft = null; }
+function panel(first){
+  return `<div class="saybox mtbox" role="dialog" aria-modal="true" aria-labelledby="mt-h">
+    <div class="sayhead"><h2 id="mt-h" tabindex="-1">${first ? "What do you use?" : "My tools"}</h2>${first ? "" : `<button class="sheetx" data-act="mtclose" aria-label="Close">×</button>`}</div>
+    <p class="note">Turn off what you don’t use and Home gets simpler. Nothing is deleted, and you can change this any time in Settings. Your time card and toolbox talks always stay on.</p>
+    ${GROUPS.map(g => `<h3 class="mtg">${g}</h3>${F.filter(f => f[1] === g).map(f => {
+      const on = !draft.has(f[0]);
+      return `<button class="ackbtn mtopt" data-act="mttog" data-k="${f[0]}" role="checkbox" aria-checked="${on}"><span class="box">${on ? "✓" : ""}</span><span>${esc(f[2])}</span></button>`; }).join("")}`).join("")}
+    <div class="btnrow mtbtns"><button class="btn ghost" data-act="mtall">Turn all on</button><button class="btn primary" data-act="mtsave">${first ? "Done" : "Save"}</button></div>
+  </div>`;
+}
+function mtFirstRun(){
+  if (MT().asked || !state.settings.name || typeof tab === "undefined" || tab !== "home" || document.getElementById("mtpanel") || (typeof sheet !== "undefined" && sheet)) return;
+  if (navigator.webdriver && !window.__MT_TEST) return;   // automated tests opt in
+  if (document.querySelector(".wnsheet, #wn, [data-kind=whatsnew]")) return;   // What's New first; asked next time Home shows
+  MT().asked = true; save(); mtOpen(true);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-act]"); if (!t) return; const a = t.dataset.act;
+  if (a === "mtopen"){ e.stopPropagation(); e.preventDefault(); if (typeof sheet !== "undefined" && sheet){ sheet = null; renderSheet(); } return mtOpen(false); }
+  if (!draft || !a.startsWith("mt")) return; e.stopPropagation(); e.preventDefault();
+  if (a === "mtclose") return mtClose();
+  if (a === "mttog"){ const k = t.dataset.k, on = draft.has(k); on ? draft.delete(k) : draft.add(k);
+    t.setAttribute("aria-checked", String(on)); t.querySelector(".box").textContent = on ? "✓" : ""; return; }
+  if (a === "mtall"){ draft.clear(); document.querySelectorAll("#mtpanel .mtopt").forEach(b => { b.setAttribute("aria-checked", "true"); b.querySelector(".box").textContent = "✓"; }); return; }
+  if (a === "mtsave"){ MT().hidden = F.map(f => f[0]).filter(k => draft.has(k)); MT().asked = true; save(); mtClose();
+    // if the screen we're on is now hidden, go Home
+    const cur = typeof tab !== "undefined" ? tab : "home", hit = F.find(f => isOff(f[0]) && f[3].some(s => s.includes(`data-t=${cur}]`)));
+    if (hit) tab = "home";
+    render(); const n = MT().hidden.length; toast(n ? `${n} tool${n > 1 ? "s" : ""} hidden. Change it any time in Settings.` : "All tools on"); }
+}, true);
+document.addEventListener("keydown", e => { if (draft && e.key === "Escape" && document.querySelector("#mtpanel [data-act=mtclose]")) mtClose(); });
+if (typeof tab !== "undefined") render();
+window.mtTest = { F, MT, open:mtOpen, decorate:mtDecorate };
 })();
 
 </script>
