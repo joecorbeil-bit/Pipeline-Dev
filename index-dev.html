@@ -4430,7 +4430,7 @@ function etoSnapshot(){
 
 </script>
 <script>/* ---- modules/feedback.js ---- */
-/* Help & Feedback (0.27): Settings → Help & Feedback. Builds a standard email the employee reviews and sends from
+/* Help & Feedback (0.27; CSV attachment DEV 0.36.2): Settings → Help & Feedback. Builds a standard email the employee reviews and sends from
    their own email app. Nothing is sent in the background; no database, analytics or tracking. Only the details
    shown on screen go in the email (name, app version, time, device, OS, browser, app mode). */
 const FEEDBACK_CONFIG = Object.freeze({ to:"" });   // recipient; "" = employee fills in the To line
@@ -4469,14 +4469,28 @@ function fbEmail(){
     `Feedback ID: ${s.id}`, `Feedback Type: ${t.label}`, `Affected Module: ${mod}`, `Subject: ${fbDraft.subject.trim() || "(none)"}`,
     `Employee: ${(state.settings && state.settings.name) || "(not set)"}`, `Application Version: ${APP_VERSION}`, `Date and Time: ${s.text}`,
     `Device: ${e.device}`, `Operating System: ${e.os}`, `Browser: ${e.browser}`, `Application Mode: ${e.mode}`,
-    `Screenshot: ${fbDraft.shot ? "attached separately" : "none"}`, "", "DESCRIPTION:", "", fbDraft.desc.trim() || "(none)"].join("\n");
-  return { subject, body, id:s.id };
+    `Screenshot: ${fbDraft.shot ? "attached separately" : "none"}`, `Spreadsheet file: attached (Pipeline-Feedback-${s.id}.csv)`, "", "DESCRIPTION:", "", fbDraft.desc.trim() || "(none)"].join("\n");
+  const n = new Date(), p2 = x => String(x).padStart(2, "0");
+  return { subject, body, id:s.id, when:`${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())} ${p2(n.getHours())}:${p2(n.getMinutes())}` };
 }
+/* CSV attachment (DEV 0.36.2, Joe): one header row + one data row, so a flow can save it to a folder and the master
+   Excel sheet can combine the folder with Power Query (Data → Get Data → From Folder). Quoted fields; line breaks in
+   text become " / " so each feedback stays one row. UTF-8 with a BOM so Excel reads accents correctly. */
+const FB_CSV_COLS = ["Feedback ID", "Feedback Type", "Affected Module", "Subject", "Employee", "Application Version", "Date and Time", "Device", "Operating System", "Browser", "Application Mode", "Screenshot", "Description"];
+function fbCsv(m){
+  const e = fbEnv(), t = fbType(), q = v => `"${String(v == null ? "" : v).replace(/\r?\n+/g, " / ").replace(/"/g, '""')}"`;
+  const row = [m.id, t.label, fbDraft.module || "General", fbDraft.subject.trim(), (state.settings && state.settings.name) || "", APP_VERSION, m.when,
+    e.device, e.os, e.browser, e.mode, fbDraft.shot ? "Yes" : "No", fbDraft.desc.trim()];
+  const text = "\ufeff" + FB_CSV_COLS.map(q).join(",") + "\r\n" + row.map(q).join(",") + "\r\n";
+  return new File([text], `Pipeline-Feedback-${m.id}.csv`, { type:"text/csv" });
+}
+const fbCanShare = files => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files })); } catch(x){ return false; } };
+function fbDownload(file){ const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function fbSettingsBlock(){
   return `<h3>Help &amp; Feedback</h3><div class="opts" style="margin-bottom:16px"><button class="opt" data-act="fbopen"><span><b>Help &amp; Feedback</b><span>Report a problem or suggest an idea</span></span></button>${typeof wnSettingsRow === "function" ? wnSettingsRow() : ""}</div>`;
 }
 function fbSheet(){
-  const t = fbType(), e = fbEnv(), shareFiles = fbDraft.shot && navigator.canShare && (() => { try { return navigator.canShare({ files:[fbDraft.shot] }); } catch(x){ return false; } })();
+  const t = fbType(), e = fbEnv();
   const hint = t.id === "problem" ? "What were you trying to do? What happened? What did you expect to happen?" : t.id === "improve" ? "What would make this better, and why?" : "What should Pipeline do, and how would it help you?";
   return `<button class="linkbtn" data-act="settings">‹ Settings</button><h2>Help &amp; Feedback</h2><p class="sub">Goes to the person who looks after Pipeline. You review and send it from your email.</p>
     <div class="seg fbseg" role="group" aria-label="Feedback type">${FB_TYPES.map(x => `<button data-act="fbtype" data-k="${x.id}" aria-selected="${x.id === t.id}">${x.label}</button>`).join("")}</div>
@@ -4490,13 +4504,11 @@ function fbSheet(){
       <li><span>Device</span><b>${esc(e.device)}</b></li><li><span>System</span><b>${esc(e.os)}</b></li><li><span>Browser</span><b>${esc(e.browser)}</b></li>
       <li><span>Running as</span><b>${esc(e.mode)}</b></li><li><span>Date and time</span><b>When you tap Send</b></li></ul>
       <p class="note">Nothing else is included: no jobs, time cards, documents, photos or ETO.</p></details>
-    ${shareFiles ? `<div class="stack">
-      <button class="btn primary" data-act="fbshare">Share with screenshot</button>
-      <button class="btn ghost" data-act="fbcopy">Copy subject line</button>
-      <button class="btn ghost" data-act="fbsend">Send by email without the picture</button></div>
-      <p class="note">Pick Mail in the share sheet. Mail leaves the subject blank, so paste it in with Copy subject line${FEEDBACK_CONFIG.to ? ` and send it to ${esc(FEEDBACK_CONFIG.to)}` : ""}.</p>`
-    : `<div class="stack"><button class="btn primary" data-act="fbsend">Send feedback by email</button></div>
-      ${fbDraft.shot ? `<p class="note">This phone can’t attach the picture automatically. After your email opens, attach the screenshot from your photos.</p>` : ""}`}
+    <div class="stack">
+      <button class="btn primary" data-act="fbshare">Send feedback</button>
+      ${fbCanShare([new File(["x"], "x.csv", { type:"text/csv" })]) ? `<button class="btn ghost" data-act="fbcopy">Copy subject line</button>` : ""}
+      <button class="btn ghost" data-act="fbsend">Send by email without the file</button></div>
+    <p class="note">${fbCanShare([new File(["x"], "x.csv", { type:"text/csv" })]) ? `Pick Mail in the share sheet. A small spreadsheet file${fbDraft.shot ? " and your screenshot" : ""} come with it.${FEEDBACK_CONFIG.to ? ` Send it to ${esc(FEEDBACK_CONFIG.to)}.` : " Fill in the To line with the Pipeline feedback address."}` : `This device saves the spreadsheet file, then opens your email. Attach the saved file${fbDraft.shot ? " and your screenshot" : ""} before you send.`}</p>
     ${fbOpened ? `<p class="note fbsent">Your email app should have opened. The feedback is sent only when you tap Send there.</p>` : ""}`;
 }
 function fbOpenMail(url){ window.location.href = url; }
@@ -4510,7 +4522,7 @@ function fbAction(a, el){
     case "fbsend": {
       if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
       const m = fbEmail(); fbOpened = true;
-      const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+      const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/^Spreadsheet file: .*$/m, "Spreadsheet file: none"))}`;
       renderSheet();
       try { fbOpenMail(url); } catch(e){ toast("Couldn’t open email on this device."); }
       return; }
@@ -4522,10 +4534,17 @@ function fbAction(a, el){
       return; }
     case "fbshare": {
       if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
-      const m = fbEmail();
-      if (!(navigator.share && navigator.canShare && navigator.canShare({ files:[fbDraft.shot] }))) return toast("This device can’t share a picture from here. Use Send feedback by email and attach it yourself.");
-      navigator.share({ files:[fbDraft.shot], title:m.subject, text:`${m.subject}\n\n${m.body}` + (FEEDBACK_CONFIG.to ? `\n\nSend to: ${FEEDBACK_CONFIG.to}` : "") })
-        .then(() => { fbOpened = true; renderSheet(); }).catch(e => { if (e && e.name !== "AbortError") toast("Sharing didn’t work. Use Send feedback by email."); });
+      const m = fbEmail(), csv = fbCsv(m), files = fbDraft.shot ? [csv, fbDraft.shot] : [csv];
+      const text = `${m.subject}\n\n${m.body}` + (FEEDBACK_CONFIG.to ? `\n\nSend to: ${FEEDBACK_CONFIG.to}` : "");
+      if (fbCanShare(files)){
+        navigator.share({ files, title:m.subject, text })
+          .then(() => { fbOpened = true; renderSheet(); }).catch(e => { if (e && e.name !== "AbortError") toast("Sharing didn’t work. Use Send by email without the file."); });
+        return;
+      }
+      // no file sharing here (some computers): save the file, then open a normal email to attach it to
+      fbDownload(csv); fbOpened = true; renderSheet();
+      const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + "\n\n(Attach the saved file " + csv.name + ")")}`;
+      setTimeout(() => { try { fbOpenMail(url); } catch(e){ toast("Couldn’t open email on this device."); } }, 300);
       return; }
   }
 }
@@ -4538,11 +4557,14 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    RULES (see docs/RELEASE_PROCESS.md):
    - RELEASES[0].v must equal APP_VERSION (build.py refuses to build otherwise).
    - Production releases only. DEV-only steps (like 0.28.x) are folded into the next production release.
-   - 0.29.0 was prepared but never deployed, so its notes are folded into 0.35.0 (live went 0.27.0 → 0.35.0).
+   - 0.29.0 is live (deployed by Joe; confirmed 12/7 from the live file), so it keeps its own entry.
    - Write for field employees: what they can do now and why it helps. No code words.
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.36.2", date:"2026-12-07",
+    improved:[
+      ["Feedback with a spreadsheet file", "Send feedback now opens the share sheet with a small spreadsheet file (and your screenshot, if you added one). Pick Mail, fill in the To line and send. It helps the office keep every suggestion in one list."]] },
   { v:"0.36.1", date:"2026-12-07",
     added:[
       ["My tools", "Pick the forms and calculators you use, and Home only shows those. Find it in Settings → My tools, or at the bottom of Home. Nothing is deleted: turn a tool back on and its drafts are still there."]],
@@ -4605,15 +4627,19 @@ const RELEASES = Object.freeze([
       ["Code sizing", "Size water supply, drains, vents, and roof drains and leaders from the code’s tables. If another rule needs a bigger pipe, like a toilet on 3 inch or a vent through the roof, Pipeline raises it and tells you which rule."],
       ["Grease interceptors and oil separators", "Add every sink and piece of equipment and get the gpm rating and grease pounds, with the 40% and 25 ft checks. Size gas/oil separators by floor area."],
       ["Quick lookups", "Hanger spacing, trap arm distance, trap sizes, cleanouts, air gaps, test pressures and hot water temperatures. Every answer shows the code section and page."],
-      ["Job sizing report", "Add each pipe, interceptor and separator to the job’s list and share one PDF with all of it."],
+      ["Job sizing report", "Add each pipe, interceptor and separator to the job’s list and share one PDF with all of it."]],
+    improved:[
+      ["Drafts that make sense", "The T&M tile only shows a draft once you’ve typed something. Sending a T&M slip clears the form; the sent copy is in Sent history."],
+      ["Discard draft", "T&M slips, stock slips and Daily Reports have a Discard draft button. Tap it twice to erase the draft."]],
+    notes:["A field check only. Engineered drawings and the inspector govern.", "Your time cards, drafts, photos and sent history are all still here. Nothing to reinstall."] },
+  { v:"0.29.0", date:"2026-12-06",
+    added:[
       ["Weekly toolbox talk", "One short safety talk each week, the same for everyone. It shows on Home on Monday and is due Friday. Read it, sign it and send it in a few minutes, or your foreman can run it with the crew."],
       ["121 toolbox topics", "Mostly plumbing, HVAC and mechanical, matched to the time of year."],
       ["What’s new", "This screen. You can find past updates any time in Settings → Help & Feedback."]],
     improved:[
-      ["Clean up toolbox talks", "Delete a finished talk, or clear the whole completed list. PDFs you already sent stay in Sent history."],
-      ["Drafts that make sense", "The T&M tile only shows a draft once you’ve typed something. Sending a T&M slip clears the form; the sent copy is in Sent history."],
-      ["Discard draft", "T&M slips, stock slips and Daily Reports have a Discard draft button. Tap it twice to erase the draft."]],
-    notes:["A field check only. Engineered drawings and the inspector govern.", "Your time cards, drafts, photos and sent history are all still here. Nothing to reinstall."] },
+      ["Clean up toolbox talks", "Delete a finished talk, or clear the whole completed list. PDFs you already sent stay in Sent history."]],
+    notes:["Your time cards, drafts, photos and sent history are all still here. Nothing to reinstall."] },
   { v:"0.27.0", date:"2026-12-05",
     added:[
       ["Fillable T&M slip", "The T&M slip PDF has fillable boxes, so the office can type in prices."],
@@ -4913,7 +4939,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.36.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.36.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
