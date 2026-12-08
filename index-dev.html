@@ -604,6 +604,10 @@ input,textarea,select{font-size:max(16px,1em)}
 .twdel{width:100%;margin-top:8px;color:var(--danger)}
 .twwrap .tag{margin-bottom:14px}
 .twdt .field,.twpress .field{min-width:0}.twdt input,.twpress input,.twpress select{min-width:0;width:100%}
+/* iOS date/time inputs ignore width and push past the card edge (0.37.0) */
+.twwrap input[type=datetime-local],.twwrap input[type=date],.twwrap input[type=time]{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+.twwrap input[type=datetime-local]::-webkit-date-and-time-value,.twwrap input[type=date]::-webkit-date-and-time-value{text-align:left}
+.twread .field,.twwrap .two>.field{min-width:0}
 
 </style>
 <style>/* ---- modules/toolbox.css ---- */
@@ -1004,6 +1008,69 @@ body.sayopen{overflow:hidden}
 .mtlink{display:block;margin:6px auto 0;min-height:44px}
 .mtrow{width:100%;margin:0 0 12px}
 .mt-off{display:none!important}
+
+</style>
+<style>/* ---- modules/ptemp.css ---- */
+/* Pressure test temperature compensation: calculator and Test witness (DEV 0.37.0) */
+.ptout{margin:12px 0}
+.ptv{margin:10px 0 0;padding:12px;border-radius:12px;font-size:16px;line-height:1.4;border-left:5px solid}
+.ptv.ok{background:rgba(46,158,91,.12);border-color:var(--ok,#2E9E5B)}
+.ptv.bad{background:rgba(208,64,43,.10);border-color:var(--danger,#D0402B)}
+.ptv.info{background:var(--sunk);border-color:var(--accent,#1385C8)}
+.ptv small{display:block;margin-top:6px;font-size:14px;opacity:.85}
+.ptnote{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--sunk);font-size:15px;line-height:1.4}
+.ptnote.warn{border-left:4px solid var(--warn,#F2B233)}
+/* expandable sections */
+.ptdet{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.ptdet>summary{min-height:48px;display:flex;align-items:center;padding:0 14px;font-weight:700;font-size:16px;cursor:pointer;list-style:none}
+.ptdet>summary::-webkit-details-marker{display:none}
+.ptdet>summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400}
+.ptdet[open]>summary::after{content:"−"}
+.ptdet>*:not(summary){margin-left:12px;margin-right:12px}
+.ptdet>*:last-child{margin-bottom:12px}
+/* graphs */
+.ptg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ptg .ptgrid{stroke:var(--line);stroke-width:1}
+.ptg .ptax{font-size:10px;fill:var(--muted,#667)}
+.ptg .ptband{fill:rgba(19,133,200,.14);stroke:none}
+.ptg .ptcurve{fill:none;stroke:#1385C8;stroke-width:2.5}
+.ptg .ptcorr{fill:none;stroke:#2E9E5B;stroke-width:2;stroke-dasharray:5 3}
+.ptg .ptact{fill:none;stroke:var(--ink,#1E2837);stroke-width:2}
+.ptg .ptorig{stroke:#969696;stroke-width:1.5;stroke-dasharray:4 3}
+.ptg .ptm0{fill:#fff;stroke:var(--ink,#1E2837);stroke-width:2}
+.ptg .ptm1{fill:#1385C8}
+.ptg .ptm2{fill:var(--ink,#1E2837)}
+.ptg .ptm3{fill:#2E9E5B}
+.ptg [data-ptwi]{cursor:pointer}
+.ptleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0;font-size:13px}
+.ptleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ptleg i.k0{background:#fff;border:2px solid var(--ink,#1E2837);border-radius:50%}
+.ptleg i.k1{background:#1385C8}.ptleg i.k2{background:var(--ink,#1E2837)}.ptleg i.kb{background:rgba(19,133,200,.25)}
+.ptsl{display:block;margin:8px 0 0}
+.ptslide{width:100%;height:44px;margin:0;accent-color:#1385C8}
+.ptread{font-size:16px;margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--sunk)}
+.pth{margin:12px 0 4px;font-size:15px}
+.pttip{font-size:15px;line-height:1.45;margin:6px 0}
+/* Test witness */
+.pttw{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
+.pttwh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:16px}.pttwh small{color:var(--muted,#667);font-size:13px}
+.pttwnote{margin:8px 0}
+.ptbase{margin:8px 0;font-size:15px}
+.ptrow{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line)}
+.ptrh{display:flex;align-items:baseline;gap:8px}.ptrh span{margin-left:auto;font-size:13px;color:var(--muted,#667)}
+.ptrh .x{margin-left:auto}
+.ptgrid2{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:15px}
+.ptgrid2>span{color:var(--muted,#667)}.ptgrid2>b{text-align:right;overflow-wrap:anywhere}.ptgrid2 small{font-weight:400}
+.ptint{margin:6px 0 0;font-size:15px;line-height:1.35;padding-left:8px;border-left:4px solid var(--line)}
+.ptint.match{border-color:var(--ok,#2E9E5B)}.ptint.low{border-color:var(--danger,#D0402B)}.ptint.high{border-color:var(--warn,#F2B233)}
+.ptgauge{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.ptchips{flex-wrap:wrap;margin:8px 0}.ptchip{min-height:40px}
+.ptchip[aria-pressed=false]{opacity:.55}
+.ptchip.c1::before,.ptchip.c2::before,.ptchip.c3::before,.ptchip.c0::before,.ptchip.cb::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.ptchip.c1::before{background:#1385C8}.ptchip.c2::before{background:var(--ink,#1E2837)}.ptchip.c3::before{background:#2E9E5B}.ptchip.c0::before{background:#969696}.ptchip.cb::before{background:rgba(19,133,200,.3)}
+.ptinfo{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);font-size:15px}
+.ptpdf{margin-top:12px}
+.ptwok{width:100%;margin-top:8px}
 
 </style>
 <script>/* ---- modules/dev.js ---- */
@@ -2399,6 +2466,7 @@ function twReadingHtml(t, r, i){
   return `<div class="twread"><div class="twrh"><b>Reading ${i + 1}</b><span>${r.by ? esc(r.by) + " · " : ""}${r.stampAt ? "entered " + esc(twFmtDT(r.stampAt)) : ""}</span><button class="x" data-act="twrmread" data-i="${i}" aria-label="Remove reading ${i + 1}">×</button></div>
     ${twIn(t, `readings.${i}.at`, "Date and time", { type:"datetime-local" })}
     <div class="two">${twIn(t, `readings.${i}.pressure`, `Gauge reading (${esc(t.unit || "")})`, { mode:"decimal", aria:"Gauge reading" })}${twIn(t, `readings.${i}.temp`, "Temp °F (optional)", { ph:"", aria:"Temperature" })}</div>
+    ${window.ptTWReadingExtra ? ptTWReadingExtra(t, r, i) : ""}
     ${twIn(t, `readings.${i}.note`, "Note (optional)", { ph:"Gauge ID, location, anything worth noting" })}
     <div class="twph">${(r.photos || []).map(p => `<figure><img data-twp="${esc(p.id)}" alt="Gauge photo"><button class="x" data-act="twphotodel" data-i="${i}" data-pid="${esc(p.id)}" aria-label="Remove photo">×</button></figure>`).join("")}
       <label class="btn ghost twpbtn"><input type="file" accept="image/*" capture="environment" class="sr" data-twphoto="${i}">Gauge photo</label></div></div>`;
@@ -2427,6 +2495,7 @@ function renderTWForm(t){
       <div class="twdt">${twIn(t, "finishAt", "Test finish", { type:"datetime-local" })}<button class="btn ghost" data-act="twnow" data-k="finishAt">Now</button></div>
       ${held ? `<p class="note" style="margin:0">Time between start and finish: ${esc(held)}</p>` : ""}`)}
     ${twSec("Readings", `${t.readings.length ? t.readings.map((r,i) => twReadingHtml(t, r, i)).join("") : `<p class="note" style="margin-top:0">Add a reading at the start, any time you check the gauge, and at the finish. Each can have gauge photos.</p>`}
+      <div id="pt-tw">${window.ptTWHtml ? ptTWHtml(t) : ""}</div>
       <button class="addphase" data-act="twaddread">+ Add reading</button>`, `<small>${t.readings.length} ${t.readings.length === 1 ? "reading" : "readings"}</small>`)}
     ${twSec("Comments", twIn(t, "comments", "Comments", { area:true, rows:4, ph:"What the test covers, what is excluded, anything the witness should know" }))}
     ${twSec("Result", `<div class="chips twchips">${Object.entries(TW_RESULTS).map(([k,[l]]) => `<button class="chip" data-act="twresult" data-k="${k}" aria-pressed="${t.result === k}">${l}</button>`).join("")}</div>
@@ -2448,6 +2517,7 @@ function twUpdate(el){
   const ri = path.match(/^readings\.(\d+)\./); if (ri){ const r = t.readings[+ri[1]]; r.by = r.by || state.settings.name || ""; r.stampAt = Date.now(); }
   save();
   if (path === "unit" || path === "startAt" || path === "finishAt") renderTests();
+  else if (ri && window.ptTWRefresh) ptTWRefresh(t);   // temperature check (DEV 0.37.0)
 }
 document.addEventListener("input", e => { const el = e.target; if (el && el.dataset && el.dataset.tw && el.tagName !== "SELECT") twUpdate(el); });
 document.addEventListener("change", e => { const el = e.target; if (!el || !el.dataset) return;
@@ -2488,10 +2558,10 @@ function twAction(a, el){
   switch (a){
     case "twmedium": if (t.medium !== k){ t.medium = k; twEdited(t); } break;
     case "twnow": t[k] = twNowLocal(); twEdited(t); break;
-    case "twaddread": t.readings.push({ id:uid(), at:twNowLocal(), pressure:"", temp:"", note:"", photos:[], by:state.settings.name || "", stampAt:Date.now() }); twEdited(t); break;
+    case "twaddread": t.readings.push({ id:uid(), at:twNowLocal(), pressure:"", temp:"", note:"", photos:[], by:state.settings.name || "", stampAt:Date.now() }); if (window.ptTWOnAdd) ptTWOnAdd(t); twEdited(t); break;
     case "twrmread": { const r = t.readings[i]; if (!r) return;
       if ((r.pressure || r.note || (r.photos || []).length) && !confirm(`Remove reading ${i + 1}${(r.photos || []).length ? " and its photos" : ""}?`)) return;
-      twDropPhotos(t, r.photos || []); t.readings.splice(i, 1); twEdited(t); break; }
+      twDropPhotos(t, r.photos || []); if (window.ptTWOnRemove) ptTWOnRemove(t, r); t.readings.splice(i, 1); twEdited(t); break; }
     case "twphotodel": { const r = t.readings[i]; if (!r) return; const p = (r.photos || []).find(x => x.id === el.dataset.pid); if (!p) return;
       twDropPhotos(t, [p]); r.photos = r.photos.filter(x => x !== p); twEdited(t); break; }
     case "twresult": if (t.result === k) return;
@@ -2607,6 +2677,7 @@ async function buildTWPdf(t){
       }
     }
   }
+  if (window.ptTWPdf) y = ptTWPdf(k, y, t);   // temperature compensation analysis, optional, reference only (DEV 0.37.0)
   PK.footer(k);
   return k.doc.output("blob");
 }
@@ -4562,6 +4633,18 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.37.0", date:"2026-12-08",
+    added:[
+      ["Temperature compensation, reworked", "Pressure test vs. temperature now shows expected pressure, expected and actual change, deviation from expected, and the reading corrected back to the starting temperature, with a plain-language read. Optional gauge accuracy (± psi or % of full scale), local atmospheric pressure, an interactive graph, and field tips. psig only, dry air or nitrogen."],
+      ["Test witness temperature check", "Every reading is compared with the baseline (Reading 1), with a trend graph over the real test time and an optional analysis section in the PDF. Reference only; you still set pass or fail."]],
+    fixed:[["Test witness dates", "Date and time boxes no longer run past the edge of the card on phones."]] },
+  { v:"0.36.4", date:"2026-12-07",
+    added:[
+      ["Pressure test vs. temperature", "Calculators → Testing. Put in the starting pressure and temperature and the reading now: Pipeline shows what the gauge should read from the temperature change alone, and how much isn’t explained by it. Air and nitrogen, psig or inches of water column."],
+      ["Temperature check on Test witness", "On air and nitrogen tests, readings with a temperature show what the gauge would read from temperature alone. It’s on the PDF too, for reference. You still set pass or fail."]] },
+  { v:"0.36.3", date:"2026-12-07",
+    improved:[
+      ["Sizing & code", "One tile in Trade tools with three tabs: Size it (pipe sizing, grease, oil separator and your job sizing list), Look it up (hangers, trap arm, cleanouts, air gaps and more) and Read the code. Each tool is in one place, with plain names."]] },
   { v:"0.36.2", date:"2026-12-07",
     improved:[
       ["Feedback with a spreadsheet file", "Send feedback now opens the share sheet with a small spreadsheet file (and your screenshot, if you added one). Pick Mail, fill in the To line and send. It helps the office keep every suggestion in one list."]] },
@@ -4939,7 +5022,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.36.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.37.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -5933,15 +6016,17 @@ function renderTools(){
   let body;
   if (!t){
     body = `<p class="note" style="margin:0 0 10px">Works without signal. Type measurements like <b>10' 4 3/8</b>, <b>14-3/8</b>, or <b>4.375</b>.</p>
-      ${["Pipe layout & fabrication", "Elevations & drainage", "Trade math & conversions"].map(group => {
+      ${[...new Set(["Pipe layout & fabrication", "Elevations & drainage", "Trade math & conversions", ...TOOLS.map(x => x.group)])].map(group => {
         const items = TOOLS.filter(tool => tool.group === group);
         return `<section class="hsec toolgroup"><h2>${group}</h2> ${items.map(x => `<button class="hrow" data-act="topen" data-id="${x.id}"><span class="hb"><b>${x.name}</b><span>${x.desc}</span></span><span class="tchev">${ICONS.chev}</span></button>`).join("")}</section>`;
       }).join("")}
-      <section class="hsec toolgroup"><h2>Plumbing code sizing</h2>
-        <button class="hrow" data-act="cropenhub" data-k="tools"><span class="hb"><b>Code tools and sizing</b><span>Massachusetts sizing, lookups and saved results</span></span><span class="tchev">${ICONS.chev}</span></button>
-      </section>
       <div class="line" style="padding:14px;margin-top:12px"><div style="font-weight:700;margin-bottom:8px">Round answers to</div>${tChips("denom", [[8,'1/8"'],[16,'1/16"'],[32,'1/32"']], T.denom)}</div>
       <p class="note" style="text-align:center">Check critical cuts with a tape before cutting. Takeoffs are the numbers you enter, not built-in fitting data.</p>`;
+  } else if (t.render){   // a tool that lives in its own module (0.36.4: pressure test vs. temperature)
+    body = `<button class="backbtn" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);margin:0 0 10px" data-act="tback">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</button>${t.render()}`;
+    document.getElementById("app").innerHTML = `${brandbar()}${tabsHtml()}<main class="wrap">${body}</main>`;
+    if (t.bind) t.bind(); renderSheet(); return;
   } else {
     body = `<button class="backbtn" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);margin:0 0 10px" data-act="tback">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</button>
@@ -6994,11 +7079,10 @@ function renderHome(){
     <section class="hsec hs-tools"><h2>Trade tools</h2>
       <div class="grid2">
         <button class="ttile" data-act="toolhub"><b>Calculators</b><span>Offsets, elevations, math and conversions</span></button>
-        <button class="ttile" data-act="czopen"><b>Plumbing code sizing</b><span>Sizing tools and saved reports</span></button>
+        <button class="ttile" data-act="cropenhub"><b>Sizing &amp; code</b><span>Pipe sizing, code lookups and the Massachusetts plumbing code</span></button>
       </div></section>
     <section class="hsec hs-res"><h2>Reference library</h2>
       <div class="grid2">
-        <button class="ttile" data-act="cropenhub"><b>Massachusetts plumbing code</b><span>Search, tables and installation requirements</span></button>
         <button class="ttile" data-act="tab" data-t="res"><b>Field references</b><span>Catalogs, suppliers and safety data sheets</span></button>
       </div></section>
     <section class="hsec hs-benefits"><h2>My time &amp; benefits</h2>
@@ -8960,6 +9044,425 @@ window.sayTest = { sayParse, learn, lGet, applyLearned, open:sayOpen };
 })();
 
 </script>
+<script>/* ---- modules/ptengine.js ---- */
+/* Pressure–temperature compensation engine (DEV 0.37.0). The one calculation used by the Pressure test vs.
+   temperature calculator and the Test witness Temperature check, so identical inputs give identical results.
+   Dry air and nitrogen in a sealed pipe of about constant volume (ideal gas law, absolute units):
+     expected gauge P2 = (P1 + A1) × (T2 + 459.67) / (T1 + 459.67) − A2
+   P = gauge psig, T = °F, A = local atmospheric pressure in psia (default 14.7 for both readings).
+   Temperature-corrected reading = what the current gauge would read back at the original temperature:
+     corrected = (P2actual + A2) × (T1 + 459.67) / (T2 + 459.67) − A1
+   Gauge uncertainty (optional, ± psi; or % of full scale × range) is carried through worst-case:
+     deviation ± (u2 + r·u1), r = T2abs/T1abs;  corrected ± (u2/r + u1).
+   Full precision inside; only displays are rounded. Never a pass/fail, never an allowable loss. */
+(() => {
+const ATM = 14.7, R0 = 459.67;
+const num = v => { if (v == null || v === "") return null; const n = parseFloat(String(v).replace(/,/g, "")); return isFinite(n) ? n : null; };
+/* gauge accuracy: { mode:"psi", psi } or { mode:"pct", range, pct } → ± psi, or null when not given */
+function gaugeU(g){
+  if (!g) return null;
+  if (g.mode === "pct"){ const r = num(g.range), p = num(g.pct); return r != null && p != null && r > 0 && p >= 0 ? r * p / 100 : null; }
+  const u = num(g.psi); return u != null && u >= 0 ? u : null;
+}
+/* inputs: p1, t1 (original), t2 (current), p2 (actual gauge now, optional), a1, a2 (psia, optional), u1, u2 (± psi, optional) */
+function calc(o){
+  const p1 = num(o.p1), t1 = num(o.t1), t2 = num(o.t2), p2 = num(o.p2);
+  const a1 = num(o.a1) ?? ATM, a2 = num(o.a2) ?? ATM;
+  if (p1 == null || t1 == null || t2 == null) return null;
+  const T1 = t1 + R0, T2 = t2 + R0;
+  if (T1 <= 0 || T2 <= 0 || a1 <= 0 || a2 <= 0 || p1 + a1 <= 0) return null;
+  const r = T2 / T1, expected = (p1 + a1) * r - a2;
+  const out = { p1, t1, t2, a1, a2, r, expected, expChange:expected - p1, actual:p2, actChange:null, deviation:null, corrected:null,
+    u1:o.u1 ?? null, u2:o.u2 ?? null, uDev:null, uCorr:null, atmDefault:num(o.a1) == null && num(o.a2) == null };
+  if (p2 != null){
+    out.actChange = p2 - p1; out.deviation = p2 - expected; out.corrected = (p2 + a2) / r - a1;
+    if (out.u1 != null && out.u2 != null){ out.uDev = out.u2 + r * out.u1; out.uCorr = out.u2 / r + out.u1; }
+  }
+  out.interp = interpret(out);
+  return out;
+}
+const fmt1 = x => { const v = Math.round(x * 10) / 10; return (Object.is(v, -0) ? 0 : v).toFixed(1); };
+const sgn = x => (Math.round(x * 10) / 10 > 0 ? "+" : "") + fmt1(x);
+/* plain-language reading of the deviation; preliminary when no gauge accuracy was given */
+function interpret(c){
+  if (c.deviation == null) return null;
+  const pre = c.uDev == null, d = c.deviation;
+  const kind = pre ? (Math.abs(d) < 0.05 ? "match" : d < 0 ? "low" : "high") : (Math.abs(d) <= c.uDev ? "match" : d < 0 ? "low" : "high");
+  const TEXT = {
+    match:"The observed pressure change is consistent with the expected temperature-related pressure change.",
+    low:"The observed pressure is lower than expected based on temperature alone. Investigate potential leakage, gauge accuracy, and temperature measurement conditions.",
+    high:"The observed pressure is higher than expected. Verify temperature measurements and allow the system to stabilize." };
+  const SHORT = { match:"Consistent with temperature", low:"Lower than expected", high:"Higher than expected" };
+  return { kind, preliminary:pre, text:TEXT[kind], short:SHORT[kind],
+    note:pre ? "Preliminary: gauge accuracy wasn’t entered, so measurement uncertainty hasn’t been evaluated."
+      : `Within ±${fmt1(c.uDev)} psi is inside the combined uncertainty of the two gauge readings. This is measurement uncertainty, not an allowable pressure loss.` };
+}
+/* expected pressure along a temperature range (for graphs) */
+const curve = (c, tFrom, tTo, n = 48) => Array.from({ length:n + 1 }, (_, i) => { const t = tFrom + (tTo - tFrom) * i / n;
+  return [t, (c.p1 + c.a1) * (t + R0) / (c.t1 + R0) - c.a2]; });
+/* a sensible temperature axis around the entered conditions: at least 40°F wide, padded 15°F, rounded to 10s */
+function tRange(...ts){ const v = ts.filter(x => x != null && isFinite(x)); if (!v.length) return [30, 90];
+  let lo = Math.min(...v) - 15, hi = Math.max(...v) + 15; if (hi - lo < 40){ const m = (hi + lo) / 2; lo = m - 20; hi = m + 20; }
+  return [Math.floor(lo / 10) * 10, Math.ceil(hi / 10) * 10]; }
+const niceTicks = (lo, hi, n = 5) => { const span = hi - lo || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0) || step0;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
+window.PTE = { ATM, R0, num, gaugeU, calc, interpret, curve, tRange, niceTicks, fmt1, sgn };
+window.ptCalc = o => calc(o);   // older name
+})();
+
+</script>
+<script>/* ---- modules/ptemp.js ---- */
+/* Pressure test vs. temperature calculator (DEV 0.36.4; reworked 0.37.0 to Joe's brief). Calculators → Testing.
+   psig and °F only (in. w.c. removed from this calculator). Expected pressure works without a later gauge reading.
+   All math is PTE (ptengine.js), shared with the Test witness Temperature check. Advanced settings (gauge accuracy,
+   local atmospheric pressure), the graph and field tips are in expandable sections; the default screen is four
+   boxes. The graph slider never changes the entered temperatures. DEV only (data-dev-only). */
+(() => {
+const P = () => {
+  const s = (state.ptemp = state.ptemp || {});
+  if (s.unit === "inwc"){ s.p1 = ""; s.p2 = ""; s.tol = ""; } delete s.unit;   // 0.36.4 in. w.c. values aren't psig
+  s.g = s.g || { mode:"psi", psi:s.tol || "", range:"", pct:"" }; delete s.tol;
+  return s;
+};
+let slider = null;   // graph slider temperature (never saved into the inputs)
+const f1 = x => PTE.fmt1(x);
+function result(){
+  const s = P(), u = PTE.gaugeU(s.g);
+  return PTE.calc({ p1:s.p1, t1:s.t1, t2:s.t2, p2:s.p2, a1:s.a1, a2:s.a2, u1:u, u2:u });
+}
+function outHtml(){
+  const c = result();
+  if (!c) return `<p class="note">Enter the original pressure and temperature, and the temperature now.</p>`;
+  const row = (l, v, cls = "") => `<div class="rrow ${cls}"><span>${l}</span><b>${v}</b></div>`;
+  let h = `<div class="rrow big"><span>Expected pressure at ${f1(c.t2)}°F</span><b>${f1(c.expected)} psig</b></div>
+    ${row("Expected change from temperature", `${PTE.sgn(c.expChange)} psi`)}`;
+  if (c.actual != null){
+    const i = c.interp;
+    h += row("Actual gauge reading", `${f1(c.actual)} psig`) + row("Actual pressure change", `${PTE.sgn(c.actChange)} psi`)
+      + row("Deviation from expected pressure", `${PTE.sgn(c.deviation)} psi${c.uDev != null ? ` <small>±${f1(c.uDev)}</small>` : ""}`)
+      + row(`Temperature-corrected reading at ${f1(c.t1)}°F`, `${f1(c.corrected)} psig${c.uCorr != null ? ` <small>±${f1(c.uCorr)}</small>` : ""}`)
+      + `<div class="ptv ${i.kind === "match" ? "ok" : i.kind === "low" ? "bad" : "info"}"><b>${i.short}.</b> ${i.text}<small>${i.note}</small></div>`;
+  } else h += `<p class="note">Add the gauge reading now to compare it with the expected pressure.</p>`;
+  if (!c.atmDefault) h += `<p class="note">Atmospheric pressure: ${f1(c.a1)} psia at the start, ${f1(c.a2)} psia now.</p>`;
+  return h;
+}
+/* ---------- graph: pressure (psig) vs temperature (°F) ---------- */
+function gInfo(){ const c = result(); if (!c) return null; const [lo, hi] = PTE.tRange(c.t1, c.t2);
+  const st = slider == null ? c.t2 : Math.min(hi, Math.max(lo, slider)); return { c, lo, hi, st, sp:(c.p1 + c.a1) * (st + PTE.R0) / (c.t1 + PTE.R0) - c.a2 }; }
+function svgHtml(){
+  const G = gInfo(); if (!G) return ""; const { c, lo, hi, st, sp } = G;
+  const pts = PTE.curve(c, lo, hi), u = c.u1, band = u != null, k = t => (t + PTE.R0) / (c.t1 + PTE.R0);
+  const ys = pts.map(p => p[1]).concat([c.p1, c.expected], c.actual != null ? [c.actual] : []);
+  const pad = Math.max(1, (Math.max(...ys) - Math.min(...ys)) * 0.15) + (band ? u * (1 + k(hi)) : 0);
+  const yLo = Math.min(...ys) - pad, yHi = Math.max(...ys) + pad;
+  const W = 340, H = 220, L = 46, Rm = 12, T = 12, B = 34, X = t => L + (t - lo) / (hi - lo) * (W - L - Rm), Y = p => T + (yHi - p) / (yHi - yLo) * (H - T - B);
+  const line = a => a.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("");
+  const bandPath = band ? line(pts.map(p => [p[0], p[1] + u + k(p[0]) * u]).concat(pts.map(p => [p[0], p[1] - u - k(p[0]) * u]).reverse())) + "Z" : "";
+  const gx = PTE.niceTicks(lo, hi, 5), gy = PTE.niceTicks(yLo, yHi, 4);
+  return `<svg class="ptg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Expected pressure versus temperature">
+    ${gy.map(v => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" class="ptgrid"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="ptax">${+v.toFixed(1)}</text>`).join("")}
+    ${gx.map(v => `<text x="${X(v)}" y="${H - B + 16}" text-anchor="middle" class="ptax">${v}°</text>`).join("")}
+    <text x="${(L + W - Rm) / 2}" y="${H - 4}" text-anchor="middle" class="ptax">Temperature °F</text><text x="4" y="${T + 4}" class="ptax">psig</text>
+    ${band ? `<path d="${bandPath}" class="ptband"/>` : ""}<path d="${line(pts)}" class="ptcurve"/>
+    <line x1="${X(st)}" x2="${X(st)}" y1="${T}" y2="${H - B}" class="ptslide"/>
+    <circle cx="${X(c.t1)}" cy="${Y(c.p1)}" r="6" class="ptm0"><title>Original</title></circle>
+    <circle cx="${X(c.t2)}" cy="${Y(c.expected)}" r="6" class="ptm1"><title>Expected now</title></circle>
+    ${c.actual != null ? `<rect x="${X(c.t2) - 6}" y="${Y(c.actual) - 6}" width="12" height="12" class="ptm2" transform="rotate(45 ${X(c.t2)} ${Y(c.actual)})"><title>Gauge reading</title></rect>` : ""}
+    <circle cx="${X(st)}" cy="${Y(sp)}" r="4" class="ptm3"/></svg>
+    <div class="ptleg"><span><i class="k0"></i>Original ${f1(c.p1)} psig at ${f1(c.t1)}°F</span><span><i class="k1"></i>Expected now ${f1(c.expected)} psig</span>${c.actual != null ? `<span><i class="k2"></i>Gauge ${f1(c.actual)} psig</span>` : ""}${band ? `<span><i class="kb"></i>Gauge uncertainty</span>` : ""}</div>`;
+}
+const sread = () => { const G = gInfo(); return G ? `At <b>${Math.round(G.st)}°F</b> the gauge would read about <b>${f1(G.sp)} psig</b>.` : ""; };
+function graphHtml(){
+  const G = gInfo(); if (!G) return `<p class="note">The graph appears once the original pressure and both temperatures are entered.</p>`;
+  return `<div id="pt-gsvg">${svgHtml()}</div>
+    <label class="field ptsl"><span>Slide to see expected pressure at another temperature</span><input type="range" id="pt-slide" min="${G.lo}" max="${G.hi}" step="1" value="${Math.round(G.st)}" aria-label="Temperature for the graph"></label>
+    <div class="ptread" id="pt-sread">${sread()}</div>`;
+}
+const fld = (k, label, ph, more = "") => `<label class="field"><span>${label}</span><input class="in" data-pt="${k}" inputmode="decimal" autocomplete="off" value="${esc(P()[k] || "")}" placeholder="${ph}" ${more}></label>`;
+const gfld = (k, label, ph) => `<label class="field"><span>${label}</span><input class="in" data-ptg="${k}" inputmode="decimal" autocomplete="off" value="${esc(P().g[k] || "")}" placeholder="${ph}"></label>`;
+function advHtml(){
+  const g = P().g, u = PTE.gaugeU(g);
+  return `<h4 class="pth">Gauge accuracy</h4>
+    <div class="seg3" role="group" aria-label="Gauge accuracy"><button data-act="ptgmode" data-k="psi" aria-pressed="${g.mode !== "pct"}">± psi</button><button data-act="ptgmode" data-k="pct" aria-pressed="${g.mode === "pct"}">% of full scale</button></div>
+    ${g.mode === "pct" ? `<div class="two">${gfld("range", "Gauge range, psi", "e.g. 300")}${gfld("pct", "Accuracy, ± % of full scale", "e.g. 1")}</div>` : gfld("psi", "Gauge accuracy, ± psi", "e.g. 2")}
+    <p class="note" id="pt-gnote">${u != null ? `Gauge accuracy ±${f1(u)} psi on each reading. ` : ""}From the gauge’s data sheet or dial (for example ±1% of a 300 psi gauge = ±3 psi). This is how sure the gauge reading is, not how much loss is allowed.</p>
+    <h4 class="pth">Local atmospheric pressure</h4>
+    <div class="two">${fld("a1", "At the start, psia", "14.7")}${fld("a2", "Now, psia", "14.7")}</div>
+    <p class="note">Leave blank for 14.7 psia. Use the actual local (station) pressure, not the sea-level pressure a weather report gives. Weather reports adjust to sea level.</p>`;
+}
+const TIPS = [
+  ["Why pressure changes with temperature", "Gas in a sealed pipe pushes harder when it warms and less when it cools. Absolute pressure goes up and down with absolute temperature."],
+  ["Air and nitrogen use the same math", "Both act like ideal gases at normal test pressures, so the same calculation works for either."],
+  ["Moisture in compressed air", "Wet air can condense as the pipe cools, which drops pressure more than the gas law predicts. Dry nitrogen avoids this."],
+  ["Let it settle first", "Filling heats the gas. Give the system time to stabilize before you take the starting reading."],
+  ["Measure the pipe, not the air", "The gas is the temperature of the pipe around it. Take a temperature that represents the whole run."],
+  ["Sun and uneven heating", "Pipe in the sun or near heat can be much hotter than the air or the rest of the run, so readings swing during the day. Similar times of day compare best."],
+  ["Sealed, same volume", "The calculation assumes the pipe is closed and its volume doesn’t change. A valve opened, a section added, or flexible hose can throw it off."],
+  ["It doesn’t replace the test", "This is a field check for reading the gauge. The specs, code and witness still govern the test and its result."],
+  ["Not for water tests", "Water barely compresses, so hydrostatic tests react to temperature very differently. Don’t use this for hydro tests."]];
+TOOLS.push({ id:"ptemp", group:"Testing", name:"Pressure test vs. temperature", desc:"Is the gauge down from a leak, or because it got colder?",
+  render(){ const s = P();
+    return `<article class="line"><div class="sechead">Pressure test vs. temperature<small>dry air or nitrogen</small></div><div class="body">
+      <div class="two">${fld("p1", "Original pressure, psig", "e.g. 100")}${fld("t1", "Original temp °F", "e.g. 76")}</div>
+      <div class="two">${fld("t2", "Temp now °F", "e.g. 50")}${fld("p2", "Gauge now, psig (optional)", "Gauge reading")}</div>
+      <div id="pt-out" class="ptout">${outHtml()}</div>
+      <details class="ptdet" data-ptd="graph" ${s.openGraph ? "open" : ""}><summary>Pressure vs. temperature graph</summary><div id="pt-graph">${graphHtml()}</div></details>
+      <details class="ptdet" data-ptd="adv" ${s.openAdv ? "open" : ""}><summary>Advanced: gauge accuracy and atmospheric pressure</summary><div id="pt-adv">${advHtml()}</div></details>
+      <details class="ptdet" data-ptd="tips"><summary>How it works and field tips</summary>${TIPS.map(([h, p]) => `<p class="pttip"><b>${h}.</b> ${p}</p>`).join("")}
+        <p class="pttip"><b>The math.</b> Expected = (original psig + atmosphere) × (°F now + 459.67) ÷ (original °F + 459.67) − atmosphere. Atmosphere is 14.7 psia unless you enter it.</p></details>
+    </div></article>`; },
+  bind(){} });
+const refresh = () => { const o = document.getElementById("pt-out"); if (o) o.innerHTML = outHtml(); const g = document.getElementById("pt-graph"); if (g) g.innerHTML = graphHtml();
+  const n = document.getElementById("pt-gnote"); if (n){ const u = PTE.gaugeU(P().g); n.innerHTML = `${u != null ? `Gauge accuracy ±${f1(u)} psi on each reading. ` : ""}From the gauge’s data sheet or dial (for example ±1% of a 300 psi gauge = ±3 psi). This is how sure the gauge reading is, not how much loss is allowed.`; } };
+document.addEventListener("input", e => {
+  const d = e.target.dataset || {};
+  if (d.pt){ P()[d.pt] = e.target.value; slider = null; save(); return refresh(); }
+  if (d.ptg){ P().g[d.ptg] = e.target.value; save(); return refresh(); }
+  if (e.target.id === "pt-slide"){ slider = +e.target.value; const g = document.getElementById("pt-gsvg"), r = document.getElementById("pt-sread"); if (g) g.innerHTML = svgHtml(); if (r) r.innerHTML = sread(); }
+});
+document.addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.ptd; if (d === "graph" || d === "adv"){ P()[d === "graph" ? "openGraph" : "openAdv"] = e.target.open; save(); } }, true);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-act=ptgmode]"); if (!b) return; e.stopPropagation(); P().g.mode = b.dataset.k; save();
+  const a = document.getElementById("pt-adv"); if (a) a.innerHTML = advHtml(); refresh(); }, true);
+window.ptTest = { P, result, outHtml };
+if (typeof tab !== "undefined" && tab === "tools") render();
+})();
+
+</script>
+<script>/* ---- modules/ptemp-tw.js ---- */
+/* Test witness Temperature check (DEV 0.37.0, Joe's brief). Uses PTE (ptengine.js), the same math as the
+   calculator. Reading 1 is the baseline; every later reading is compared with the baseline, never the reading
+   before it. Air and nitrogen tests only (psig, psi, lbs, or in. w.c. converted at 27.7 in. w.c. per psi); never
+   for hydrostatic tests. Reference only: it never sets pass or fail and never changes a recorded reading.
+   Saved only when the person edits something (old records open unchanged): t.ptg = { gauges:[{ id, name, mode,
+   psi, range, pct }], atmOn, pdf, baseId, baseRemoved }, and per reading r.gauge, r.atm. Edits here follow the
+   form's rule: any change clears signatures. Hooks into test-witness.js: ptTWHtml, ptTWReadingExtra, ptTWOnAdd,
+   ptTWOnRemove, ptTWPdf. DEV only (data-dev-only). */
+(() => {
+const WC = 27.7, UNIT = { "psig":"psi", "psi":"psi", "lbs":"psi", "in. w.c.":"inwc" };
+const n = PTE.num, f1 = PTE.fmt1, cur = () => typeof twCur === "function" ? twCur() : null;   // Test witness may be absent
+const applies = t => t && ["air", "nitrogen"].includes(t.medium) && !!UNIT[t.unit];
+const G = t => t.ptg || {};
+const edit = t => { t.ptg = t.ptg || {}; return t.ptg; };
+const touched = t => { twEdited(t); save(); };
+const conv = t => UNIT[t.unit] === "inwc" ? { toPsi:v => v / WC, fromPsi:v => v * WC, u:"in. w.c." } : { toPsi:v => v, fromPsi:v => v, u:t.unit === "lbs" ? "lbs" : "psig" };
+function baseOf(t){ const g = G(t), rs = t.readings || []; const b = g.baseId && rs.find(r => r.id === g.baseId); return b || rs[0] || null; }
+function gaugeFor(t, r){ const gs = G(t).gauges || []; if (!gs.length) return null; return gs.find(g => g.id === r.gauge) || (gs.length === 1 ? gs[0] : null); }
+/* results for every reading after the baseline */
+function analyze(t){
+  if (!applies(t)) return null;
+  const rs = t.readings || [], b = baseOf(t); if (!b) return { rows:[], base:null };
+  const C = conv(t), g = G(t), atm = r => g.atmOn ? n(r.atm) : null;
+  const bi = rs.indexOf(b), out = { base:b, baseNo:bi + 1, C, rows:[], missingBase:n(b.pressure) == null ? "pressure" : n(b.temp) == null ? "temperature" : null };
+  const ub = PTE.gaugeU(gaugeFor(t, b));
+  rs.slice(bi + 1).forEach((r, j) => {
+    const no = bi + j + 2;
+    if (n(r.pressure) == null){ out.rows.push({ r, no, skip:"No pressure recorded" }); return; }
+    if (out.missingBase){ out.rows.push({ r, no, skip:"Baseline needs a temperature" }); return; }
+    if (n(r.temp) == null){ out.rows.push({ r, no, skip:"No temperature: compensation unavailable for this reading" }); return; }
+    const ur = PTE.gaugeU(gaugeFor(t, r));
+    const c = PTE.calc({ p1:C.toPsi(n(b.pressure)), t1:b.temp, t2:r.temp, p2:C.toPsi(n(r.pressure)), a1:atm(b), a2:atm(r),
+      u1:ub == null ? null : C.toPsi(ub), u2:ur == null ? null : C.toPsi(ur) });
+    out.rows.push(c ? { r, no, c } : { r, no, skip:"Can’t calculate from these values" });
+  });
+  return out;
+}
+const v = (A, x) => f1(A.C.fromPsi(x)), vs = (A, x) => PTE.sgn(A.C.fromPsi(x));
+const when = r => r.at ? twFmtDT(r.at) : "No date";
+/* ---------- section under the readings ---------- */
+const openD = new Set(); const od = k => `data-ptwd="${k}" ${openD.has(k) ? "open" : ""}`;
+let show = { actual:true, expected:true, corrected:true, orig:true, band:true }, tapped = null;
+function html(t){
+  if (!t) return "";
+  if (!applies(t)){
+    return t.medium === "hydro" && (t.readings || []).some(r => n(r.temp) != null) ? `<p class="note pttwnote">Temperature compensation isn’t used for hydrostatic tests. Water behaves very differently from air or nitrogen.</p>` : "";
+  }
+  const A = analyze(t), g = G(t), rs = t.readings || [];
+  if (rs.length < 1) return "";
+  let h = `<div class="pttw"><div class="pttwh"><b>Temperature check</b><small>Reference only. You set pass or fail.</small></div>`;
+  if (g.baseRemoved) h += `<div class="ptv info"><b>The original baseline was deleted</b> (${esc(g.baseRemoved.pressure || "?")} ${esc(t.unit)} at ${esc(g.baseRemoved.temp || "?")}°F, ${esc(g.baseRemoved.at ? twFmtDT(g.baseRemoved.at) : "no date")}). Results now use Reading ${A.baseNo} as the baseline.
+    <button class="btn ghost ptwok" data-act="ptwbaseok">OK, use Reading ${A.baseNo}</button></div>`;
+  const b = A.base;
+  h += `<p class="ptbase">Baseline: <b>Reading ${A.baseNo}</b>, ${esc(when(b))}${n(b.pressure) != null ? `, ${esc(b.pressure)} ${esc(t.unit)}` : ""}${n(b.temp) != null ? ` at ${esc(b.temp)}°F` : ""}</p>`;
+  if (A.missingBase === "temperature") h += `<p class="note">Add a temperature to Reading ${A.baseNo}. A baseline temperature is needed before any compensation can be calculated.</p>`;
+  if (A.missingBase === "pressure") h += `<p class="note">Add the gauge pressure to Reading ${A.baseNo} to use it as the baseline.</p>`;
+  if (!A.rows.length && !A.missingBase) h += `<p class="note">Add another reading with a temperature to compare it with the baseline.</p>`;
+  let pre = false;
+  A.rows.forEach(({ r, no, c, skip }) => {
+    if (skip){ h += `<div class="ptrow"><div class="ptrh"><b>Reading ${no}</b><span>${esc(when(r))}</span></div><p class="note" style="margin:2px 0 0">${n(r.pressure) != null ? `${esc(r.pressure)} ${esc(t.unit)}${n(r.temp) != null ? ` at ${esc(r.temp)}°F` : ""}. ` : ""}${skip}.</p></div>`; return; }
+    const i = c.interp; pre = pre || i.preliminary;
+    h += `<div class="ptrow"><div class="ptrh"><b>Reading ${no}</b><span>${esc(when(r))}</span></div>
+      <div class="ptgrid2"><span>Recorded</span><b>${esc(r.pressure)} ${A.C.u} at ${esc(r.temp)}°F</b>
+        <span>Expected</span><b>${v(A, c.expected)} ${A.C.u}</b>
+        <span>Deviation from expected</span><b>${vs(A, c.deviation)}${c.uDev != null ? ` <small>±${v(A, c.uDev)}</small>` : ""}</b>
+        <span>Corrected to ${f1(c.t1)}°F</span><b>${v(A, c.corrected)} ${A.C.u}${c.uCorr != null ? ` <small>±${v(A, c.uCorr)}</small>` : ""}</b></div>
+      <p class="ptint ${i.kind}">${i.short}${i.kind === "low" ? ": check for leaks, gauge accuracy and how temperature was measured" : i.kind === "high" ? ": verify temperatures and let the system stabilize" : ""}.</p></div>`;
+  });
+  if (pre) h += `<p class="note">Preliminary: no gauge accuracy entered, so measurement uncertainty hasn’t been evaluated. Add it under Advanced.</p>`;
+  else if (A.rows.some(x => x.c)) h += `<p class="note">± values are gauge measurement uncertainty, not an allowable pressure loss.</p>`;
+  h += `<details class="ptdet" ${od("graph")}><summary>Pressure trend graph</summary><div id="ptw-graph">${trend(t, A)}</div></details>
+    <details class="ptdet" ${od("adv")}><summary>Advanced: gauges and atmospheric pressure</summary>${adv(t)}</details>
+    <button class="ackbtn ptpdf" data-act="ptwpdf" role="checkbox" aria-checked="${!!g.pdf}"><span class="box">${g.pdf ? "✓" : ""}</span><span>Include the temperature compensation analysis in the PDF</span></button>
+    <details class="ptdet" ${od("tips")}><summary>How it works</summary><p class="pttip">Each reading is compared with the baseline using the gas law: expected = (baseline + atmosphere) × (°F now + 459.67) ÷ (baseline °F + 459.67) − atmosphere. “Corrected” is what the reading would be back at the baseline temperature. Use the pipe’s temperature, let the system stabilize after filling, and keep in mind that sun, moisture in compressed air, and anything that changes the pipe’s volume affect results. Not for hydrostatic tests. It doesn’t replace the required test or the witness’s judgment.</p></details></div>`;
+  return h;
+}
+function adv(t){
+  const g = G(t), gs = g.gauges || [];
+  return `<p class="note">Gauge accuracy applies to the whole test. If more than one gauge was used, add each one and pick it on the reading.</p>
+    ${gs.map((x, i) => `<div class="ptgauge"><div class="ptrh"><b>Gauge ${i + 1}</b><button class="x" data-act="ptwgdel" data-i="${i}" aria-label="Remove gauge ${i + 1}">×</button></div>
+      <label class="field"><span>Name or ID (optional)</span><input class="in" data-ptwg="${i}.name" value="${esc(x.name || "")}" placeholder="e.g. 300 psi #2"></label>
+      <div class="seg3" role="group"><button data-act="ptwgmode" data-i="${i}" data-k="psi" aria-pressed="${x.mode !== "pct"}">± ${esc(t.unit === "in. w.c." ? "in. w.c." : "psi")}</button><button data-act="ptwgmode" data-i="${i}" data-k="pct" aria-pressed="${x.mode === "pct"}">% of full scale</button></div>
+      ${x.mode === "pct" ? `<div class="two"><label class="field"><span>Gauge range</span><input class="in" data-ptwg="${i}.range" inputmode="decimal" value="${esc(x.range || "")}" placeholder="e.g. 300"></label><label class="field"><span>Accuracy ± %</span><input class="in" data-ptwg="${i}.pct" inputmode="decimal" value="${esc(x.pct || "")}" placeholder="e.g. 1"></label></div>`
+        : `<label class="field"><span>Accuracy ±</span><input class="in" data-ptwg="${i}.psi" inputmode="decimal" value="${esc(x.psi || "")}" placeholder="e.g. 2"></label>`}
+      ${PTE.gaugeU(x) != null ? `<p class="note" style="margin:0">±${f1(PTE.gaugeU(x))} ${esc(t.unit === "in. w.c." ? "in. w.c." : "psi")} on each reading.</p>` : ""}</div>`).join("")}
+    <button class="addphase" data-act="ptwgadd">+ Add gauge accuracy</button>
+    <button class="ackbtn" data-act="ptwatm" role="checkbox" aria-checked="${!!g.atmOn}"><span class="box">${g.atmOn ? "✓" : ""}</span><span>Record local atmospheric pressure with each reading</span></button>
+    <p class="note">Off: 14.7 psia is used. On: enter the actual local (station) pressure in psia on each reading. Weather reports give sea-level-adjusted pressure, which isn’t the same.</p>`;
+}
+/* per-reading extras: gauge pick and atmospheric pressure (only when set up) */
+window.ptTWReadingExtra = (t, r, i) => {
+  if (!applies(t)) return ""; const g = G(t), gs = g.gauges || [];
+  const pick = gs.length > 1 ? `<label class="field"><span>Gauge</span><select class="in" data-ptwr="${i}.gauge"><option value="">Not set</option>${gs.map((x, j) => `<option value="${esc(x.id)}" ${r.gauge === x.id ? "selected" : ""}>${esc(x.name || "Gauge " + (j + 1))}</option>`).join("")}</select></label>` : "";
+  const atm = g.atmOn ? `<label class="field"><span>Atmospheric pressure, psia</span><input class="in" data-ptwr="${i}.atm" inputmode="decimal" value="${esc(r.atm || "")}" placeholder="14.7"></label>` : "";
+  return pick || atm ? `<div class="two">${pick}${atm}</div>` : "";
+};
+/* ---------- trend graph: actual time on the x-axis ---------- */
+function series(t, A){
+  const rs = (t.readings || []).filter(r => r.at && !isNaN(new Date(r.at)) && n(r.pressure) != null);
+  if (!A || !A.base || rs.length < 2) return null;
+  const t0 = new Date(A.base.at || rs[0].at).getTime(), byId = new Map(A.rows.filter(x => x.c).map(x => [x.r.id, x.c]));
+  const pts = rs.map(r => { const c = byId.get(r.id), isB = r === A.base;
+    return { r, no:(t.readings || []).indexOf(r) + 1, h:(new Date(r.at).getTime() - t0) / 36e5, actual:n(r.pressure),
+      expected:isB ? n(r.pressure) : c ? A.C.fromPsi(c.expected) : null, corrected:isB ? n(r.pressure) : c ? A.C.fromPsi(c.corrected) : null,
+      dev:c ? A.C.fromPsi(c.deviation) : null, uDev:c && c.uDev != null ? A.C.fromPsi(c.uDev) : null, temp:n(r.temp), isB }; });
+  return { pts, base:n(A.base.pressure), t0 };
+}
+const elapsed = h => { if (h == null || !isFinite(h)) return ""; const m = Math.round(Math.abs(h) * 60), d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;
+  return `${h < 0 ? "−" : ""}${d ? d + " d " : ""}${hh ? hh + " h " : ""}${mm || (!d && !hh) ? mm + " min" : ""}`.trim(); };
+function trend(t, A){
+  const S = series(t, A); if (!S) return `<p class="note">The graph needs at least two readings with a date, time and pressure.</p>`;
+  const P = S.pts, W = 340, H = 220, L = 46, Rm = 12, T = 12, B = 34;
+  const vals = P.flatMap(p => [p.actual, p.expected, p.corrected].filter(x => x != null)).concat(S.base != null ? [S.base] : []);
+  const bandOn = show.band && P.some(p => p.uDev != null);
+  const lo0 = Math.min(...vals) - (bandOn ? Math.max(...P.map(p => p.uDev || 0)) : 0), hi0 = Math.max(...vals) + (bandOn ? Math.max(...P.map(p => p.uDev || 0)) : 0);
+  const pad = Math.max(0.5, (hi0 - lo0) * 0.12), yLo = lo0 - pad, yHi = hi0 + pad, xMax = Math.max(...P.map(p => p.h), 0.01), xMin = Math.min(...P.map(p => p.h), 0);
+  const X = h => L + (h - xMin) / (xMax - xMin || 1) * (W - L - Rm), Y = p => T + (yHi - p) / (yHi - yLo) * (H - T - B);
+  const ln = (k, cls) => { const q = P.filter(p => p[k] != null); return q.length > 1 ? `<path d="${q.map((p, i) => `${i ? "L" : "M"}${X(p.h).toFixed(1)} ${Y(p[k]).toFixed(1)}`).join("")}" class="${cls}"/>` : ""; };
+  const dots = (k, cls, shape) => P.filter(p => p[k] != null).map(p => shape === "sq"
+    ? `<rect x="${X(p.h) - 5}" y="${Y(p[k]) - 5}" width="10" height="10" class="${cls}" data-ptwi="${p.no}"/>` : `<circle cx="${X(p.h)}" cy="${Y(p[k])}" r="${k === "actual" ? 7 : 5}" class="${cls}" data-ptwi="${p.no}"/>`).join("");
+  const bq = P.filter(p => p.expected != null && (p.uDev != null || p.isB));
+  const band = bandOn && bq.length > 1 ? `<path class="ptband" d="${bq.map((p, i) => `${i ? "L" : "M"}${X(p.h).toFixed(1)} ${Y(p.expected + (p.uDev || 0)).toFixed(1)}`).join("")}${bq.slice().reverse().map(p => `L${X(p.h).toFixed(1)} ${Y(p.expected - (p.uDev || 0)).toFixed(1)}`).join("")}Z"/>` : "";
+  const gy = PTE.niceTicks(yLo, yHi, 4), gx = PTE.niceTicks(xMin, xMax, 4);
+  const xl = h => xMax > 72 ? `${+(h / 24).toFixed(1)} d` : `${+h.toFixed(1)} h`;
+  const chip = (k, l, cls) => `<button class="chip ptchip ${cls}" data-act="ptwser" data-k="${k}" aria-pressed="${!!show[k]}">${l}</button>`;
+  const tp = tapped != null ? P.find(p => p.no === tapped) : null;
+  return `<div class="chips ptchips">${chip("actual", "Gauge", "c2")}${chip("expected", "Expected", "c1")}${chip("corrected", "Corrected", "c3")}${chip("orig", "Original", "c0")}${P.some(p => p.uDev != null) ? chip("band", "Uncertainty", "cb") : ""}</div>
+    <svg class="ptg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pressure trend over the test">
+      ${gy.map(v => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" class="ptgrid"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="ptax">${+v.toFixed(1)}</text>`).join("")}
+      ${gx.map(h => `<text x="${X(h)}" y="${H - B + 16}" text-anchor="middle" class="ptax">${xl(h)}</text>`).join("")}
+      <text x="${(L + W - Rm) / 2}" y="${H - 4}" text-anchor="middle" class="ptax">Time since baseline</text><text x="4" y="${T + 4}" class="ptax">${esc(A.C.u)}</text>
+      ${band}${show.orig && S.base != null ? `<line x1="${L}" x2="${W - Rm}" y1="${Y(S.base)}" y2="${Y(S.base)}" class="ptorig"/>` : ""}
+      ${show.expected ? ln("expected", "ptcurve") + dots("expected", "ptm1") : ""}${show.corrected ? ln("corrected", "ptcorr") + dots("corrected", "ptm3", "sq") : ""}${show.actual ? ln("actual", "ptact") + dots("actual", "ptm2") : ""}
+    </svg>
+    <div class="ptinfo" id="ptw-info">${tp ? info(t, A, tp) : `<p class="note">Tap a reading on the graph for its details.</p>`}</div>
+    ${(t.readings || []).some(r => !r.at || n(r.pressure) == null) ? `<p class="note">Readings without a date, time or pressure aren’t on the graph.</p>` : ""}`;
+}
+function info(t, A, p){ const u = A.C.u;
+  return `<b>Reading ${p.no}${p.isB ? " (baseline)" : ""}</b><div class="ptgrid2">
+    <span>Date and time</span><b>${esc(twFmtDT(p.r.at))}</b><span>Elapsed</span><b>${p.isB ? "Start" : elapsed(p.h)}</b>
+    <span>Gauge</span><b>${f1(p.actual)} ${u}</b><span>Temperature</span><b>${p.temp != null ? f1(p.temp) + "°F" : "Not recorded"}</b>
+    ${p.isB ? "" : `<span>Expected</span><b>${p.expected != null ? f1(p.expected) + " " + u : "Unavailable"}</b><span>Corrected</span><b>${p.corrected != null ? f1(p.corrected) + " " + u : "Unavailable"}</b>
+    <span>Deviation</span><b>${p.dev != null ? PTE.sgn(p.dev) + (p.uDev != null ? ` ±${f1(p.uDev)}` : "") : "Unavailable"}</b>`}</div>`; }
+window.ptTWHtml = t => html(t);
+window.ptTWRefresh = t => refreshRows(t);
+window.ptTWAnalyze = t => analyze(t);
+/* ---------- baseline bookkeeping (called by test-witness.js on add/remove) ---------- */
+window.ptTWOnAdd = t => { const rs = t.readings || []; if (rs.length >= 1 && !(t.ptg && t.ptg.baseId)) edit(t).baseId = rs[0].id; };
+window.ptTWOnRemove = (t, r) => { const b = baseOf(t); if (!b || b.id !== r.id || (t.readings || []).length < 2) return;
+  const g = edit(t); g.baseRemoved = { at:r.at || "", pressure:r.pressure || "", temp:r.temp || "" }; g.baseId = null; };
+/* ---------- events ---------- */
+const refresh = () => { const t = cur(); const b = document.getElementById("pt-tw"); if (t && b) b.innerHTML = html(t); };
+document.addEventListener("input", e => {
+  const d = e.target.dataset || {}, t = cur(); if (!t) return;
+  if (d.ptwg){ const [i, k] = d.ptwg.split("."), g = (edit(t).gauges || [])[+i]; if (!g) return; g[k] = e.target.value; touched(t);
+    if (k !== "name"){ const p = e.target.closest(".ptgauge"), nt = p && p.querySelector(".note"); const u = PTE.gaugeU(g);
+      if (p){ if (u != null){ const txt = `±${f1(u)} ${t.unit === "in. w.c." ? "in. w.c." : "psi"} on each reading.`; if (nt) nt.textContent = txt; else p.insertAdjacentHTML("beforeend", `<p class="note" style="margin:0">${txt}</p>`); } else if (nt) nt.remove(); } }
+    refreshRows(t); return; }
+  if (d.ptwr && e.target.tagName === "INPUT"){ const [i, k] = d.ptwr.split("."), r = t.readings[+i]; if (!r) return; r[k] = e.target.value; touched(t); refreshRows(t); }
+});
+document.addEventListener("change", e => { const d = e.target.dataset || {}, t = cur(); if (!t || !d.ptwr || e.target.tagName !== "SELECT") return;
+  const [i, k] = d.ptwr.split("."), r = t.readings[+i]; if (!r) return; r[k] = e.target.value; touched(t); refreshRows(t); });
+/* refresh the results without rebuilding the inputs being typed in */
+function refreshRows(t){ const b = document.getElementById("pt-tw"); if (!b) return;
+  if (!b.querySelector(".pttw details.ptdet")){ b.innerHTML = html(t); return; }
+  const tmp = document.createElement("div"); tmp.innerHTML = html(t);
+  const keep = b.querySelectorAll("details.ptdet"); const openIdx = [...keep].map(d => d.open);
+  const graph = tmp.querySelector("#ptw-graph"), cur = b.querySelector("#ptw-graph"); if (graph && cur) cur.innerHTML = graph.innerHTML;
+  b.querySelectorAll(".ptrow, .ptbase, .pttw > .note").forEach(x => x.remove());
+  if (!tmp.querySelector(".pttw details.ptdet")){ b.innerHTML = tmp.innerHTML; return; }
+  b.querySelectorAll(".pttw > .ptv").forEach(x => x.remove());
+  const anchor = b.querySelector(".pttw details.ptdet"), add = tmp.querySelectorAll(".pttw > .ptv, .pttw > .ptbase, .pttw > .ptrow, .pttw > .note");
+  add.forEach(x => anchor.before(x)); keep.forEach((d, i) => d.open = openIdx[i]); }
+document.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest("[data-act^=ptw], [data-ptwi]"); if (!el) return; const t = cur(); if (!t) return;
+  if (el.dataset.ptwi){ tapped = +el.dataset.ptwi; const A = analyze(t), S = series(t, A), p = S && S.pts.find(x => x.no === tapped), box = document.getElementById("ptw-info"); if (box && p) box.innerHTML = info(t, A, p); return; }
+  e.stopPropagation(); e.preventDefault(); const a = el.dataset.act, i = +el.dataset.i;
+  if (a === "ptwser"){ show[el.dataset.k] = !show[el.dataset.k]; const gr = document.getElementById("ptw-graph"); if (gr) gr.innerHTML = trend(t, analyze(t)); return; }
+  const g = edit(t);
+  if (a === "ptwbaseok"){ delete g.baseRemoved; g.baseId = (t.readings[0] || {}).id || null; }
+  else if (a === "ptwpdf") g.pdf = !g.pdf;
+  else if (a === "ptwatm") g.atmOn = !g.atmOn;
+  else if (a === "ptwgadd") (g.gauges = g.gauges || []).push({ id:uid(), name:"", mode:"psi", psi:"", range:"", pct:"" });
+  else if (a === "ptwgdel"){ const x = (g.gauges || [])[i]; if (!x) return; g.gauges.splice(i, 1); (t.readings || []).forEach(r => { if (r.gauge === x.id) r.gauge = ""; }); }
+  else if (a === "ptwgmode"){ const x = (g.gauges || [])[i]; if (!x) return; x.mode = el.dataset.k; }
+  else return;
+  touched(t); const keep = window.scrollY; renderTests(); window.scrollTo(0, keep);
+}, true);
+
+document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.ptwd; if (k) e.target.open ? openD.add(k) : openD.delete(k); }, true);
+
+/* ---------- PDF section (only when "include in the PDF" is on) ---------- */
+window.ptTWPdf = (k, y, t) => {
+  if (!applies(t) || !G(t).pdf) return y;
+  const A = analyze(t); if (!A || !A.base) return y;
+  const b = A.base, u = A.C.u, g = G(t), W = k.R - k.L, gs = g.gauges || [];
+  k.doc.addPage(); y = PK.header(k);
+  y = PK.section(k, y, "Temperature compensation analysis", { right:"Reference values" });
+  y = PK.fields(k, y, [[["Baseline (Reading " + A.baseNo + ")", `${b.pressure || "—"} ${t.unit} at ${b.temp != null && b.temp !== "" ? b.temp + "°F" : "no temperature"}`, .5], ["Baseline time", twFmtDT(b.at) || "—", .5]],
+    [["Atmospheric pressure", g.atmOn ? "Recorded with each reading, psia (14.7 where blank)" : "14.7 psia assumed for all readings", .5],
+     ["Gauge accuracy", gs.length ? gs.map((x, i) => `${x.name || "Gauge " + (i + 1)}: ${PTE.gaugeU(x) != null ? "±" + f1(PTE.gaugeU(x)) + " " + (u === "in. w.c." ? "in. w.c." : "psi") + (x.mode === "pct" ? ` (${x.pct}% of ${x.range})` : "") : "not given"}`).join("; ") : "Not entered (results are preliminary)", .5]]], { wrap:1 });
+  const M = x => String(x).replace(/\u2212/g, "-").replace(/[\u2018\u2019]/g, "'");
+  const body = [[String(A.baseNo), twFmtDT(b.at), b.pressure || "", b.temp !== "" && b.temp != null ? b.temp + "°F" : "", "", "", "", "Baseline"]];
+  A.rows.forEach(({ r, no, c, skip }) => body.push((c ? [String(no), twFmtDT(r.at), r.pressure, r.temp + "°F", v(A, c.expected), v(A, c.corrected), vs(A, c.deviation) + (c.uDev != null ? ` ±${v(A, c.uDev)}` : ""), c.interp.short]
+    : [String(no), twFmtDT(r.at), r.pressure || "", r.temp ? r.temp + "°F" : "", skip, "", "", ""]).map(x => M(x))));
+  y = PK.table(k, y, { head:["#", "Recorded date / time", `Recorded ${u}`, "Recorded temp", `Expected ${u} *`, `Corrected to ${b.temp}°F *`, "Deviation *", "Interpretation *"], body,
+    shade:[4, 5, 6, 7],
+    cols:{ 0:{ cellWidth:22, halign:"center" }, 1:{ cellWidth:92 }, 2:{ halign:"center" }, 3:{ halign:"center" }, 4:{ halign:"center" }, 5:{ halign:"center" }, 6:{ halign:"center" } } });
+  y = PK.para(k, y, "Recorded = as entered in the field. Columns marked * (Expected, Corrected, Deviation, Interpretation) are calculated reference values, not recorded readings. Expected = (baseline + atmosphere) × (°F + 459.67) ÷ (baseline °F + 459.67) - atmosphere; Corrected = the reading brought back to the baseline temperature. " + (gs.length ? "± values are gauge measurement uncertainty, not an allowable pressure loss." : "No gauge accuracy was entered, so interpretations are preliminary."), { size:8, lead:10.5 });
+  const S = series(t, A);
+  if (S && S.pts.length >= 2){
+    y = PK.need(k, y, 210); y = PK.section(k, y, "Pressure trend", { right:"Time since baseline" });
+    const d = k.doc, gx0 = k.L + 40, gx1 = k.R - 10, gy0 = y + 6, gy1 = y + 150, P = S.pts;
+    const vals = P.flatMap(p => [p.actual, p.expected, p.corrected].filter(x => x != null)).concat([S.base]);
+    const pad = Math.max(0.5, (Math.max(...vals) - Math.min(...vals)) * 0.12), lo = Math.min(...vals) - pad, hi = Math.max(...vals) + pad, xMax = Math.max(...P.map(p => p.h), 0.01);
+    const X = h => gx0 + h / xMax * (gx1 - gx0), Y = p => gy1 - (p - lo) / (hi - lo) * (gy1 - gy0);
+    d.setLineWidth(0.4); d.setDrawColor(210, 214, 220); d.setFontSize(7); d.setTextColor(90, 98, 110);
+    PTE.niceTicks(lo, hi, 4).forEach(vv => { d.line(gx0, Y(vv), gx1, Y(vv)); d.text(String(+vv.toFixed(1)), gx0 - 4, Y(vv) + 2.5, { align:"right" }); });
+    PTE.niceTicks(0, xMax, 4).forEach(h => d.text(xMax > 72 ? `${+(h / 24).toFixed(1)} d` : `${+h.toFixed(1)} h`, X(h), gy1 + 10, { align:"center" }));
+    d.setDrawColor(150, 150, 150); d.setLineDashPattern([3, 2], 0); d.line(gx0, Y(S.base), gx1, Y(S.base)); d.setLineDashPattern([], 0);
+    const plot = (key, rgb, w) => { const q = P.filter(p => p[key] != null); d.setDrawColor(...rgb); d.setFillColor(...rgb); d.setLineWidth(w);
+      q.forEach((p, i) => { if (i) d.line(X(q[i - 1].h), Y(q[i - 1][key]), X(p.h), Y(p[key])); d.circle(X(p.h), Y(p[key]), 2.2, "F"); }); };
+    plot("expected", [19, 133, 200], 1.2); plot("corrected", [46, 158, 91], 1); plot("actual", [30, 40, 55], 1.4);
+    const ly = gy1 + 22; [["Gauge (recorded)", [30, 40, 55]], ["Expected (calculated)", [19, 133, 200]], ["Corrected (calculated)", [46, 158, 91]], ["Original pressure", [150, 150, 150]]].forEach(([l, c], i) => {
+      const x = k.L + i * (W / 4); d.setFillColor(...c); d.rect(x, ly - 5, 8, 5, "F"); d.setTextColor(60, 66, 76); d.text(l, x + 12, ly); });
+    y = ly + 14;
+  }
+  y = PK.need(k, y, 40);
+  y = PK.para(k, y, "Temperature compensation is provided for reference only. Calculated values do not replace applicable pressure testing requirements, project specifications, or witness acceptance.", { size:8.5, lead:11 });
+  return y;
+};
+})();
+
+</script>
 <script>/* ---- modules/mytools.js ---- */
 /* My tools (DEV 0.36.1): each person picks the forms and tools they use; the rest are hidden from Home, the
    menus and Needs attention. Idea from employee feedback FB-20261207-185111 ("it can be overwhelming if they only
@@ -8982,8 +9485,8 @@ const F = [   // [key, group, label, selectors to hide, Needs attention row ids 
   ["t-offsets", "Calculators", "Offsets", ['[data-act=topen][data-id=offsets]'], []],
   ["t-elev", "Calculators", "Elevations & Inverts", ['[data-act=topen][data-id=elev]'], []],
   ["t-convert", "Calculators", "Conversions", ['[data-act=topen][data-id=convert]'], []],
-  ["sizing", "Plumbing code", "Plumbing code sizing", ['[data-act=czopen]', '[data-act=cropenhub][data-k=tools]'], []],
-  ["code", "Plumbing code", "Massachusetts plumbing code", ['.hs-res [data-act=cropenhub]'], []],
+  ["t-ptemp", "Calculators", "Pressure test vs. temperature", ['[data-act=topen][data-id=ptemp]'], []],
+  ["code", "Sizing & code", "Sizing & code", ['[data-act=cropenhub]'], []],
   ["res", "References & benefits", "Field references", ['[data-act=tab][data-t=res]'], []],
   ["eto", "References & benefits", "Earned time off & holidays", ['.etohome', '[data-act=etoopen]:not(.btn)'], []],
   ["mynumbers", "References & benefits", "My numbers", ['.mncard'], []],
@@ -9345,7 +9848,10 @@ const CODEDB = Object.freeze({
 
 </script>
 <script>/* ---- modules/coderef.js ---- */
-/* Code reference hub (DEV 0.33.0). Trade tools → Code: Search, Browse, Tools, Saved, for 248 CMR 10.00.
+/* Sizing & code (DEV 0.33.0; reorganized 0.36.3). One Home tile, three tabs named for what you're doing:
+   Size it (sizing calculators by trade + the job sizing list), Look it up (quick code answers by trade),
+   Read the code (search, browse, saved). Built to grow: a tool registers with codeTool({ kind:"size"|"look",
+   trade:"Plumbing"|"HVAC"|... }) and shows up under its trade; trades with no tools don't show.
    Provisions come from codetext-ma-248cmr10-2023.js (the code's own words, generated from the PDF), verified
    tables from codedb-ma-248cmr10-2023.js. Every answer card carries its citation and page and can open the
    state PDF at that page. Deterministic, offline, no AI service. Favorites and recent items in one DEV key.
@@ -9354,7 +9860,8 @@ const CODEDB = Object.freeze({
 const DB = CODEDB, ED = DB.edition, P = CODETEXT.provisions, BYID = new Map(P.map(p => [p.id, p]));
 const CR_KEY = window.PIPELINE_DEV ? "pipeline-dev-coderef" : "pipeline-coderef", MAX_RECENT = 20;
 const TOOLS = [];
-let cr = { tab:"search", q:"", view:null, sys:null, sec:null, full:{} };
+let cr = { tab:"size", q:"", view:null, sys:null, sec:null, full:{} };
+const TRADES = ["Plumbing", "Gas", "HVAC", "Hydronic", "Refrigeration"];   // display order; empty trades are skipped
 
 /* ---------- saved (favorites, recent) ---------- */
 const crGet = () => { try { const v = JSON.parse(localStorage.getItem(CR_KEY) || "{}"); return { fav:v.fav || [], recent:v.recent || [] }; } catch(e){ return { fav:[], recent:[] }; } };
@@ -9399,9 +9906,12 @@ window.codeCard = r => {
     <p class="czsrc">${esc(ED.label)} · Field check: engineered drawings and the inspector govern.</p></div>`;
 };
 window.codeSrc = crSource;
-window.codeTool = t => { TOOLS.push(t); };
-window.codeOpenTool = id => { const t = TOOLS.find(x => x.id === id); if (t && t.go){ crSeen("t:" + id); return t.go(); } cr.view = "tool:" + id; cr.tab = "tools"; crSeen("t:" + id); devGo("code"); };
-window.codeBack = () => `<button class="linkbtn crback" data-act="crback">‹ Code</button>`;
+window.codeTool = t => { TOOLS.push(Object.assign({ kind:"look", trade:"Plumbing" }, t)); };
+window.codeOpenTool = id => { const t = TOOLS.find(x => x.id === id); if (t) cr.tab = t.kind === "size" ? "size" : "look";
+  if (t && t.go){ crSeen("t:" + id); return t.go(); } cr.view = "tool:" + id; crSeen("t:" + id); devGo("code"); };
+const TAB_NAME = { size:"Size it", look:"Look it up", read:"Read the code" };
+window.codeBack = () => `<button class="linkbtn crback" data-act="crback">‹ ${TAB_NAME[cr.tab] || "Sizing & code"}</button>`;
+window.codeHub = k => { cr.view = null; cr.tab = TAB_NAME[k] ? k : "size"; devGo("code"); };
 
 /* ---------- search ---------- */
 const norm = s => String(s).toLowerCase().replace(/[“”"’']/g, "").replace(/[^a-z0-9½¼¾⅛.()\/&\- ]+/g, " ");
@@ -9460,49 +9970,56 @@ function crRender(){
   }
   if (cr.view && cr.view.startsWith("p:")){ inner = provView(cr.view.slice(2)); }
   else {
-    const tabs = [["search", "Search"], ["browse", "Browse"], ["tools", "Tools"], ["saved", "Saved"]];
-    inner = `<h2>Plumbing code</h2><div class="seg3 crtabs" role="tablist">${tabs.map(([k, l]) => `<button data-act="crtab" data-k="${k}" aria-pressed="${cr.tab === k}" role="tab">${l}</button>`).join("")}</div>`;
-    if (cr.tab === "search"){
-      const res = crSearch(cr.q);
-      inner += `<label class="field"><span class="sr-only">Search the code</span><input id="cr-q" type="search" inputmode="search" autocomplete="off" placeholder="Try: cleanout, trap arm, RPZ, grease, hangers" value="${esc(cr.q)}"></label>
-        <div id="cr-res">${crResults(res)}</div>`;
-    } else if (cr.tab === "browse"){
+    if (!TAB_NAME[cr.tab]) cr.tab = "size";
+    inner = `<h2>Sizing &amp; code</h2><div class="seg3 crtabs" role="tablist">${Object.entries(TAB_NAME).map(([k, l]) => `<button data-act="crtab" data-k="${k}" aria-pressed="${cr.tab === k}" role="tab">${l}</button>`).join("")}</div>`;
+    const byTrade = kind => { const list = TOOLS.filter(t => t.kind === kind).sort((a, b) => (a.order || 50) - (b.order || 50)), trades = [...TRADES, ...new Set(list.map(t => t.trade))].filter((x, i, a) => a.indexOf(x) === i);
+      return trades.map(tr => { const l = list.filter(t => t.trade === tr); return l.length ? `<h3 class="crsubh">${esc(tr)}</h3>${l.map(toolRow).join("")}` : ""; }).join(""); };
+    if (cr.tab === "size"){
+      inner += (window.czListBlock ? czListBlock() : "") + byTrade("size");
+    } else if (cr.tab === "look"){
+      inner += `<p class="note">Quick answers from the code, each with its section and page.</p>` + byTrade("look");
+    } else {
       if (cr.sec){ inner += `<button class="linkbtn crback" data-act="crbrowse" data-k="">‹ All</button>${provView(cr.sec).replace(codeBack(), "")}`; }
       else if (cr.sys){ const s = DB.systems.find(x => x.id === cr.sys);
-        inner += `<button class="linkbtn crback" data-act="crbrowse" data-k="">‹ All systems</button><h3 class="crsubh">${esc(s.name)}</h3>${s.secs.map(id => BYID.get(id)).filter(Boolean).map(p => row("crsec", p.id, `${p.id} ${esc(p.title)}`, `starts p. ${p.page}`)).join("")}
+        inner += `<button class="linkbtn crback" data-act="crbrowse" data-k="">‹ All systems</button><h3 class="crsubh">${esc(s.name)}</h3>${s.secs.map(id => BYID.get(id)).filter(Boolean).map(p => row("crsec", p.id, `${p.id} ${esc(p.title)}`, p.page ? `starts p. ${p.page}` : "")).join("")}
           ${TOOLS.filter(t => t.system === s.id).map(toolRow).join("")}`; }
-      else inner += `<h3 class="crsubh">By system</h3>${DB.systems.map(s => row("crsys", s.id, esc(s.name), s.secs.join(", "))).join("")}
-        <h3 class="crsubh">By section</h3>${P.filter(p => p.kind === "section").map(p => row("crsec", p.id, `${p.id} ${esc(p.title)}`, `starts p. ${p.page}`)).join("")}`;
-    } else if (cr.tab === "tools"){
-      const groups = {}; TOOLS.forEach(t => (groups[t.system] = groups[t.system] || []).push(t));
-      inner += Object.entries(groups).map(([k, list]) => `<h3 class="crsubh">${esc((DB.systems.find(s => s.id === k) || { name:"Sizing" }).name)}</h3>${list.map(toolRow).join("")}`).join("");
-    } else {
-      const v = crGet(), item = k => k.startsWith("t:") ? (TOOLS.find(t => t.id === k.slice(2)) ? toolRow(TOOLS.find(t => t.id === k.slice(2))) : "") : BYID.get(k.slice(2)) ? provRow(BYID.get(k.slice(2))) : "";
-      inner += `<h3 class="crsubh">Favorites</h3>${v.fav.length ? v.fav.map(item).join("") : `<p class="note">Tap ☆ Save on any answer or code text.</p>`}
-        <h3 class="crsubh">Recently viewed</h3>${v.recent.length ? v.recent.map(item).join("") : `<p class="note">Nothing yet.</p>`}
-        <div class="devcard"><h3>Code PDF on this phone</h3><p class="note">View source opens the state PDF at the cited page. Save a copy to open it without signal.</p>
-          <button class="btn ghost bigbtn" data-act="crsavepdf">Save the code to this phone</button></div>`;
+      else {
+        const v = crGet(), item = k => k.startsWith("t:") ? (TOOLS.find(t => t.id === k.slice(2)) ? toolRow(TOOLS.find(t => t.id === k.slice(2))) : "") : BYID.get(k.slice(2)) ? provRow(BYID.get(k.slice(2))) : "";
+        inner += `<p class="credition">${esc(ED.label)}</p>
+          <label class="field"><span class="sr-only">Search the code</span><input id="cr-q" type="search" inputmode="search" autocomplete="off" placeholder="Search: cleanout, trap arm, RPZ, grease" value="${esc(cr.q)}"></label>
+          <div id="cr-res">${crResults(crSearch(cr.q))}</div>
+          <div id="cr-browse"${cr.q && cr.q.trim().length >= 2 ? " hidden" : ""}>
+          ${v.fav.length ? `<h3 class="crsubh">Saved</h3>${v.fav.map(item).join("")}` : ""}
+          <h3 class="crsubh">Browse by system</h3>${DB.systems.map(s => row("crsys", s.id, esc(s.name), s.secs.join(", "))).join("")}
+          <details class="devcard"><summary>Browse by section</summary>${P.filter(p => p.kind === "section").map(p => row("crsec", p.id, `${p.id} ${esc(p.title)}`, p.page ? `starts p. ${p.page}` : "")).join("")}</details>
+          ${v.recent.length ? `<details class="devcard"><summary>Recently viewed</summary>${v.recent.map(item).join("")}</details>` : ""}
+          <div class="devcard"><h3>Code PDF on this phone</h3><p class="note">View source opens the state PDF at the cited page. Save a copy to open it without signal.</p>
+            <button class="btn ghost bigbtn" data-act="crsavepdf">Save the code to this phone</button></div></div>`;
+      }
     }
+    document.getElementById("app").innerHTML = devFrame(inner, "czwrap crwrap");
+    return;
   }
   document.getElementById("app").innerHTML = devFrame(`<p class="credition">${esc(ED.label)}</p>${inner}`, "czwrap crwrap");
 }
 function crResults(res){
-  if (!cr.q || cr.q.trim().length < 2) return `<h3 class="crsubh">Start with a tool</h3>${TOOLS.slice(0, 6).map(toolRow).join("")}`;
+  if (!cr.q || cr.q.trim().length < 2) return "";
   if (!res.length) return `<p class="note">Nothing found for “${esc(cr.q)}”. Try another word, or Browse.</p>`;
   return res.map(r => r.t ? toolRow(r.t) : provRow(r.p)).join("");
 }
-devScreen("code", "Code", crRender);
-document.addEventListener("input", e => { if (tab === "code" && e.target.id === "cr-q"){ cr.q = e.target.value; const r = document.getElementById("cr-res"); if (r) r.innerHTML = crResults(crSearch(cr.q)); } });
+devScreen("code", "Sizing & code", crRender);
+document.addEventListener("input", e => { if (tab === "code" && e.target.id === "cr-q"){ cr.q = e.target.value; const r = document.getElementById("cr-res"); if (r) r.innerHTML = crResults(crSearch(cr.q));
+  const b = document.getElementById("cr-browse"); if (b) b.hidden = cr.q.trim().length >= 2; } });
 
 devActs("cr", async (a, t) => {
   const id = t.dataset.id, k = t.dataset.k;
   switch (a){
-    case "cropenhub": cr.view = null; cr.tab = k === "tools" ? "tools" : "search"; return devGo("code");
-    case "crtab": cr.tab = k; cr.view = null; return render();
-    case "cropen": cr.view = "p:" + id; crSeen("p:" + id); render(); return window.scrollTo(0, 0);
+    case "cropenhub": cr.view = null; cr.sys = null; cr.sec = null; cr.tab = TAB_NAME[k] ? k : "size"; return devGo("code");
+    case "crtab": cr.tab = k; cr.view = null; cr.sys = null; cr.sec = null; render(); return window.scrollTo(0, 0);
+    case "cropen": cr.prev = cr.view && cr.view.startsWith("tool:") ? cr.view : null; cr.view = "p:" + id; crSeen("p:" + id); render(); return window.scrollTo(0, 0);
     case "crtool": return codeOpenTool(id);
-    case "crcite": cr.view = "p:" + id; cr.tab = "browse"; crSeen("p:" + id); return devGo("code");
-    case "crback": cr.view = null; if (tab !== "code") return devGo("code"); render(); return window.scrollTo(0, 0);
+    case "crcite": cr.view = "p:" + id; crSeen("p:" + id); return devGo("code");
+    case "crback": cr.view = cr.view && cr.view.startsWith("p:") && cr.prev ? cr.prev : null; cr.prev = null; if (tab !== "code") return devGo("code"); render(); return window.scrollTo(0, 0);
     case "crfull": cr.full[id] = true; return render();
     case "crsys": cr.sys = id; cr.sec = null; return render();
     case "crsec": cr.sec = id; crSeen("p:" + id); render(); return window.scrollTo(0, 0);
@@ -9515,7 +10032,7 @@ devActs("cr", async (a, t) => {
   }
 });
 async function crCopy(text){ try { await navigator.clipboard.writeText(text); toast("Copied"); } catch(e){ toast("Couldn’t copy on this device."); } }
-window.crTest = { search:crSearch, state:() => cr, tools:() => TOOLS, kids };
+window.crTest = { search:crSearch, state:() => cr, tools:() => TOOLS, kids, TRADES };
 })();
 
 </script>
@@ -9761,9 +10278,9 @@ async function czExport(){
 window.czAddItems = (items, label) => { const at = Date.now();
   items.forEach((it, i) => czList().push(Object.assign({ id:"cz" + at.toString(36) + i + Math.random().toString(36).slice(2, 5), at, label:label || "" }, it))); save();
   toast(`Added. ${czList().length} in the job sizing list.`); };
-window.czList = czList; window.czSnapshot = czSnapshot;
+window.czList = czList; window.czSnapshot = czSnapshot; window.czListBlock = () => listHtml();
 const addBar = () => `<div class="devcard czadd"><label class="field"><span>What is this pipe? (optional)</span><input id="cz-label" value="${esc(cz.label || "")}" placeholder="e.g. 2nd floor restroom branch"></label>
-  <button class="btn bigbtn" data-act="czadd">Add to sizing list</button>${czList().length ? `<button class="linkbtn" data-act="czgo" data-k="menu">See the sizing list (${czList().length}) ›</button>` : ""}</div>`;
+  <button class="btn bigbtn" data-act="czadd">Add to sizing list</button>${czList().length ? `<button class="linkbtn" data-act="cropenhub" data-k="size">See the job sizing list (${czList().length}) ›</button>` : ""}</div>`;
 
 /* ---------- screens ---------- */
 const warn = extra => `<div class="czwarn"><b>Field check.</b> Engineered drawings and the inspector govern.${extra ? " " + extra : ""}</div>`;
@@ -9797,7 +10314,7 @@ function listHtml(){
 function czRender(){
   let inner;
   if (cz.view === "water"){
-    inner = `<h2>Water supply</h2>${warn("A system designed by a Massachusetts professional engineer is exempt (10.14(2)(a)3).")}
+    inner = `<h2>Water pipe size</h2>${warn("A system designed by a Massachusetts professional engineer is exempt (10.14(2)(a)3).")}
       <label class="field"><span>Building use (demand factor)</span><select id="cz-occ">${D.water.demand.map((d, i) => `<option value="${i}" ${i === cz.w.occ ? "selected" : ""} ${d[2] == null ? "disabled" : ""}>${esc((d[0] ? d[0] + ": " : "") + d[1])} — ${d[2] == null ? "no value printed" : d[2].toFixed(2)}</option>`).join("")}</select></label>
       <p class="note" style="margin:-4px 0 8px">What this pipe feeds:</p>${seg("czwside", cz.w.side, [["cold", "Cold"], ["hot", "Hot"], ["main", "Building main"]])}
       ${waterOut()}${addBar()}
@@ -9805,7 +10322,7 @@ function czRender(){
         return `<div class="czfix"><span>${esc(name)}<small>Factor ${f} · branch at least ${ins(br)}<br><button class="linkbtn" data-act="czwsup" data-id="${id}" style="min-height:32px;padding:0 4px">${sup === "hc" ? "Hot + cold" : sup === "c" ? "Cold only" : "Hot only"}</button></small></span>${step("czwn", id, cz.w.n[id])}</div>`; }).join("")}</div>
       <p class="note">Each fixture counts its factor once for each supply it has (the code’s own example counts toilets and hose bibbs on cold only, dishwashers on hot only). Tap Hot + cold to change it.</p>`;
   } else if (cz.view === "drain"){
-    inner = `<h2>Drainage</h2>${warn()}
+    inner = `<h2>Drain size</h2>${warn()}
       ${seg("czdtype", cz.d.type, [["branch", "Branch"], ["bldg", "Building drain"], ["stack12", "Stack 1–2"], ["multi", "Stack 3+"]])}
       ${cz.d.type === "bldg" ? `<p class="note" style="margin:-4px 0 8px">Slope (inch per foot):</p>${seg("czdslope", cz.d.slope, [[1, "⅛"], [2, "¼"], [3, "½"]])}` : ""}
       ${cz.d.type === "multi" ? `<div class="czfix"><span>Branch intervals<small>3 to 15 from Table 4; more uses its formula</small></span>${step("czdint", "n", cz.d.intervals)}</div>
@@ -9822,7 +10339,7 @@ function czRender(){
         ${cz.d.type === "stack12" || cz.d.type === "multi" ? `<label class="field"><span>Largest horizontal branch on this stack</span><select id="cz-maxbr"><option value="">Not sure / none</option>${D.drain.horiz.map(r => `<option value="${r[0]}" ${r[0] === cz.d.maxBranch ? "selected" : ""}>${ins(r[0])}</option>`).join("")}</select></label>` : ""}</div>
       <button class="btn ghost bigbtn" data-act="czgo" data-k="vent">Size the vent for this load</button>`;
   } else if (cz.view === "vent"){
-    inner = `<h2>Vents</h2>${warn()}
+    inner = `<h2>Vent size</h2>${warn()}
       <p class="note" style="margin:-4px 0 8px">What kind of vent:</p>${seg("czvkind", cz.v.kind, [["branch", "Stack / branch"], ["main", "Main vent"], ["indiv", "Individual"], ["relief", "Relief"]])}
       <label class="field"><span>Soil or waste stack / branch size</span><select id="cz-vsize">${[...new Set(D.vent.rows.map(r => r[0]))].map(s => `<option ${s === cz.v.size ? "selected" : ""} value="${s}">${ins(s)}</option>`).join("")}</select></label>
       <label class="field"><span>Fixture units on that stack or branch</span><input id="cz-vfu" inputmode="decimal" value="${esc(cz.v.fu)}" placeholder="e.g. 24"></label>
@@ -9838,20 +10355,10 @@ function czRender(){
       <label class="field"><span>Continuous clear-water flow, gpm (condensate, pumps)</span><input id="cz-sgpm" inputmode="decimal" value="${esc(cz.s.gpm)}" placeholder="0"></label>
       ${stormOut()}${addBar()}
       <p class="note">Each gpm counts as ${D.storm.gpmSqft} sq ft of roof (10.17(5)). Offsets of 45° or less, or over 45° but not over 10 ft, size as a leader; longer offsets over 45° size as a horizontal drain (10.17(10)(b)). Flat-deck drains need an inlet area at least twice the conductor’s (10.17(11)(b)2). Roof drains must be product-accepted (10.17(11)(a)).</p>`;
-  } else if (cz.view === "gas"){
-    inner = `<h2>Gas piping</h2>${warn()}<div class="devcard"><p class="mnline"><b>Coming soon.</b></p>
-      <p class="mnline">Massachusetts adopts NFPA 54 with its own amendments (248 CMR 4.00 and 5.00), and gas piping is low pressure, 14 in. w.c. (½ psig) or less, unless it’s designed under 248 CMR 5.05(4)(B).</p>
-      <p class="note">Waiting on the NFPA 54 edition Massachusetts enforces now and its sizing-formula page. NFPA’s own tables can’t be copied into this app.</p></div>`;
-  } else {
-    cz.view = "menu";
-    const item = (k, t, d) => `<button class="fxrow" data-act="czgo" data-k="${k}"><span class="nxic">${CZ_ICON}</span><span class="fxtx"><b>${t}</b><small>${d}</small></span><span class="nxchev" aria-hidden="true">›</span></button>`;
-    inner = `<h2>Code sizing</h2><p class="lead">${esc(D.code)}, Massachusetts plumbing code, ${esc(D.edition)}.</p>${warn("Jobs permitted before 12/8/2023 may follow the earlier code.")}
-      <div class="czlist">${item("water", "Water supply", "Fixtures → factor values → pipe size")}${item("drain", "Drainage", "Fixture units → branch, building drain, stack")}
-      ${item("vent", "Vents", "Stack size, fixture units, length → vent size")}${item("storm", "Roof drains & leaders", "Roof area → leader and storm drain size")}
-      ${item("gas", "Gas piping", "Coming soon")}</div>${listHtml()}`;
+  } else {   // 0.36.3: no separate sizing menu; the calculators live under Sizing & code → Size it
+    return codeHub("size");
   }
-  const back = cz.view === "menu" ? (window.codeBack ? codeBack() : "") : `<button class="linkbtn crback" data-act="czgo" data-k="menu">‹ Code sizing</button>`;
-  document.getElementById("app").innerHTML = devFrame(back + inner, "czwrap");
+  document.getElementById("app").innerHTML = devFrame(codeBack() + inner, "czwrap");
 }
 devScreen("codesize", "Code sizing", czRender);
 
@@ -9882,7 +10389,7 @@ document.addEventListener("change", e => {
 devActs("cz", (a, t) => {
   const k = t.dataset.k, id = t.dataset.id, d = +t.dataset.d;
   switch (a){
-    case "czopen": cz.view = "menu"; return devGo("codesize");
+    case "czopen": return codeHub("size");
     case "czgo": if (k === "vent" && cz.view === "drain"){ const f = drainFU(cz.d).fu, r = drainCalc(cz.d); if (f) cz.v.fu = String(f); if (r.size && D.vent.rows.some(x => x[0] === r.size)) cz.v.size = r.size; }
       cz.view = k; render(); return window.scrollTo(0, 0);
     case "czwside": cz.w.side = k; return render();
@@ -9928,7 +10435,7 @@ const T = {};   // tool id → { out() } for live refresh
 function reg(t){ T[t.id] = t; codeTool(t); }
 
 /* ---------- 1. Hangers and supports ---------- */
-reg({ id:"hangers", system:"hang", title:"Hanger & support spacing", sub:"Pipe material and size → max distance between supports", keys:"hanger support strap clamp spacing interval copper pvc cast iron cpvc pex stainless",
+reg({ id:"hangers", system:"hang", title:"Hanger spacing", sub:"How far apart supports can be, by pipe material and size", keys:"hanger support strap clamp spacing interval copper pvc cast iron cpvc pex stainless",
   cites:["10.11(4)"],
   render(){ const s = st.hang, H = DB.hangers, list = s.o === "v" ? H.vertical : H.horizontal;
     const mats = [...new Map(list.map(r => [r[0], r[1]])).entries()];
@@ -9962,7 +10469,7 @@ function hangSvg(ft, vert){
 }
 
 /* ---------- 2. Trap arm ---------- */
-reg({ id:"traparm", system:"vent", title:"Trap arm: trap to vent distance", sub:"Pipe size → max developed length from trap weir to vent", keys:"trap arm fixture drain distance vent weir developed length",
+reg({ id:"traparm", system:"vent", title:"Trap arm distance", sub:"How far the vent can be from the trap", keys:"trap arm fixture drain distance vent weir developed length",
   cites:["10.16(10)(a)"],
   render(){ const s = st.arm, A = DB.trapArm;
     return `<h2>Trap arm: trap to vent</h2>${sel("size", "arm", s.size, A.rows.map(r => [r[0], ins(r[0]) + " pipe"]), "Fixture drain size")}
@@ -9983,7 +10490,7 @@ function armSvg(max, L, size){
 }
 
 /* ---------- 3. Minimum trap size ---------- */
-reg({ id:"trapsize", system:"trap", title:"Minimum fixture trap size", sub:"Fixture → smallest trap allowed", keys:"trap size p-trap fixture minimum 1-1/2 2 inch",
+reg({ id:"trapsize", system:"trap", title:"Trap sizes", sub:"Smallest trap for each fixture", keys:"trap size p-trap fixture minimum 1-1/2 2 inch",
   cites:["10.08(2)(b)1"],
   render(){ return `<h2>Minimum fixture trap size</h2>${sel("i", "trap", st.trap.i, DB.traps.rows.map((r, i) => [i, r[0]]), "Fixture")}${dyn(this.out())}
       <details class="devcard"><summary>Whole table</summary><table class="crtable">${DB.traps.rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${ins(r[1])}</td></tr>`).join("")}</table></details>`; },
@@ -9993,7 +10500,7 @@ reg({ id:"trapsize", system:"trap", title:"Minimum fixture trap size", sub:"Fixt
       cites:[{ id:DB.traps.at, table:DB.traps.name, page:DB.traps.page }, { id:"10.08(2)(b)2", page:116 }, { id:"10.08(2)(e)", page:117 }], star:"t:trapsize" }); } });
 
 /* ---------- 4. Cleanouts ---------- */
-reg({ id:"cleanouts", system:"trap", title:"Cleanouts: size, spacing, clearance", sub:"Pipe size → cleanout size, max spacing, clearance, where required", keys:"cleanout co spacing clearance change of direction base of stack building drain",
+reg({ id:"cleanouts", system:"trap", title:"Cleanouts", sub:"Size, spacing, clearance and where they’re required", keys:"cleanout co spacing clearance change of direction base of stack building drain",
   cites:["10.08(3)"],
   render(){ return `<h2>Cleanouts</h2>${sel("size", "co", st.co.size, SIZES.slice(2).map(([l]) => [l, ins(l) + " pipe"]), "Drain size")}${dyn(this.out())}`; },
   out(){ const sz = (SIZES.find(x => x[0] === st.co.size) || [0, 4])[1];
@@ -10012,7 +10519,7 @@ reg({ id:"cleanouts", system:"trap", title:"Cleanouts: size, spacing, clearance"
         <text x="${128 + cl * 4.5}" y="58" text-anchor="middle" font-size="13" fill="currentColor">${cl}″ clear</text><text x="${132 + cl * 9}" y="112" font-size="11" fill="currentColor" opacity=".7">wall or obstruction</text></svg></div>`; } });
 
 /* ---------- 5. Air gaps ---------- */
-reg({ id:"airgap", system:"water", title:"Air gap for a water outlet", sub:"Outlet size and nearby wall → minimum air gap", keys:"air gap faucet spout flood level rim backflow",
+reg({ id:"airgap", system:"water", title:"Air gaps", sub:"Minimum air gap for a faucet or outlet", keys:"air gap faucet spout flood level rim backflow",
   cites:["10.14(7)(l)1"],
   render(){ const s = st.ag, A = DB.airGap;
     return `<h2>Air gap</h2>${sel("row", "ag", s.row, A.rows.map((r, i) => [i, r[0]]), "Fixture / outlet")}
@@ -10027,7 +10534,7 @@ reg({ id:"airgap", system:"water", title:"Air gap for a water outlet", sub:"Outl
       quote:quote(A.at, 600), cites:[{ id:A.at, table:A.name, page:A.page }, { id:"10.03:Air Gap (Water Distribution System)" }], star:"t:airgap" }); } });
 
 /* ---------- 6. Pressure testing ---------- */
-reg({ id:"testing", system:"test", title:"Pressure & leak testing", sub:"DWV water/air/smoke/peppermint tests, water supply test", keys:"test water test air test smoke peppermint psi head inspection 125 5 psig",
+reg({ id:"testing", system:"test", title:"Test pressures", sub:"Drain, waste and vent tests and the water supply test", keys:"test water test air test smoke peppermint psi head inspection 125 5 psig",
   cites:["10.04(2)(a)1", "10.04(2)(a)2"],
   render(){ return `<h2>Testing</h2>${seg("sys", "test", st.test.sys, [["dwv", "Drain & vent"], ["water", "Water supply"]])}${dyn(this.out())}`; },
   out(){ if (st.test.sys === "water") return codeCard({ label:"req", answer:"125 psi, tight", plain:"Test the water supply, by section or whole, when roughed: tight at no less than 125 psi. Use water from a potable source; air or other inert gas is allowed.",
@@ -10038,7 +10545,7 @@ reg({ id:"testing", system:"test", title:"Pressure & leak testing", sub:"DWV wat
       warnings:["Manufactured and modular buildings are tested without removing walls or prefab parts (10.04(2)(a))."] }); } });
 
 /* ---------- 7. Hot water temperatures ---------- */
-reg({ id:"hotwater", system:"water", title:"Hot water temperatures", sub:"Use → minimum and maximum °F", keys:"hot water temperature degrees mixing valve tempering shower lavatory eyewash 120 130 140",
+reg({ id:"hotwater", system:"water", title:"Hot water temperatures", sub:"Minimum and maximum °F for each use", keys:"hot water temperature degrees mixing valve tempering shower lavatory eyewash 120 130 140",
   cites:["10.14(5)(c)"],
   render(){ return `<h2>Hot water temperatures</h2>${sel("i", "hw", st.hw.i, DB.hotWater.rows.map((r, i) => [i, r[0]]), "Fixture or use")}${dyn(this.out())}`; },
   out(){ const r = DB.hotWater.rows[st.hw.i], H = DB.hotWater;
@@ -10046,7 +10553,7 @@ reg({ id:"hotwater", system:"water", title:"Hot water temperatures", sub:"Use �
       quote:quote(H.at), cites:[{ id:H.at, table:H.name, page:H.page }], star:"t:hotwater" }); } });
 
 /* ---------- 8. Gas / oil separators ---------- */
-reg({ id:"separator", system:"intc", title:"Gas / oil separator size", sub:"Area drained → minimum separator volume; requirements", keys:"oil separator gas oil interceptor garage parking trench drain volume cubic feet containment",
+reg({ id:"separator", kind:"size", order:6, system:"intc", title:"Gas / oil separator", sub:"Minimum size from the floor area drained", keys:"oil separator gas oil interceptor garage parking trench drain volume cubic feet containment",
   cites:["10.09(1)(a)5"],
   render(){ return `<h2>Gas / oil separator</h2>${num("area", "sep", st.sep.area, "Floor area drained, sq ft", "e.g. 2,450")}${num("bays", "sep", st.sep.bays, "Containment only (no sewer): vehicle bays, up to 2", "")}${dyn(this.out())}`; },
   out(){ const S = DB.separator, a = parseFloat(String(st.sep.area).replace(/,/g, "")), b = parseInt(st.sep.bays);
@@ -10087,11 +10594,11 @@ async function sepPdf(){ const items = sepItem(); if (!items.length) return toas
   await codePdf.share({ title:"Oil separator sizing", file:"Oil separator sizing", kind:"separator", histLabel:items[0].right, items }); }
 
 /* ---------- Code sizing calculators (built in 0.32) ---------- */
-[["water", "Water supply pipe size", "Fixtures → factor values → pipe size", "water", "10.14(2)"], ["drain", "Drain pipe size", "Fixture units → branch, building drain, stack", "drain", "10.15(3)"],
- ["vent", "Vent size", "Stack size, fixture units, length → vent size", "vent", "10.16(11)(d)"], ["storm", "Roof drains & leaders", "Roof area → leader and storm drain size", "storm", "10.17(3)"]]
-  .forEach(([k, title, sub, sys, c]) => codeTool({ id:"size-" + k, system:sys, title, sub, keys:"size sizing " + k, cites:[c], render(){ return ""; }, go(){ czCalc.state().view = k; devGo("codesize"); } }));
+[["water", "Water pipe size", "From the fixtures it feeds", "water", "10.14(2)"], ["drain", "Drain size", "Branches, building drains and stacks", "drain", "10.15(3)"],
+ ["vent", "Vent size", "From the drain size, fixture units and length", "vent", "10.16(11)(d)"], ["storm", "Roof drains & leaders", "From the roof area drained", "storm", "10.17(3)"]]
+  .forEach(([k, title, sub, sys, c], i) => codeTool({ id:"size-" + k, kind:"size", order:i + 1, system:sys, title, sub, keys:"size sizing " + k, cites:[c], render(){ return ""; }, go(){ czCalc.state().view = k; devGo("codesize"); } }));
 
-codeTool({ id:"joblist", system:"intc", title:"Job sizing list", sub:"Everything sized for this job → one PDF", keys:"list report pdf export job sizing all combined", cites:["10.15"], render(){ return ""; }, go(){ czCalc.state().view = "menu"; devGo("codesize"); } });
+
 
 /* ---------- live inputs ---------- */
 const refresh = t => { const el = document.getElementById("ct-dyn"); if (el && T[t]) el.innerHTML = T[t].out(); };
@@ -10102,7 +10609,7 @@ document.addEventListener("change", e => { const p = e.target.dataset && e.targe
 devActs("ct", (a, t) => { if (a === "ctseppdf") return sepPdf();
   if (a === "ctseplist"){ const items = sepItem(); if (!items.length) return toast("Enter the area drained first.");
     items.forEach(it => { it.view = "separator"; it.sizeText = it.right; }); czAddItems(items, (st.sep.label || "").trim()); st.sep.label = ""; return render(); }
-  if (a === "ctseesizing"){ czCalc.state().view = "menu"; return devGo("codesize"); } if (a === "ctset"){ const v = t.dataset.v; st[t.dataset.t][t.dataset.k] = v === "true" ? true : v === "false" ? false : v; render(); } });
+  if (a === "ctseesizing") return codeHub("size"); if (a === "ctset"){ const v = t.dataset.v; st[t.dataset.t][t.dataset.k] = v === "true" ? true : v === "false" ? false : v; render(); } });
 window.ctTest = { st, T, sepItem };
 })();
 
@@ -10245,7 +10752,7 @@ function extRender(d){
       <label class="field"><span>Notes</span><textarea data-gx="notes" rows="3">${esc(x.notes)}</textarea></label></div>
     ${listBar()}<div class="btnrow"><button class="btn ghost" data-act="grpdf">Share PDF (grease only)</button></div>`;
 }
-codeTool({ id:"grease", system:"intc", title:"Grease interceptor size", sub:"Sinks and equipment → gpm rating and grease pounds",
+codeTool({ id:"grease", kind:"size", order:5, system:"intc", title:"Grease interceptor", sub:"Rating and grease pounds from the sinks and equipment",
   keys:"grease trap interceptor fog hydromechanical gpm pounds kitchen restaurant pot sink scullery 40 percent big dipper",
   cites:[G.tableAt], render:grRender });
 
@@ -10325,7 +10832,7 @@ devActs("gr", (a, t) => { const d = gr(), id = t.dataset.id, k = t.dataset.k;
     case "grpdf": if (!d.ext && !grCalc(d).flow) return toast("Enter the fixture sizes first."); return grPdf();
     case "grlist": { const items = d.ext ? grExtItems() : grItems(); if (!d.ext && !grCalc(d).flow) return toast("Enter the fixture sizes first.");
       items.forEach(it => { it.view = "grease"; it.sizeText = it.right; }); czAddItems(items, (d.label || "").trim()); return render(); }
-    case "grseelist": czCalc.state().view = "menu"; return devGo("codesize");
+    case "grseelist": return codeHub("size");
     case "grclear": if (Date.now() - clearArmed > 4000){ clearArmed = Date.now(); return toast("Tap again to clear"); } delete grAll()[jk()]; save(); return render();
   }
 });
