@@ -4661,6 +4661,8 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.38.3", date:"2026-12-08",
+    fixed:[["Sample tools", "Sample tools now show up on phones that opened Tool sign-out before the samples were added."]] },
   { v:"0.38.2", date:"2026-12-08",
     fixed:[["Sample tools", "The sample list now has Ridgid 300 1–3 and Tool cart 1–3."]] },
   { v:"0.38.1", date:"2026-12-08",
@@ -5058,7 +5060,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.38.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.38.3";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -9576,7 +9578,8 @@ function seed(){
 }
 const SEED_V = 2;   // 2: Ridgid 300 1–3 and Tool cart 1–3 (0.38.2)
 const L = () => {
-  if (!state.shopTools && !state.shopToolsSeeded){ state.shopToolsSeeded = SEED_V; state.shopTools = seed(); }
+  /* never seeded on this phone (0.38.0 saved an empty list before samples existed): add the samples, keep any own tools */
+  if (!state.shopToolsSeeded){ state.shopToolsSeeded = SEED_V; state.shopTools = seed().concat(state.shopTools || []); }
   else if (state.shopToolsSeeded === true && (state.shopTools || []).some(t => t.sample)){   // first sample list: swap in the corrected one
     state.shopToolsSeeded = SEED_V; state.shopTools = seed().concat(state.shopTools.filter(t => !t.sample)); }
   return (state.shopTools = state.shopTools || []); };
