@@ -1271,6 +1271,18 @@ section.wcard.dl-r.tbwk .tbwktitle{color:var(--danger)}
 .nxnone{margin:4px 2px 8px}
 
 </style>
+<style>/* ---- modules/reminders.css ---- */
+/* Dismissable reminders (DEV 0.45.0) */
+.rmwrap{display:flex;align-items:stretch;gap:8px;margin:0 0 8px}
+.rmwrap > .nxrow,.rmwrap > .fxrow{flex:1;min-width:0;margin:0}
+.rmx{flex:0 0 48px;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted,#5b6472);font-size:26px;line-height:1;cursor:pointer}
+.rmx:active{background:var(--line)}
+.rmcard{display:block;margin:2px auto -6px;color:var(--muted,#5b6472);font-size:15px}
+#rmundo{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px 10px 16px;border-radius:14px;background:var(--ink);color:var(--surface);box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600}
+#rmundo .btn{min-height:44px;color:var(--surface);border-color:currentColor;background:transparent}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names, page stamps, "Test:" history labels
@@ -4837,6 +4849,9 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.45.0", date:"2026-12-11",
+    improved:[["Reminders follow My tools", "Turn a tool off in My tools and its reminders go too: Home, Needs attention and Your week. The time card and toolbox talks always remind."]],
+    added:[["Dismiss a reminder", "Tap × on a reminder, or Dismiss reminder on a Home card, if you don’t need to do it. It stays gone for that one day, week or slip, with Undo for a few seconds. Toolbox talks can’t be dismissed."]] },
   { v:"0.44.0", date:"2026-12-11",
     fixed:[["Bars that float up", "On newer iPhones the bottom buttons could drift up the screen while scrolling, and the clock could sit on top of the page. Only the content now scrolls, so the bars stay put."]] },
   { v:"0.43.2", date:"2026-12-11",
@@ -5288,7 +5303,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.44.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.45.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -8457,18 +8472,19 @@ function fxItems(now = new Date()){
     const s = tbWeekStatus(now);
     if (s.topic) out.push({ id:"tb", title:"Toolbox talk", detail:s.done ? `${s.topic.title} · done` : `${s.topic.title} · ${s.overdue ? "overdue" : "not done yet"}`, done:!!s.done });
   }
-  if (fxUsesDR()){
+  if (fxUsesDR() && !(window.rmToolOff && rmToolOff("dr"))){   // 0.45.0: not when the Daily Report is turned off in My tools
     const dates = datesOf(todayWE).map(ymd).filter((d, i) => i < 5 && d <= today && !(typeof holidayOn === "function" && holidayOn(d)));
     const worked = dates.filter(d => fxLabor(cw, datesOf(todayWE).map(ymd).indexOf(d)) > 0);
-    const want = worked.length ? worked : dates, missing = want.filter(d => !fxDRSent(d));
-    out.push({ id:"dr", title:"Daily Reports", detail:missing.length ? `Missing: ${missing.map(d => parse(d).toLocaleDateString("en-US", { weekday:"short" })).join(", ")}` : `${want.length} of ${want.length} sent`,
-      done:!missing.length });
+    const gone = d => !!(window.rmGone && rmGone("dr:" + d));   // 0.45.0: days the person dismissed
+    const want = worked.length ? worked : dates, missing = want.filter(d => !fxDRSent(d) && !gone(d)), dis = want.filter(d => !fxDRSent(d) && gone(d)).length;
+    out.push({ id:"dr", title:"Daily Reports", detail:missing.length ? `Missing: ${missing.map(d => parse(d).toLocaleDateString("en-US", { weekday:"short" })).join(", ")}`
+      : dis ? `${want.length - dis} sent · ${dis} dismissed` : `${want.length} of ${want.length} sent`, done:!missing.length, days:missing });
   }
   const tm = typeof tmHasContent === "function" && tmHasContent(state.tm);
   out.push({ id:"tm", title:"T&M slip", detail:tm ? `${jobOf(state.tm.job) ? jobOf(state.tm.job).name : "No job"} · ${state.tm.sig ? "signed, " : ""}not sent` : "Nothing waiting", done:!tm, send:!!tm });
   [["req", "Stock requisition"], ["ret", "Stock return"]].forEach(([m, name]) => { const d = fxMat(m);
     out.push({ id:"mat-" + m, title:name, detail:d ? `${d.lines.filter(l => l.desc.trim()).length} item(s) · not sent` : "Nothing waiting", done:!d, send:!!d }); });
-  return out;
+  return window.rmFilter ? rmFilter(out, "fx") : out;   // 0.45.0: tools turned off and dismissed reminders
 }
 window.fxItems = fxItems;
 window.fxLeft = () => fxItems().filter(x => !x.done).length;
@@ -12205,6 +12221,98 @@ if (typeof window.renderAttention === "function" && typeof window.shItems === "f
 const baseRender = render;
 render = function(){ const r = baseRender.apply(this, arguments); if (tab === "home") home(); else if (tab === "job") job(); return r; };
 window.dlLevels = () => { const n = new Date(); return { toolbox:toolbox(n), daily:daily(n), timecard:timecard(n), lastWeek:lastWeek(n) }; };   // tests
+})();
+
+</script>
+<script>/* ---- modules/reminders.js ---- */
+/* Reminders follow My tools, and can be dismissed (DEV 0.45.0, Joe 12/11).
+   - A tool turned off in My tools sends no reminders at all: not on Home (cards, Needs attention), not on Your week,
+     not in the "Week wrap-up · N left" count. Daily Report, T&M, stock slips and test witness. The time card and
+     toolbox talks can't be turned off, so they always remind.
+   - Any reminder except toolbox talks can be dismissed with ×, or "Dismiss reminder" on a Home card. It stays gone
+     for that one thing only: that day's Daily Report, that week's time card, that T&M or stock slip as it is now
+     (change the slip and it comes back), those test witness forms. Undo for a few seconds after.
+   - Dismissing changes no form, draft or report; it's a list of dismissed reminders in state.dismissed
+     (key → time), cleared after 60 days. DEV only (data-dev-only). */
+(() => {
+const TOOL = id => id.startsWith("dr") ? "daily" : id === "tm" ? "tm" : id.startsWith("mat-") ? "mat" : id === "tw" ? "tests" : null;
+const off = id => { const k = TOOL(id); return !!(k && typeof mtOn === "function" && !mtOn(k)); };
+window.rmToolOff = off;
+const D = () => { state.dismissed = state.dismissed || {}; return state.dismissed; };
+window.rmGone = k => !!D()[k];
+// prune old entries once
+{ const now = Date.now(), d = D(); let n = 0; for (const k in d) if (now - d[k] > 60 * 864e5){ delete d[k]; n++; } if (n) save(); }
+const hash = o => { const s = JSON.stringify(o || null); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const lastWE = () => ymd(addDays(parse(todayWE), -7));
+function drCardDate(){
+  const today = ymd(new Date()), r = typeof drToday === "function" ? drToday() : null;
+  if (r && r.date < today && !(r && typeof drStatusKey === "function" && !["none", "draft", "ready"].includes(drStatusKey(r)))) return r.date;
+  return today;
+}
+/* the dismiss keys of one reminder; null = can't be dismissed (toolbox talks) */
+function keys(id, x){
+  if (id === "tc-last") return ["tc:" + lastWE()];
+  if (id === "tc-week") return ["tc:" + todayWE];
+  if (id === "dr-today" || id === "dr-card") return ["dr:" + (id === "dr-card" ? drCardDate() : ymd(new Date()))];
+  if (id === "dr-old"){ const d = state.dailyDraft && typeof drNorm === "function" ? drNorm(state.dailyDraft) : null; return d && d.date ? ["dr:" + d.date] : null; }
+  if (id === "dr") return x && x.days && x.days.length ? x.days.map(d => "dr:" + d) : null;
+  if (id === "tm") return ["tm:" + hash(state.tm)];
+  if (id === "mat-req" || id === "mat-ret") return [id + ":" + hash(state.mat && state.mat[id.slice(4)])];
+  if (id === "tw") return ["tw:" + hash(typeof twList === "function" ? twList().filter(t => t.result === "pending").map(t => t.id || t.no || t.createdAt) : 0)];
+  return null;
+}
+const gone = (id, x) => { const k = keys(id, x); return !!(k && k.length && k.every(q => D()[q])); };
+window.rmFilter = (list, where) => list.filter(x => !off(x.id)).map(x => {
+  if (where === "fx"){ if (!x.done && x.id !== "dr" && gone(x.id, x)) return { ...x, done:true, send:false, detail:x.detail + " · dismissed" }; return x; }
+  return x; }).filter(x => where === "fx" || !gone(x.id, x));
+if (typeof window.shItems === "function"){ const base = window.shItems; window.shItems = function(){ return window.rmFilter(base.apply(this, arguments), "sh"); }; }
+
+/* ---------- Home cards ---------- */
+const X = (id, extra = "") => `<button class="rmx" data-act="rmddis" data-id="${id}" aria-label="Dismiss this reminder"${extra}>×</button>`;
+const cardBtn = id => `<button class="linkbtn rmcard" data-act="rmddis" data-id="${id}">Dismiss reminder</button>`;
+function home(){
+  const main = document.querySelector("main.homewrap"); if (!main) return;
+  const tl = main.querySelector('[data-dlid="tc-last"]');
+  if (tl){ if (gone("tc-last")) tl.remove(); else tl.insertAdjacentHTML("beforeend", cardBtn("tc-last")); }
+  const dr = main.querySelector(":scope > section.drcard");
+  if (dr && !dr.classList.contains("mt-off")){ if (gone("dr-card")) dr.remove(); else if (dr.classList.contains("dlcard")) dr.insertAdjacentHTML("beforeend", cardBtn("dr-card")); }
+  const tc = [...main.querySelectorAll(":scope > section.wcard.dlcard")].find(s => s.querySelector(".whrs") && !s.classList.contains("drcard") && !s.dataset.dlid);
+  if (tc && ["y", "o", "r"].includes(tc.dataset.dl)){
+    if (gone("tc-week")){ tc.classList.remove("dlcard", "dl-y", "dl-o", "dl-r"); delete tc.dataset.dl; tc.querySelectorAll(".dltag").forEach(e => e.remove()); }
+    else tc.insertAdjacentHTML("beforeend", cardBtn("tc-week"));
+  }
+  // Needs attention rows
+  main.querySelectorAll(".nxrow[data-id]").forEach(r => { if (!keys(r.dataset.id)) return; wrap(r, r.dataset.id); });
+}
+function wrap(row, id){
+  if (row.parentElement.classList.contains("rmwrap")) return;
+  const w = document.createElement("div"); w.className = "rmwrap"; row.before(w); w.appendChild(row); w.insertAdjacentHTML("beforeend", X(id));
+}
+function week(){
+  const items = typeof fxItems === "function" ? fxItems() : [];
+  document.querySelectorAll(".fxwrap .fxrow.fx-todo[data-act=fxopen]").forEach(r => { const x = items.find(i => i.id === r.dataset.id); if (x && keys(x.id, x)) wrap(r, x.id); });
+}
+const baseRender = render;
+render = function(){ const r = baseRender.apply(this, arguments); try { if (tab === "home") home(); else if (tab === "friday") week(); } catch(e){ console.error(e); } return r; };
+
+/* ---------- dismiss and undo ---------- */
+let undo = null, undoT = 0;
+function bar(){
+  let el = document.getElementById("rmundo");
+  if (!undo){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement("div"); el.id = "rmundo"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.innerHTML = `<span>Reminder dismissed</span><button class="btn ghost" data-act="rmdundo">Undo</button>`;
+  clearTimeout(undoT); undoT = setTimeout(() => { undo = null; bar(); }, 6000);
+}
+devActs("rmd", (a, t) => {
+  if (a === "rmddis"){
+    const id = t.dataset.id, x = id === "dr" && typeof fxItems === "function" ? fxItems().find(i => i.id === "dr") : null, k = keys(id, x);
+    if (!k) return;
+    const now = Date.now(); k.forEach(q => D()[q] = now); save(); undo = k; render(); bar(); return;
+  }
+  if (a === "rmdundo"){ if (undo){ undo.forEach(q => delete D()[q]); save(); undo = null; render(); } bar(); return; }
+});
+window.rmKeys = keys;   // tests
 })();
 
 </script>
