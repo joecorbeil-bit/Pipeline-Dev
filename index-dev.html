@@ -4830,6 +4830,8 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.43.2", date:"2026-12-11",
+    fixed:[["Bottom bar after typing", "After the keyboard closes, the bottom buttons go back to the bottom of the screen and the clock no longer sits on top of the form."]] },
   { v:"0.43.1", date:"2026-12-11",
     improved:[["Time card on top", "The time card always stays at the top of Home. The toolbox talk and Daily Report cards come next, most urgent first."]] },
   { v:"0.43.0", date:"2026-12-11",
@@ -5277,7 +5279,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.43.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.43.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -11970,9 +11972,29 @@ function set(){ raf = 0;
 function kbOff(){ on = false; body().classList.remove("kbon"); ["--kb", "--vvh", "--vvt"].forEach(k => prop(k, null)); }
 function allOff(){
   open = false; room = 0; body().classList.remove("kbopen"); prop("--room", null);
-  // iOS 26: if the visible area is left shifted after the keyboard closes, nudge the page so fixed bars sit right
-  setTimeout(() => { if (!open && vv && vv.offsetTop > 0 && !document.body.style.position) window.scrollTo(window.scrollX, window.scrollY); }, 300);
+  [150, 400, 800, 1500].forEach(ms => setTimeout(fix, ms));   // the keyboard takes a moment to finish closing
 }
+/* iOS 26 (DEV 0.43.2, Joe's screenshot 12/11): after the keyboard closes, Safari can leave the visible area shifted,
+   so bars pinned to the screen float where the keyboard's top was and the status strip slides off the top, even
+   while scrolling. Scrolling to the same spot is ignored by Safari, so the page really moves 1px and back. Checked
+   after the keyboard closes and whenever the page or visible area moves while no box has the cursor. */
+function vvNow(){ if (window.__vvSim) return window.__vvSim; return vv ? { top:vv.offsetTop, h:vv.height } : null; }
+function stale(){ const v = vvNow(); if (!v) return false;
+  return v.top > 1 || window.innerHeight - v.h - v.top >= MIN; }
+let fixing = false, tries = 0, lastFix = 0;
+function fix(){
+  if (open || fixing || !touch() || anyBox(document.activeElement) || document.body.style.position || !stale()) { if (!stale()) tries = 0; return; }
+  const now = Date.now(); if (now - lastFix < 250) return;
+  if (tries >= 6) return; tries++;   // give up quietly; the next keyboard close starts over
+  fixing = true; lastFix = now;
+  const x = window.scrollX, y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+  window.scrollTo(x, y >= max - 1 ? y - 1 : y + 1);
+  requestAnimationFrame(() => { window.scrollTo(x, y); fixing = false; });
+}
+let fixT = 0;
+const fixSoon = () => { if (!open){ clearTimeout(fixT); fixT = setTimeout(fix, 120); } };
+window.addEventListener("scroll", fixSoon, { passive:true });
+window.kbdFix = fix;   // tests
 const later = () => { if (!raf) raf = requestAnimationFrame(set); };
 /* move the box (with its label) just enough to show it above the keyboard; nothing moves if it's already visible */
 function reveal(el, kb){
@@ -11989,7 +12011,7 @@ function reveal(el, kb){
 }
 document.addEventListener("focusin", e => { if (anyBox(e.target)) later(); });
 document.addEventListener("focusout", () => setTimeout(later, 0));
-if (vv){ vv.addEventListener("resize", later); vv.addEventListener("scroll", later); }
+if (vv){ vv.addEventListener("resize", () => { later(); fixSoon(); }); vv.addEventListener("scroll", () => { later(); fixSoon(); }); }
 window.addEventListener("resize", later);
 
 /* ---------- keep your place in pop-ups ---------- */
@@ -12018,7 +12040,7 @@ renderSheet = function(){
   return r;
 };
 window.kbdUpdate = () => { cancelAnimationFrame(raf); raf = 0; set(); };   // tests: after setting __kbSim
-window.kbdState = () => ({ on, open, kb:root.style.getPropertyValue("--kb"), room:root.style.getPropertyValue("--room") });
+window.kbdState = () => ({ on, open, tries, kb:root.style.getPropertyValue("--kb"), room:root.style.getPropertyValue("--room") });
 })();
 
 </script>
