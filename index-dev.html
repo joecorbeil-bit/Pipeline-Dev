@@ -1024,7 +1024,7 @@ body.sayopen{overflow:hidden}
 .ptnote{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--sunk);font-size:15px;line-height:1.4}
 .ptnote.warn{border-left:4px solid var(--warn,#F2B233)}
 /* expandable sections */
-.ptdet{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.ptdet{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .ptdet>summary{min-height:48px;display:flex;align-items:center;padding:0 14px;font-weight:700;font-size:16px;cursor:pointer;list-style:none}
 .ptdet>summary::-webkit-details-marker{display:none}
 .ptdet>summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400}
@@ -1059,7 +1059,7 @@ body.sayopen{overflow:hidden}
 .pttwh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:16px}.pttwh small{color:var(--muted,#667);font-size:13px}
 .pttwnote{margin:8px 0}
 .ptbase{margin:8px 0;font-size:15px}
-.ptrow{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line)}
+.ptrow{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .ptrh{display:flex;align-items:baseline;gap:8px}.ptrh span{margin-left:auto;font-size:13px;color:var(--muted,#667)}
 .ptrh .x{margin-left:auto}
 .ptgrid2{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:15px}
@@ -1071,7 +1071,7 @@ body.sayopen{overflow:hidden}
 .ptchip[aria-pressed=false]{opacity:.55}
 .ptchip.c1::before,.ptchip.c2::before,.ptchip.c3::before,.ptchip.c0::before,.ptchip.cb::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .ptchip.c1::before{background:#1385C8}.ptchip.c2::before{background:var(--ink,#1E2837)}.ptchip.c3::before{background:#2E9E5B}.ptchip.c0::before{background:#969696}.ptchip.cb::before{background:rgba(19,133,200,.3)}
-.ptinfo{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);font-size:15px}
+.ptinfo{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:15px}
 .ptpdf{margin-top:12px}
 .ptwok{width:100%;margin-top:8px}
 
@@ -1086,7 +1086,7 @@ body.sayopen{overflow:hidden}
 .tsocard .twct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tsocard .twct .pill:last-child{margin-left:auto}
 .pill.bad{background:rgba(208,64,43,.14);color:var(--danger,#D0402B)}
 .tsotag{margin:8px 0;font-size:16px}
-.tsobox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.tsobox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .tsogrid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px;margin-top:4px}.tsogrid>span{color:var(--muted,#667)}.tsogrid>b{overflow-wrap:anywhere}
 .tsohist{font-size:15px}
 .tsoh{margin:18px 0 4px;font-size:17px}
@@ -1108,7 +1108,7 @@ body.sayopen{overflow:hidden}
 .tskfilters{flex-wrap:wrap;margin:0 0 10px}.tskfilters .chip{min-height:44px}.tskfilters .chip b{margin-left:4px}
 .tskadd{width:100%;min-height:56px;font-size:18px;margin:4px 0 8px}
 .tskbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.tskbar .btn{min-height:48px}
-.tskgrp{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);overflow:hidden}
+.tskgrp{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .tskgh{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 14px;border:0;background:var(--sunk);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tskgh b{font-size:17px;flex:1;overflow-wrap:anywhere}.tskgh i{font-style:normal;font-size:18px;width:20px;text-align:center}
 .tskrow{display:flex;align-items:stretch;border-top:1px solid var(--line)}
@@ -1144,7 +1144,7 @@ body.sayopen{overflow:hidden}
 .tskwrap .two>.field{min-width:0}
 /* Daily Report task pickers */
 .tskdrlink{display:block;min-height:44px;text-align:left;margin:2px 0 4px}
-.tskpk{margin:8px 0;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.tskpk{margin:8px 0;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
 .tskpk>b{display:block;margin:6px 0}
 .tskpick{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tskpick .tskchk{color:transparent}
@@ -1179,6 +1179,89 @@ body.desk .navbar{left:232px}
 .navhub .bigbtn{width:100%;min-height:56px;font-size:18px;margin:12px 0}
 .navsec .hb span{white-space:normal}
 .navsec .etohome,.navsec .mncard{margin-bottom:12px}
+
+</style>
+<style>/* ---- modules/theme.css ---- */
+/* Colors, Option A "neutral slate" (DEV 0.41.0, Joe picked it 12/11 from the side-by-side preview). DEV only until
+   approved for production. Same variables as index.html, so every screen picks them up; only colors change.
+   Light = soft gray with MJM blue as the one accent. Dark = charcoal instead of near-black navy. Applies to Auto
+   (follows the phone) and to the Light / Dark choice in Settings (modules/theme.js sets data-theme). */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#F7F9FB; --ink:#111C2B; --muted:#556274; --line:#DFE4EA; --ctl:#C5CDD7;
+  --brand:#1679BF; --brand-press:#11639D; --brand-soft:#EAF3FB; --brand-hi:#5BB4F0;
+  --warn:#C98A0B; --warn-bg:#FFF4DB; --warn-ink:#6B4800;
+  --danger:#C2362B; --danger-bg:#FDECEA; --danger-ink:#8E241D;
+  --ok:#2B7A4B; --ok-bg:#E6F4EC; --ok-ink:#1F5E3A;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111418; --surface:#1A1F25; --sunk:#15191E; --ink:#E8ECF0; --muted:#9BA6B2; --line:#2A3139; --ctl:#3D4752;
+  --brand:#2F8AD0; --brand-press:#4A9CDB; --brand-soft:#162B3D; --brand-hi:#7CC2F2;
+  --warn:#E0A526; --warn-bg:#3A2F12; --warn-ink:#F3CD7A;
+  --danger:#EE7468; --danger-bg:#3B1D1B; --danger-ink:#F3A49D;
+  --ok:#5CC08A; --ok-bg:#15301F; --ok-ink:#8FD8AE;
+  --kpm-bg:#1D3A57; --kpm-ink:#D3EAFB; --kpm-line:#33597F;
+}}
+:root[data-theme="dark"]{
+  --bg:#111418; --surface:#1A1F25; --sunk:#15191E; --ink:#E8ECF0; --muted:#9BA6B2; --line:#2A3139; --ctl:#3D4752;
+  --brand:#2F8AD0; --brand-press:#4A9CDB; --brand-soft:#162B3D; --brand-hi:#7CC2F2;
+  --warn:#E0A526; --warn-bg:#3A2F12; --warn-ink:#F3CD7A;
+  --danger:#EE7468; --danger-bg:#3B1D1B; --danger-ink:#F3A49D;
+  --ok:#5CC08A; --ok-bg:#15301F; --ok-ink:#8FD8AE;
+  --kpm-bg:#1D3A57; --kpm-ink:#D3EAFB; --kpm-line:#33597F;
+}
+/* Dark only: header blends in, the logo sits on a small white plate; keypad and code labels get dark versions */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .brandbar{background:var(--surface)} :root:not([data-theme="light"]) .brandbar .apptitle{color:var(--ink)} :root:not([data-theme="light"]) .brandbar .who{color:var(--muted)} :root:not([data-theme="light"]) .logoplate{background:#fff;padding:4px 6px;border-radius:8px} :root:not([data-theme="light"]) .logoplate img{height:34px} }
+:root[data-theme="dark"] .brandbar{background:var(--surface)} :root[data-theme="dark"] .brandbar .apptitle{color:var(--ink)} :root[data-theme="dark"] .brandbar .who{color:var(--muted)} :root[data-theme="dark"] .logoplate{background:#fff;padding:4px 6px;border-radius:8px} :root[data-theme="dark"] .logoplate img{height:34px}
+.kpk.kpm{background:var(--kpm-bg,#DCEBF7);color:var(--kpm-ink,#0B4F80);border-color:var(--kpm-line,#A9CBE6)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .lbl-req{background:#152B42;color:#9CCBF0} :root:not([data-theme="light"]) .lbl-rec{background:#3A2F12;color:#F3CD7A} :root:not([data-theme="light"]) .lbl-calc{background:#15301F;color:#8FD8AE} :root:not([data-theme="light"]) .lbl-mfr{background:#2A2140;color:#C9B5F0} :root:not([data-theme="light"]) .lbl-ahj{background:#3B1D1B;color:#F3A49D} }
+:root[data-theme="dark"] .lbl-req{background:#152B42;color:#9CCBF0} :root[data-theme="dark"] .lbl-rec{background:#3A2F12;color:#F3CD7A} :root[data-theme="dark"] .lbl-calc{background:#15301F;color:#8FD8AE} :root[data-theme="dark"] .lbl-mfr{background:#2A2140;color:#C9B5F0} :root[data-theme="dark"] .lbl-ahj{background:#3B1D1B;color:#F3A49D}
+/* Dark: small blue link text uses the lighter blue (buttons keep --brand) */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .linkbtn{color:var(--brand-hi)} }
+:root[data-theme="dark"] .linkbtn{color:var(--brand-hi)}
+/* Readable "on this phone only" banners (Tasks, Tool sign-out), normal-size filter chips */
+.tskpoc,.tsopoc{background:var(--warn-bg);color:var(--warn-ink);border-left-color:var(--warn)}
+.tskpoc .linkbtn,.tsopoc .linkbtn{color:var(--warn-ink);text-decoration:underline}
+.tskfilters .chip,.tsofilters .chip,.tsochips .chip{font-family:var(--font);font-size:16px;font-weight:600;height:44px;min-width:0;padding:0 14px}
+/* Toolbox source links: the brand blue (the accent variable is the yellow highlight) */
+.tbsrc a{color:var(--brand)}
+/* A solid strip behind the iPhone clock and battery, so content doesn't scroll under them (home-screen mode) */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:15;pointer-events:none}
+/* Appearance choice in Settings */
+.thseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.thseg button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.thseg button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+
+</style>
+<style>/* ---- modules/kbd.css ---- */
+/* Keyboard manager (DEV 0.42.0): while the keyboard is up, popups use the visible area above it, not the full screen */
+html.kbd body.kbon .scrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+html.kbd body.kbon .sheet{max-height:calc(100% - 8px);padding-bottom:16px;animation:none}
+html.kbd body.kbon .sayscrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+html.kbd body.kbon .saybox{max-height:calc(100% - 16px);overflow:auto}
+/* Steps 2 and 3 (DEV 0.43.0): room at the bottom of the page for whichever keyboard is up; bars step aside while
+   typing; messages sit above the keyboard or keypad */
+html.kbd body.kbopen{padding-bottom:calc(var(--room,260px) + 16px)}
+html.kbd body.kbopen .bar,html.kbd body.kbopen .navbar,html.kbd body.kbopen .updbar,html.kbd body.kbopen .wnfoot{display:none}
+html.kbd body.kbon .toast{bottom:calc(var(--kb) + 12px)}
+html.kbd body.kpopen .toast{bottom:calc(var(--room,260px) + 12px)}
+
+</style>
+<style>/* ---- modules/deadlines.css ---- */
+/* Deadline cards (DEV 0.43.0): plain, yellow, orange, red. The tag always says it in words too. */
+:root{--dl-y:#D9A100;--dl-y-bg:#FFF4CC;--dl-y-ink:#5E4500;--dl-o:#E06A00;--dl-o-bg:#FFE6D1;--dl-o-ink:#7A3300;--dl-r:var(--danger);--dl-r-bg:var(--danger-bg);--dl-r-ink:var(--danger-ink, #8E241D)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--dl-y:#E3B53A;--dl-y-bg:#3A3110;--dl-y-ink:#F3D77A;--dl-o:#F0893A;--dl-o-bg:#3D2412;--dl-o-ink:#F6B98A} }
+:root[data-theme="dark"]{--dl-y:#E3B53A;--dl-y-bg:#3A3110;--dl-y-ink:#F3D77A;--dl-o:#F0893A;--dl-o-bg:#3D2412;--dl-o-ink:#F6B98A}
+section.wcard.dl-y{border:2.5px solid var(--dl-y)}
+section.wcard.dl-o{border:2.5px solid var(--dl-o)}
+section.wcard.dl-r{border:3px solid var(--dl-r)}
+.dltag{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.dltag-y{background:var(--dl-y-bg);color:var(--dl-y-ink)}
+.dltag-o{background:var(--dl-o-bg);color:var(--dl-o-ink)}
+.dltag-r{background:var(--dl-r-bg);color:var(--dl-r-ink)}
+.tbwkhead .dltag{margin:0}
+section.wcard.dl-r .btn.primary{background:var(--danger);border-color:var(--danger)}
+section.wcard.dl-r.tbwk .tbwktitle{color:var(--danger)}
+.nxnone{margin:4px 2px 8px}
 
 </style>
 <script>/* ---- modules/dev.js ---- */
@@ -4747,6 +4830,20 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.43.1", date:"2026-12-11",
+    improved:[["Time card on top", "The time card always stays at the top of Home. The toolbox talk and Daily Report cards come next, most urgent first."]] },
+  { v:"0.43.0", date:"2026-12-11",
+    added:[["Deadline colors on Home", "The toolbox talk, Daily Report and time card cards turn yellow, then orange, then red as they come due, and say when: toolbox talk due Friday, Daily Report due 2:00 PM, time card due Monday 9:00 AM. The most urgent one moves to the top, and each goes away once it’s done. The big weekly toolbox talk card is back on Home."]],
+    improved:[["Typing on forms", "The box you’re typing in stays just above the keyboard or the measurement keypad, switching between them doesn’t move the page, and messages show above the keyboard."],
+      ["Adding in pop-ups", "After Add question or Add item, the keyboard stays up and the cursor is back in the box for the next one."],
+      ["Keyboard on the first tap", "New job, Add phase, valve Add another and the keypad’s ABC key bring up the keyboard right away."]] },
+  { v:"0.42.0", date:"2026-12-11",
+    fixed:[["Typing in pop-ups", "When the keyboard is up, pop-ups like Edit questions on the Daily Report, Settings and the valve chart forms move up above it. You can scroll to the last box and see what you type. A pop-up no longer closes by accident when you pull down while typing."]] },
+  { v:"0.41.0", date:"2026-12-11",
+    added:[["Light, Dark or Auto", "Settings, then Appearance. Auto follows your iPhone. Light and Dark stay that way whatever the phone is set to."]],
+    improved:[["Easier-to-read colors", "Softer grays and one clear blue in light mode, a charcoal dark mode instead of near-black, and the logo on a small white plate in dark mode."],
+      ["Status bar", "Screens no longer scroll up behind the clock and battery."]],
+    fixed:[["Dark mode", "Tasks, Tool sign-out and the pressure test calculator no longer show white boxes with light text. The banners on Tasks and Tool sign-out are readable, and their filter buttons are a normal size."]] },
   { v:"0.40.0", date:"2026-12-11",
     added:[
       ["Home, Job, Tools, Me", "Four big buttons along the bottom. Home is today: your job, time card, Daily Report, what needs attention and the tiles you pin. Job has every form for the job you’re on, and you change the job once at the top. Tools has the calculators, sizing and code, and references. Me has your hours, time off, Sent history, Settings and Help."],
@@ -4982,7 +5079,8 @@ function wnSettingsRow(){
   function press(k){
     if (!field) return;
     if (k === "done"){ field.blur(); return; }
-    if (k === "abc"){ const f = field; f.dataset.kpOff = "1"; f.setAttribute("inputmode","text"); hide(); f.blur(); setTimeout(() => f.focus(), 30); return; }
+    if (k === "abc"){ const f = field; f.dataset.kpOff = "1"; f.setAttribute("inputmode","text"); hide(); f.blur();
+      if (window.kbdOn) f.focus(); else setTimeout(() => f.focus(), 30); return; }   // kbdOn (DEV keyboard manager): inside the tap, so iOS opens the keyboard
     const s = field.selectionStart ?? field.value.length, e = field.selectionEnd ?? s;
     if (k === "bs"){ if (s === e && s > 0) field.setRangeText("", s - 1, s, "end"); else field.setRangeText("", s, e, "end"); }
     else if (k === "clr") field.value = "";
@@ -4991,12 +5089,13 @@ function wnSettingsRow(){
     if (navigator.vibrate) try { navigator.vibrate(5); } catch(x){}
   }
   function show(el){ if (!pad) build(); field = el; pad.querySelector(".kplbl").textContent = el.getAttribute("aria-label") || "Quantity"; pad.classList.add("on"); document.body.classList.add("kpopen");
-    requestAnimationFrame(() => { const r = el.getBoundingClientRect(), top = window.innerHeight - pad.offsetHeight - 12; if (r.bottom > top) window.scrollBy(0, r.bottom - top + 8); }); }
+    if (!window.kbdOn) requestAnimationFrame(() => { const r = el.getBoundingClientRect(), top = window.innerHeight - pad.offsetHeight - 12; if (r.bottom > top) window.scrollBy(0, r.bottom - top + 8); }); }
   function hide(){ if (pad) pad.classList.remove("on"); document.body.classList.remove("kpopen"); field = null; }
   /* Phone keyboard (0.39.1, Joe: on Material, going from Size to Description the screen jumped and hid the box).
      While any box has the keypad or keyboard: the bottom bar is hidden and the page keeps the same extra room at
      the bottom (body.kbopen), so switching between keypad and keyboard doesn't shift the page. Once the keyboard
-     has opened, a box that ended up hidden behind it or under the top is moved to the middle of what's visible. */
+     has opened, a box that ended up hidden behind it or under the top is moved to the middle of what's visible.
+     With the DEV keyboard manager (window.kbdOn, modules/kbd.js) that module does all of this instead. */
   const vv = window.visualViewport;
   const typing = el => !!(el && el.matches && el.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=range]):not([type=color])') && !el.readOnly && !el.disabled);
   function settle(el){
@@ -5009,11 +5108,11 @@ function wnSettingsRow(){
     setTimeout(go, 500);
   }
   document.addEventListener("focusin", e => { const el = e.target;
-    if (coarse() && typing(el)) document.body.classList.add("kbopen");
-    if (!el.matches || !el.matches('input[data-keypad="measure"]') || el.dataset.kpOff || !coarse()){ if (field && el !== field) hide(); if (coarse() && typing(el)) settle(el); return; }
+    if (coarse() && typing(el) && !window.kbdOn) document.body.classList.add("kbopen");
+    if (!el.matches || !el.matches('input[data-keypad="measure"]') || el.dataset.kpOff || !coarse()){ if (field && el !== field) hide(); if (coarse() && typing(el) && !window.kbdOn) settle(el); return; }
     el.setAttribute("inputmode","none"); show(el); });
   document.addEventListener("focusout", e => { if (e.target === field) setTimeout(() => { if (document.activeElement !== field) hide(); }, 0);
-    setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove("kbopen"); }, 0); });
+    if (!window.kbdOn) setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove("kbopen"); }, 0); });
   window.kpHide = hide;
 })();
 
@@ -5178,7 +5277,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.40.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.43.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -7414,7 +7513,7 @@ function sheetGestures(sh){
   let y0 = null, dy = 0, drag = false;
   sh.addEventListener("touchstart", e => {
     const t = e.target;
-    if (t.closest("canvas, input, textarea, select, .mxfgrid, .tablewrap")){ y0 = null; return; }
+    if (t.closest("canvas, input, textarea, select, .mxfgrid, .tablewrap") || document.body.classList.contains("kbon")){ y0 = null; return; }   // kbon: keyboard up (DEV keyboard manager)
     // Drag from the handle or title any time; from the content only when it's scrolled to the top.
     drag = !!t.closest(".grab, h2") || sh.scrollTop <= 0;
     y0 = drag ? e.touches[0].clientY : null; dy = 0; sh.style.transition = "none";
@@ -7802,6 +7901,7 @@ function settingsSheet(){
     </div>
     ${first ? "" : `<div class="appver"><span>Pipeline <b>v${APP_VERSION}${window.PIPELINE_DEV ? " DEV" : ""}</b></span><button class="btn ghost" data-act="appupdate">Check for updates</button></div>
     <p class="note" style="margin:6px 0 0">Updating reloads the app. Your saved work stays on this phone.</p>`}
+    ${first || typeof themeSettingsBlock !== "function" ? "" : themeSettingsBlock()}
     ${first || typeof etoSettingsBlock !== "function" ? "" : etoSettingsBlock()}
     ${first || typeof fbSettingsBlock !== "function" ? "" : fbSettingsBlock()}
     ${first ? "" : added + addedPh()}
@@ -7861,7 +7961,7 @@ document.addEventListener("click", e => {
     case "apick": sheet = { type:"apjob" }; renderSheet(); break;
     case "resview": resView = t.dataset.v || null; render(); window.scrollTo(0,0); break;
     case "apset": { const n = applyActiveJob(t.dataset.k); save(); sheet = null; render(); toast(apToast(t.dataset.k, n)); break; }
-    case "newjob": sheet.adding = true; renderSheet(); setTimeout(() => document.getElementById("nj-name")?.focus(), 50); break;
+    case "newjob": { sheet.adding = true; renderSheet(); const f = () => document.getElementById("nj-name")?.focus(); if (window.kbdOn) f(); else setTimeout(f, 50); break; }   // kbdOn: inside the tap so iOS opens the keyboard
     case "canceljob": sheet.adding = false; renderSheet(); break;
     case "savejob": {
       const nm = document.getElementById("nj-name").value.trim(), no = document.getElementById("nj-no").value.trim();
@@ -7937,7 +8037,7 @@ document.addEventListener("click", e => {
       if (s2.valves.some(x => x.no.toUpperCase() === no && x.id !== sheet.id)){ toast(`${no} is already on this sheet.`); break; }
       if (sheet.id){ Object.assign(s2.valves.find(x => x.id === sheet.id), { no, func, loc }); } else s2.valves.push({ id:uid(), no, func, loc });
       save(); const again = t.dataset.next; sheet = again ? { type:"vcvalve", id:null } : null; render(); toast(`${no} saved`);
-      if (again) setTimeout(() => document.getElementById("vc-loc")?.focus(), 80); break; }
+      if (again){ const f = () => document.getElementById("vc-loc")?.focus(); if (window.kbdOn) f(); else setTimeout(f, 80); } break; }
     case "vcdelv": { const s2 = vcSvc(); s2.valves = s2.valves.filter(x => x.id !== sheet.id); save(); sheet = null; render(); toast("Valve deleted"); break; }
     case "vcpv": vcScope = t.dataset.scope; openPreview("vc"); break;
     case "vcclear": { if (Date.now() - vcClearArmed > 4000){ vcClearArmed = Date.now(); toast("Tap again to erase this job’s whole valve chart."); break; }
@@ -8052,7 +8152,7 @@ document.addEventListener("click", e => {
     case "rmphoto": { const ph = photos.splice(+t.dataset.i, 1)[0]; if (ph) URL.revokeObjectURL(ph.url); render(); break; }
     case "clearphotos": photos.forEach(ph => URL.revokeObjectURL(ph.url)); photos = []; render(); break;
     case "sendphotos": sendPhotos(); break;
-    case "newphase": sheet.addingPhase = true; renderSheet(); setTimeout(() => document.getElementById("np-code")?.focus(), 50); break;
+    case "newphase": { sheet.addingPhase = true; renderSheet(); const f = () => document.getElementById("np-code")?.focus(); if (window.kbdOn) f(); else setTimeout(f, 50); break; }
     case "cancelphase": sheet.addingPhase = false; renderSheet(); break;
     case "savephase": {
       const code = document.getElementById("np-code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -11796,6 +11896,245 @@ render = function(){
   return r;
 };
 window.navState = () => ({ from, pinEdit, pins:NV().pins.slice() });   // tests
+})();
+
+</script>
+<script>/* ---- modules/theme.js ---- */
+/* Appearance: Auto (follows the phone), Light or Dark (DEV 0.41.0). Stored as state.settings.theme ("auto" when
+   missing, so nothing to migrate). Applied at load, before the first screen is drawn (this script runs before
+   startup.js), and at once when changed in Settings. Colors themselves are in modules/theme.css. DEV only. */
+(() => {
+const T = () => { const t = state.settings && state.settings.theme; return t === "light" || t === "dark" ? t : "auto"; };
+function apply(){ const t = T(); if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); }
+apply();
+window.themeSettingsBlock = () => `<h3>Appearance</h3><div class="thseg" role="group" aria-label="Appearance">${[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]]
+  .map(([k, l]) => `<button type="button" data-act="themeset" data-k="${k}" aria-pressed="${T() === k}">${l}</button>`).join("")}</div>
+  <p class="note" style="margin:0 0 16px">Auto follows your iPhone’s light or dark setting.</p>`;
+devActs("themeset", (a, el) => { state.settings.theme = el.dataset.k; apply(); save();
+  const y = document.querySelector("#sheet .sheet")?.scrollTop; renderSheet(); const sh = document.querySelector("#sheet .sheet"); if (sh && y != null) sh.scrollTop = y; });
+window.themeState = () => ({ theme:T(), attr:document.documentElement.getAttribute("data-theme") });   // tests
+})();
+
+</script>
+<script>/* ---- modules/kbd.js ---- */
+/* Keyboard manager (DEV 0.42.0 step 1, 0.43.0 steps 2 and 3 of the keyboard and scrolling review; Joe approved
+   12/11, test phone iPhone 17 Pro Max, iOS 26.6.2). One shared answer to "where is the keyboard", for the phone
+   keyboard and the measurement keypad alike. On iPhone the keyboard slides over the page without making it shorter.
+   - Measures the visible area with the browser's visual viewport ONLY while a text box has the cursor, and
+     publishes --kb (keyboard height), --vvh / --vvt (visible height and top) and body.kbon while it's up. iOS 26 can
+     keep reporting a short screen after the keyboard closes (Apple forums 800125, WebKit 297779 / 300523), so
+     closing always clears everything here instead of trusting those numbers.
+   - body.kbopen while any box has the keyboard or the keypad: bottom bars step aside and the page keeps --room
+     at the bottom (the larger of keypad and keyboard while you move between boxes, so switching doesn't jump).
+   - Pop-ups (.scrim / .sheet, Say it) are sized to the visible area while the keyboard is up (kbd.css).
+   - The box with the cursor (with its label) is moved just enough to show it above whichever keyboard is up, in
+     the pop-up or on the page; nothing moves if it's already visible. Messages (.toast) sit above the keyboard.
+   - Keep your place in pop-ups: tapping a button in a pop-up keeps the cursor where it was (no blur), and when the
+     pop-up redraws (Add question, Add item) the same box gets the cursor back, with its caret, in the same tap.
+   - window.kbdOn tells shared code to put the cursor in a box inside the tap itself (New job, Add phase, valve Add
+     another, keypad ABC): iOS only opens the keyboard for focus that happens during the tap.
+   - Swipe-to-close is off while typing (index.html sheetGestures checks body.kbon).
+   Touch screens only; desktop is untouched. DEV only (data-dev-only) = the KBD_ON switch: off in production, where
+   keypad.js keeps its 0.39.1 behavior. */
+(() => {
+if (window.__KBD_OFF) return;
+window.kbdOn = true; document.documentElement.classList.add("kbd");   // kbd.css applies only with this module running
+const vv = window.visualViewport, root = document.documentElement, body = () => document.body;
+const touch = () => window.matchMedia && matchMedia("(pointer:coarse)").matches;
+const TYPING = 'textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=date]):not([type=time]), [contenteditable=true]';
+const PAD = 'input[data-keypad="measure"]';
+const typing = el => !!(el && el.matches && el.matches(TYPING) && !el.readOnly && !el.disabled && el.getAttribute("inputmode") !== "none");
+const anyBox = el => !!(el && el.matches && (typing(el) || el.matches(PAD)));
+const padH = () => { const p = document.querySelector(".kp.on"); return p ? p.offsetHeight : 0; };
+const MIN = 120;   // smaller changes are scrolling noise or a hardware keyboard bar, not a keyboard
+/* the visible area; tests set window.__kbSim = { h: <keyboard height> } because desktop Chromium has no keyboard */
+function area(){
+  if (window.__kbSim) return { top:0, h:window.innerHeight - window.__kbSim.h };
+  return vv ? { top:vv.offsetTop, h:vv.height } : { top:0, h:window.innerHeight };
+}
+let on = false, open = false, room = 0, raf = 0;
+const prop = (k, v) => v == null ? root.style.removeProperty(k) : root.style.setProperty(k, v);
+function grow(px){ if (px > room){ room = px; prop("--room", room + "px"); } }
+function set(){ raf = 0;
+  const a = document.activeElement, t = touch();
+  if (!t || !anyBox(a)){ if (on) kbOff(); if (open) allOff(); return; }
+  if (!open){ open = true; body().classList.add("kbopen"); }
+  const p = padH();
+  if (p){ if (on) kbOff(); grow(p); reveal(a, p); return; }   // measurement keypad
+  const v = area(), kb = Math.max(0, Math.round(window.innerHeight - v.h - v.top));
+  if (kb < MIN){ if (on) kbOff(); return; }   // phone keyboard not up yet: keep the room we had, nothing moves
+  prop("--kb", kb + "px"); prop("--vvh", Math.round(v.h) + "px"); prop("--vvt", Math.round(v.top) + "px");
+  if (!on){ on = true; body().classList.add("kbon"); }
+  grow(kb); reveal(a, kb);
+}
+function kbOff(){ on = false; body().classList.remove("kbon"); ["--kb", "--vvh", "--vvt"].forEach(k => prop(k, null)); }
+function allOff(){
+  open = false; room = 0; body().classList.remove("kbopen"); prop("--room", null);
+  // iOS 26: if the visible area is left shifted after the keyboard closes, nudge the page so fixed bars sit right
+  setTimeout(() => { if (!open && vv && vv.offsetTop > 0 && !document.body.style.position) window.scrollTo(window.scrollX, window.scrollY); }, 300);
+}
+const later = () => { if (!raf) raf = requestAnimationFrame(set); };
+/* move the box (with its label) just enough to show it above the keyboard; nothing moves if it's already visible */
+function reveal(el, kb){
+  if (!el || !el.isConnected) return;
+  const tgt = el.closest(".field, label") || el, r = tgt.getBoundingClientRect(), fr = el.getBoundingClientRect();
+  const box = el.closest(".sheet, .saybox");
+  if (box){ const b = box.getBoundingClientRect(), top = b.top + 8, bottom = Math.min(b.bottom, window.innerHeight - (on ? 0 : kb)) - 12;
+    if (fr.bottom > bottom) box.scrollTop += Math.min(Math.max(r.bottom, fr.bottom) - bottom, r.top - top);
+    else if (r.top < top) box.scrollTop -= top - r.top;
+    return; }
+  const v = area(), top = v.top + 64, bottom = (on ? v.top + v.h : window.innerHeight - kb) - 12;
+  if (fr.bottom > bottom) window.scrollBy(0, Math.min(Math.max(r.bottom, fr.bottom) - bottom, r.top - top));
+  else if (r.top < top) window.scrollBy(0, r.top - top);
+}
+document.addEventListener("focusin", e => { if (anyBox(e.target)) later(); });
+document.addEventListener("focusout", () => setTimeout(later, 0));
+if (vv){ vv.addEventListener("resize", later); vv.addEventListener("scroll", later); }
+window.addEventListener("resize", later);
+
+/* ---------- keep your place in pop-ups ---------- */
+// a tap on a button in a pop-up doesn't take the cursor out of the box you're typing in
+document.addEventListener("mousedown", e => { if (!touch()) return;
+  const a = document.activeElement, t = e.target;
+  if (!typing(a) || !a.closest("#sheet") || !t.closest || !t.closest("#sheet") || t.closest("input, textarea, select, label, canvas")) return;
+  if (t.closest("button, [data-act]")) e.preventDefault(); }, true);
+const mark = el => { let sel;
+  if (el.id) sel = "#" + CSS.escape(el.id);
+  else { const at = [...el.attributes].filter(x => /^data-|^name$/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(""); sel = el.tagName.toLowerCase() + at; }
+  const all = [...document.querySelectorAll("#sheet " + sel)];
+  let s = null, e = null; try { s = el.selectionStart; e = el.selectionEnd; } catch(x){}
+  return { sel, i:Math.max(0, all.indexOf(el)), s, e, len:el.value != null ? el.value.length : 0 }; };
+function restore(m){
+  const el = [...document.querySelectorAll("#sheet " + m.sel)][m.i]; if (!el || !typing(el)) return;
+  el.focus({ preventScroll:true });
+  try { const n = el.value.length, s = n === m.len ? m.s : n, e = n === m.len ? m.e : n; if (s != null) el.setSelectionRange(s, e); } catch(x){}
+  later();
+}
+const baseSheet = renderSheet;
+renderSheet = function(){
+  const a = document.activeElement, m = touch() && typing(a) && a.closest("#sheet") ? mark(a) : null;
+  const r = baseSheet.apply(this, arguments);
+  if (m && sheet) restore(m);
+  return r;
+};
+window.kbdUpdate = () => { cancelAnimationFrame(raf); raf = 0; set(); };   // tests: after setting __kbSim
+window.kbdState = () => ({ on, open, kb:root.style.getPropertyValue("--kb"), room:root.style.getPropertyValue("--room") });
+})();
+
+</script>
+<script>/* ---- modules/deadlines.js ---- */
+/* Deadline cards (DEV 0.43.0, Joe 12/11): the cards on Home get more urgent as their deadline gets close, in one
+   shared pattern, and go away once done. Color always comes with words (tag), for sun, glasses and color blindness.
+   - Weekly toolbox talk (due Friday): the big card is back on Home. Mon-Tue plain "Due Friday", Wed yellow, Thu
+     orange "Due tomorrow", Fri red "Due today", Sat-Sun red "Overdue". Gone from Home once this week's talk is done.
+   - Daily Report (due 2:00 PM on workdays, for people who use it): plain "Due 2:00 PM" until noon, yellow at noon,
+     orange at 1:00, red "Overdue" from 2:00. Not shown on Home once today's is sent, or on weekends and holidays with
+     nothing open. A report from an earlier day that wasn't sent is red. (The Job screen always keeps its card.)
+   - Time card (due Monday 9:00 AM for the week that ended Sunday): this week's card is yellow Friday and orange
+     Saturday and Sunday, "Due Mon 9:00 AM". If last week's wasn't sent, a red card for it shows first: "Due today
+     9:00 AM" on Monday morning, "Overdue" after. Gone once sent.
+   - Time card always on top (Joe 12/11; last week's unsent one first), then the rest, most urgent first. The matching Needs attention lines (tb-week, tc-week, tc-last, dr-today, dr-old) come
+     off the list while the cards cover them.
+   Uses Smart Home (shItems, shDRSent), the weekly toolbox (tbWeekStatus, tbWeeklyHome) and the Daily Report
+   (drToday, drStatusKey). Colors and data are unchanged; nothing is stored. DEV only (data-dev-only). */
+(() => {
+if (window.__DL_OFF) return;   // tests of the pre-0.43 Home (tests/navoff)
+const W = { calm:0, y:1, o:2, r:3 };
+const HOL = d => typeof holidayOn === "function" && !!holidayOn(d);
+const workday = d => { const x = parse(d).getDay(); return x >= 1 && x <= 5 && !HOL(d); };
+const shDay = d => parse(d).toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
+const tag = (lv, text) => `<span class="dltag dltag-${lv}">${text}</span>`;
+const drUsed = () => (state.dailyHistory || []).length || state.dailyDraft;
+const drSent = r => typeof shDRSent === "function" ? shDRSent(r) : !!(r && !["none", "draft", "ready"].includes(drStatusKey(r)));
+
+/* ---------- levels ---------- */
+function toolbox(now){
+  if (typeof tbWeekStatus !== "function" || typeof TB_WEEKLY_ON === "undefined" || !TB_WEEKLY_ON) return null;
+  const s = tbWeekStatus(now); if (!s.topic || s.done) return null;
+  const d = now.getDay();   // 0 Sun ... 6 Sat
+  if (s.overdue || d === 6 || d === 0) return { lv:"r", text:"Overdue" };
+  return d === 5 ? { lv:"r", text:"Due today" } : d === 4 ? { lv:"o", text:"Due tomorrow" } : d === 3 ? { lv:"y", text:"Due Friday" } : { lv:"calm", text:"Due Friday" };
+}
+function daily(now){
+  if (typeof drToday !== "function" || !drUsed()) return null;
+  const today = ymd(now), r = drToday();
+  if (r && r.date < today && !drSent(r) && typeof drHasContent === "function" && drHasContent(r)) return { lv:"r", text:`Not sent · ${shDay(r.date)}` };
+  const mine = r && r.date === today ? r : null;
+  if (mine && drSent(mine)) return { hide:true };
+  if (!workday(today)) return mine ? { lv:"calm", text:"Not sent" } : { hide:true };
+  const h = now.getHours();
+  return h >= 14 ? { lv:"r", text:"Overdue · due 2:00 PM" } : h >= 13 ? { lv:"o", text:"Due 2:00 PM" } : h >= 12 ? { lv:"y", text:"Due 2:00 PM" } : { lv:"calm", text:"Due 2:00 PM" };
+}
+function timecard(now){
+  const cw = state.weeks[todayWE], d = now.getDay();
+  if (cw && cw.sentAt) return null;
+  return d === 5 ? { lv:"y", text:"Due Mon 9:00 AM" } : d === 6 || d === 0 ? { lv:"o", text:"Due Mon 9:00 AM" } : null;
+}
+function lastWeek(now){
+  const lastWE = ymd(addDays(parse(todayWE), -7)), lw = state.weeks[lastWE];
+  const hrs = lw ? sum(lw.lines.map(l => sum(l.h))) : 0;
+  if (!lw || !(hrs > 0) || lw.sentAt) return null;
+  const before9 = now.getDay() === 1 && now.getHours() < 9;
+  return { lv:"r", text:before9 ? "Due today 9:00 AM" : "Overdue", we:lastWE, hrs };
+}
+
+/* ---------- decorate ---------- */
+function mark(card, l){
+  if (!card || !l) return;
+  card.classList.add("dlcard", "dl-" + l.lv); card.dataset.dl = l.lv;
+  const lbl = card.querySelector(".wlbl, .tbwkhead > span:first-child");
+  const tg = card.querySelector(".tbwktag");
+  if (tg){ tg.className = "tbwktag dltag dltag-" + l.lv; tg.textContent = l.text; }   // toolbox card: its own tag becomes the deadline tag
+  else if (lbl) lbl.insertAdjacentHTML("afterend", tag(l.lv, l.text));
+}
+function home(){
+  const main = document.querySelector("main.homewrap"); if (!main) return;
+  const now = new Date(), cards = [];
+  // time card (this week)
+  const tc = [...main.querySelectorAll(":scope > section.wcard")].find(s => s.querySelector(".whrs") && !s.classList.contains("drcard"));
+  if (tc){ mark(tc, timecard(now)); cards.push(tc); }
+  // last week's time card
+  const lw = lastWeek(now);
+  if (lw){ const h = `<section class="wcard dlcard dl-r" data-dl="r" data-dlid="tc-last"><div class="wtop"><div><div class="wlbl">Time card, week ending ${esc(shDay(lw.we))}</div>${tag("r", lw.text)}
+      <div class="whrs">${fmt(lw.hrs)}<small>hrs</small></div></div><span class="pill warn">Not sent</span></div>
+      <button class="btn primary" data-act="nxgo" data-go="time-last">Review and send</button></section>`;
+    (tc || main.firstElementChild).insertAdjacentHTML(tc ? "beforebegin" : "afterend", h);
+    cards.push(main.querySelector('[data-dlid="tc-last"]')); }
+  // Daily Report
+  const dr = main.querySelector(":scope > section.drcard");
+  if (dr){ const l = daily(now); if (l && l.hide) dr.remove(); else { mark(dr, l); cards.push(dr); } }
+  // weekly toolbox talk: the big card is back on Home until it's done
+  const tl = toolbox(now);
+  if (tl && typeof tbWeeklyHome === "function"){ const at = cards[cards.length - 1] || tc;
+    const h = tbWeeklyHome({}); if (h && at){ at.insertAdjacentHTML("afterend", h); const t = at.nextElementSibling; mark(t, tl); cards.push(t); } }
+  // most urgent first, in the place the first card was
+  const live = cards.filter(c => c && c.isConnected); if (live.length < 2) return;
+  const anchor = document.createComment("dl"); live[0].before(anchor);
+  const isTc = c => c === tc || c.dataset.dlid === "tc-last";   // Joe 12/11: time card always on top (last week's first), the rest by urgency
+  live.map((c, i) => [c, i]).sort((a, b) => (isTc(b[0]) - isTc(a[0])) || (isTc(a[0]) ? (a[0].dataset.dlid === "tc-last" ? -1 : b[0].dataset.dlid === "tc-last" ? 1 : 0) : 0)
+    || (W[b[0].dataset.dl || "calm"] - W[a[0].dataset.dl || "calm"]) || a[1] - b[1]).forEach(([c]) => anchor.before(c));
+  anchor.remove();
+}
+/* Job screen: the Daily Report card shows its deadline too (never hidden there) */
+function job(){ const dr = document.querySelector("main .navsec .drcard"); if (!dr) return; const l = daily(new Date()); if (l && !l.hide) mark(dr, l); }
+
+/* Needs attention: the lines the cards cover come off (same list and markup as Smart Home's, filtered) */
+const COVERED = ["tb-week", "tc-week", "tc-last", "dr-today", "dr-old"];
+if (typeof window.renderAttention === "function" && typeof window.shItems === "function"){
+  window.renderAttention = function(){
+    const items = window.shItems().filter(x => !COVERED.includes(x.id)), more = typeof shMore !== "undefined" && shMore, max = typeof SH_SHOW !== "undefined" ? SH_SHOW : 4;
+    const shown = more ? items : items.slice(0, max), wrap = typeof fxLeft === "function" ? fxLeft() : 0;
+    const row = x => `<button class="nxrow nx-${x.rank}" data-act="nxgo" data-go="${esc(x.go)}" data-id="${esc(x.id)}"><span class="nxic">${x.icon}</span>
+      <span class="nxtx"><b>${esc(x.title)}</b><small>${esc(x.why)}</small></span><span class="nxchev" aria-hidden="true">›</span></button>`;
+    return `<section class="hsec nxsec"><h2>Needs attention</h2>${shown.map(row).join("")}
+      ${items.length > max ? `<button class="linkbtn nxmore" data-act="nxmore" aria-expanded="${more}">${more ? "Show less" : `Show ${items.length - shown.length} more`}</button>` : ""}
+      ${items.length ? "" : `<p class="note nxnone">Nothing else needs you right now.</p>`}
+      <button class="linkbtn nxwrap" data-act="nxgo" data-go="friday">Week wrap-up${wrap ? ` · ${wrap} left` : ""} ›</button></section>`;
+  };
+}
+const baseRender = render;
+render = function(){ const r = baseRender.apply(this, arguments); if (tab === "home") home(); else if (tab === "job") job(); return r; };
+window.dlLevels = () => { const n = new Date(); return { toolbox:toolbox(n), daily:daily(n), timecard:timecard(n), lastWeek:lastWeek(n) }; };   // tests
 })();
 
 </script>
