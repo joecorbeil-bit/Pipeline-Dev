@@ -130,6 +130,7 @@ main.wrap{margin-top:0}
 .hk-tm{background:#2E8B57}.hk-vc{background:#B23A6B}.hk-mat{background:#D9731F}.hk-photos{background:#6B4FA0}
 .hb{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .hb b{font-size:16px}.hb span{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hb small{font-size:12px;color:var(--muted)}
+.toolgroup .hb span{white-space:normal}   /* 0.39.1: calculator descriptions wrap instead of being cut off */
 .vrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:none;border-top:1px solid var(--line);padding:10px 2px;color:var(--ink)}
 .vrow:first-child{border-top:none}
 .vrow > b{flex:none;min-width:64px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:20px}
@@ -644,6 +645,7 @@ input,textarea,select{font-size:max(16px,1em)}
 .tbsoloack[aria-checked="true"] .tbbox{background:var(--brand)}
 .tbsolodone{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ok)}
 .tbsolodone .twh{color:var(--ink);margin:6px 0 2px}
+.wcard.tbweek[hidden]{display:none}   /* 0.39.1: the old "This week’s talk" card showed under the weekly card */
 
 </style>
 <style>/* ---- modules/keypad.css ---- */
@@ -657,7 +659,8 @@ input,textarea,select{font-size:max(16px,1em)}
 .kpk.kpf{font-size:14px;font-weight:700;background:var(--sunk)}
 .kpk.kpclr{font-size:14px;font-weight:700;background:var(--danger-bg);color:var(--danger-ink);border:0}
 .kpk.kpdone{font-size:16px;font-weight:700;background:var(--brand);color:#fff;border:0}
-body.kpopen{padding-bottom:260px}
+body.kpopen,body.kbopen{padding-bottom:260px}
+body.kbopen .bar{display:none}   /* phone keyboard up: no bottom bar over the box you're typing in (0.39.1) */
 
 </style>
 <style>/* ---- modules/desktop.css ---- */
@@ -1098,6 +1101,86 @@ body.sayopen{overflow:hidden}
 .tsowrap .two>.field{min-width:0}
 
 </style>
+<style>/* ---- modules/tasks.css ---- */
+/* Tasks (DEV 0.39.0). Big tap targets for one-handed use with gloves. */
+.tskwrap .twh{margin:4px 0 8px}
+.tskpoc{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--sunk);border-left:4px solid var(--warn,#F2B233)}
+.tskfilters{flex-wrap:wrap;margin:0 0 10px}.tskfilters .chip{min-height:44px}.tskfilters .chip b{margin-left:4px}
+.tskadd{width:100%;min-height:56px;font-size:18px;margin:4px 0 8px}
+.tskbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.tskbar .btn{min-height:48px}
+.tskgrp{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);overflow:hidden}
+.tskgh{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 14px;border:0;background:var(--sunk);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tskgh b{font-size:17px;flex:1;overflow-wrap:anywhere}.tskgh i{font-style:normal;font-size:18px;width:20px;text-align:center}
+.tskrow{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.tskrow:first-of-type{border-top:0}
+.tskchk{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:8px 4px 8px 10px;border-radius:50%;border:2.5px solid var(--muted,#8a94a3);background:transparent;color:transparent;cursor:pointer}
+.tskchk[aria-pressed=true]{background:var(--ok,#1B7A3D);border-color:var(--ok,#1B7A3D);color:#fff}
+.tskchk.sm{width:36px;height:36px;margin:0}
+.tskbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:60px;padding:10px 14px 10px 6px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tskbody b{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.tskrow.done .tskbody b{text-decoration:line-through;color:var(--muted,#667)}
+.tskmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.tskwho,.tskcl{color:var(--muted,#667)}
+.pill.ok{background:rgba(27,122,61,.14);color:var(--ok,#1B7A3D)}
+.tskempty{margin:10px 14px}
+.tskaddin{display:block;width:100%;min-height:48px;padding:0 14px;text-align:left;border-top:1px solid var(--line)}
+.tskchips{flex-wrap:wrap;margin:4px 0 12px}.tskchips .chip{min-height:48px;padding:0 14px}
+.tsknote{margin:-4px 0 12px;font-size:13px}
+.tskcls{margin:4px 0 12px}
+.tskci{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tskci .in{flex:1;min-width:0;min-height:44px}
+.tskci.done .in{text-decoration:line-through;color:var(--muted,#667)}
+.tskci.add .btn{min-height:44px;min-width:72px}
+.tskci .x,.tskbk .x{flex:0 0 auto;width:44px;height:44px;font-size:22px}
+.tskcam{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;margin:6px 0 12px}
+.tskph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.tskph figure{position:relative;margin:0;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--sunk)}
+.tskph img{width:100%;height:100%;object-fit:cover}.tskph .x{position:absolute;top:4px;right:4px}
+.tskwrap .bigbtn{width:100%;min-height:56px;font-size:18px;margin:12px 0}
+.tskstamp{font-size:13px}
+.tskdel{width:100%;min-height:48px;margin:6px 0 18px}
+.tskbk{display:flex;align-items:center;gap:6px;margin:0 0 8px}.tskbk .in{flex:1;min-width:0;min-height:48px}
+.tskbk .btn{min-width:48px;min-height:48px;padding:0}.tskbk.add .btn{min-width:72px}
+.tskwrap input[type=date]{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+.tskwrap .two>.field{min-width:0}
+/* Daily Report task pickers */
+.tskdrlink{display:block;min-height:44px;text-align:left;margin:2px 0 4px}
+.tskpk{margin:8px 0;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.tskpk>b{display:block;margin:6px 0}
+.tskpick{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tskpick .tskchk{color:transparent}
+.tskpick.on .tskchk{background:var(--ok,#1B7A3D);border-color:var(--ok,#1B7A3D);color:#fff}
+.tskpick>span:last-child{display:flex;flex-direction:column;min-width:0}.tskpick b{overflow-wrap:anywhere}.tskpick small{color:var(--muted,#667)}
+.tskpick[disabled]{opacity:.5}
+.tskpkbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tskpkbar .btn{min-height:52px}
+
+</style>
+<style>/* ---- modules/nav.css ---- */
+/* Navigation (DEV 0.40.0): bottom buttons Home / Job / Tools / Me, big enough for gloves. */
+.navbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:0 6px env(safe-area-inset-bottom,0px);box-shadow:0 -2px 10px rgba(0,20,59,.06)}
+.navbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border:0;border-top:4px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.navbtn[aria-current=page]{color:var(--brand);border-top-color:var(--brand);font-weight:700}
+body.hasnav{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.kbopen .navbar{display:none}
+body.desk .navbar{left:232px}
+.navpins h2{display:flex;align-items:baseline;justify-content:space-between}
+.navpins h2 .linkbtn{font-size:15px;min-height:44px;padding:0 4px}
+.navjob{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:10px 14px;border:0;border-radius:14px;background:#00143B;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.navjob>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}
+.navjob small{font-size:13px;color:#BFD3EA}.navjob b{font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.navjob.none{background:var(--brand)}.navjob.none small{color:#E3F0FA}
+.navchg{flex:none;border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px}
+.navsec .drcard{margin:0 0 10px}
+.navfoot{font-size:14px}
+.navhub .homever{margin-top:18px}
+.navpinlist{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.navpin{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer}
+.navpinchk{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--muted);font-weight:800}
+.navpin.on{border-color:var(--brand)}.navpin.on .navpinchk{background:var(--brand);border-color:var(--brand);color:#fff}
+.navhub .bigbtn{width:100%;min-height:56px;font-size:18px;margin:12px 0}
+.navsec .hb span{white-space:normal}
+.navsec .etohome,.navsec .mncard{margin-bottom:12px}
+
+</style>
 <script>/* ---- modules/dev.js ---- */
 /* DEV safeguards. Remove this one <script> tag (and rebuild) to make a production build.
    While present: isolated storage, DEV banner and title, TEST- file names, page stamps, "Test:" history labels
@@ -1367,14 +1450,15 @@ function renderDaily(){
   ${drSec("Work logs", d.logs.map((l,i) => `<div class="drcardin"><div class="drrowh"><b>Log ${i+1}</b><button class="linkbtn" data-act="drremove" data-list="logs" data-i="${i}">Remove</button></div>
       <div class="two">${drIn(`logs.${i}.trade`,"Trade / crew",{ph:"Pipefitters"})}${drIn(`logs.${i}.area`,"Area / room",{ph:"Mech room 101"})}</div>
       <div class="three">${drPhaseSel(`logs.${i}.phase`, l.phase)}${drIn(`logs.${i}.workers`,"Workers",{mode:"numeric"})}${drIn(`logs.${i}.hours`,"Labor hrs",{mode:"decimal"})}</div>
-      ${drIn(`logs.${i}.work`,"Work performed",{area:true})}</div>`).join("") + `<div class="drbtns"><button class="addphase" data-act="draddlog">+ Work log</button>${hist.length ? `<button class="addphase" data-act="drcopylogs">Copy logs from last report</button>` : ""}</div><p class="note" style="margin:6px 0 0">Total labor: <b>${drFmtN(drHrs(d))} hrs</b></p>`)}
+      ${drIn(`logs.${i}.work`,"Work performed",{area:true})}</div>`).join("") + `<div class="drbtns"><button class="addphase" data-act="draddlog">+ Work log</button>${hist.length ? `<button class="addphase" data-act="drcopylogs">Copy logs from last report</button>` : ""}</div>${typeof tskDrLogBtn === "function" ? tskDrLogBtn(d) : ""}<p class="note" style="margin:6px 0 0">Total labor: <b>${drFmtN(drHrs(d))} hrs</b></p>`)}
   ${typeof drSubSection === "function" ? drSubSection(d) : ""}
   ${drSec("Delays and hold-ups", d.delays.map((x,i) => `<div class="drcardin"><div class="drrowh"><b>Delay ${i+1}</b><button class="linkbtn" data-act="drremove" data-list="delays" data-i="${i}">Remove</button></div>
       ${drIn(`delays.${i}.cause`,"What happened",{area:true,rows:2})}<div class="two">${drIn(`delays.${i}.area`,"Location")}${drIn(`delays.${i}.impact`,"Labor hrs affected",{mode:"decimal"})}</div>
-      <div class="two">${drIn(`delays.${i}.party`,"Responsible party",{ph:"GC, owner, other trade"})}${drIn(`delays.${i}.status`,"Status",{ph:"Open"})}</div>${drIn(`delays.${i}.action`,"Who was notified / action taken",{area:true,rows:2})}</div>`).join("") + `<button class="addphase" data-act="dradddelay">+ Delay</button>`)}
+      <div class="two">${drIn(`delays.${i}.party`,"Responsible party",{ph:"GC, owner, other trade"})}${drIn(`delays.${i}.status`,"Status",{ph:"Open"})}</div>${drIn(`delays.${i}.action`,"Who was notified / action taken",{area:true,rows:2})}${typeof tskDrDelayBtn === "function" ? tskDrDelayBtn(d, x) : ""}</div>`).join("") + `<button class="addphase" data-act="dradddelay">+ Delay</button>`)}
   ${drSec("Daily questions", d.survey.map((s,i) => `<div class="drq"><div class="drqq">${esc(s.q)}</div><div class="drqa">${["Yes","No","N/A"].map(a => `<button class="chip" data-act="drans" data-i="${i}" data-v="${a}" aria-pressed="${s.answer === a}">${a}</button>`).join("")}</div>
       ${s.answer === "Yes" || s.note ? drIn(`survey.${i}.note`,"Details",{area:true,rows:2}) : ""}</div>`).join(""), `<button class="linkbtn" style="float:right;font-size:13px" data-act="drqedit">Edit questions</button>`)}
-  ${drSec("Notes and look-ahead", drIn("notes","General notes",{area:true}) + drIn("safety","Safety observations",{area:true,rows:2}) + drIn("quality","Quality observations",{area:true,rows:2}) + drIn("tomorrow","Planned work tomorrow",{area:true,rows:2}))}
+  ${drSec("Notes and look-ahead", drIn("notes","General notes",{area:true}) + drIn("safety","Safety observations",{area:true,rows:2}) + drIn("quality","Quality observations",{area:true,rows:2}) + drIn("tomorrow","Planned work tomorrow",{area:true,rows:2}) + (typeof tskDrTomorrow === "function" ? tskDrTomorrow(d) : ""))}
+  ${typeof tskDrSection === "function" ? tskDrSection(d) : ""}
   ${typeof tbDrSection === "function" ? tbDrSection(d) : ""}
   ${drSec("Photos", `<div class="drphotos" id="drphotos">${d.photos.map(p => `<div class="drph"><img data-drp="${esc(p.id)}" alt="${esc(p.caption || "Report photo")}"><input class="in" data-dr="photocap.${esc(p.id)}" value="${esc(p.caption)}" placeholder="Caption"><button class="x" data-act="drphotodel" data-id="${esc(p.id)}" aria-label="Remove photo">×</button></div>`).join("")}</div>
       <div class="pbtns"><label class="btn primary pbtn"><input id="dr-cam" type="file" accept="image/*" capture="environment" class="sr">Take photo</label><label class="btn ghost pbtn"><input id="dr-files" type="file" accept="image/*" multiple class="sr">Photo library</label></div>`)}
@@ -1609,6 +1693,7 @@ async function buildDailyPdf(d){
   noteSec("Site Safety Observations", d.safety, stamp(d.stamps.safety));
   noteSec("Quality Control Observations", d.quality, stamp(d.stamps.quality));
   noteSec("Planned Work Tomorrow", d.tomorrow, stamp(d.stamps.tomorrow));
+  if (typeof tskDrPdf === "function") tskDrPdf(d, head, tbl);   // optional task list (DEV 0.39.0); no section unless picked
   // ---- toolbox talks the foreman chose to include (recorded on this phone) ----
   if (typeof tbDrPdfRows === "function" && (d.toolbox || []).length){ head("Toolbox Talks");
     tbl(["Topic","Time","Supervisor","Attendees","Document"], tbDrPdfRows(d), [null,54,110,56,104], { columnStyles:{ 1:{ cellWidth:54 }, 2:{ cellWidth:110 }, 3:{ cellWidth:56, halign:"center" }, 4:{ cellWidth:104 } } }); }
@@ -1926,6 +2011,7 @@ const DOC_JSON = {
           workers:jNum(l.workers), laborHours:jNum(l.hours), description:jTxt(l.work) })),
         totalLaborHours:drHrs(d), totalWorkers:d.logs.reduce((t, l) => t + (jNum(l.workers) || 0), 0),
         ...(typeof drSubJson === "function" ? { subcontractorLogs:drSubJson(d, jId, jTxt, jNum) } : {}),
+        ...(typeof tskDrJson === "function" && d.taskList ? { tasks:tskDrJson(d, jTxt) } : {}),
         delays:(d.delays || []).filter(x => x.area || x.cause || x.impact || x.party || x.action).map((x, i) => ({ id:jId(x), area:jTxt(x.area), cause:jTxt(x.cause), responsibleParty:jTxt(x.party), impact:jTxt(x.impact),
           correctiveAction:jTxt(x.action), status:jTxt(x.status), lostLaborHours:null, category:null, recurringIssueId:null })),
         questionnaire:(d.survey || []).map((q, i) => ({ id:`q${i + 1}`, question:q.q || null, answer:jTxt(q.answer), note:jTxt(q.note), answeredBy:jTxt(q.by), answeredAt:jIso(q.at) })),
@@ -4661,6 +4747,21 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.40.0", date:"2026-12-11",
+    added:[
+      ["Home, Job, Tools, Me", "Four big buttons along the bottom. Home is today: your job, time card, Daily Report, what needs attention and the tiles you pin. Job has every form for the job you’re on, and you change the job once at the top. Tools has the calculators, sizing and code, and references. Me has your hours, time off, Sent history, Settings and Help."],
+      ["Pinned on Home", "Pick up to 6 forms or tools to keep on Home. Me, then Pinned on Home, or Edit next to Pinned."]],
+    improved:[["Back buttons", "A form’s back button takes you to the screen you opened it from: Home, Job, Tools or Me."]] },
+  { v:"0.39.1", date:"2026-12-10",
+    fixed:[
+      ["Typing on forms", "Going from a Qty or Size box to a Description box no longer makes the screen jump. The box you’re typing in stays in view, and the bottom buttons step aside while the keyboard is open."],
+      ["Toolbox Talks", "This week’s talk shows once at the top instead of twice."],
+      ["Calculators", "Each calculator’s description shows in full."]],
+    improved:[["Clear this week", "Moved from Settings to the bottom of the time card, where it clears the week you’re looking at. It now asks for a second tap."]] },
+  { v:"0.39.0", date:"2026-12-10",
+    added:[
+      ["Tasks", "A new Home tile for planning a job, like Microsoft Planner. Group a job’s tasks in your own buckets, then give each task a status, priority, due date, who it’s for, a checklist, notes and photos. Big list rows: tap the circle to mark a task done. Filter by Mine, Due this week and Overdue. Print / send makes a task list PDF. For now tasks are on this phone only."],
+      ["Tasks on the Daily Report", "Turn tasks you finished today into work logs, add open tasks to Planned work tomorrow, make a follow-up task from a delay in one tap, and add an optional task list to the report PDF. Nothing is added until you pick it."]] },
   { v:"0.38.3", date:"2026-12-08",
     fixed:[["Sample tools", "Sample tools now show up on phones that opened Tool sign-out before the samples were added."]] },
   { v:"0.38.2", date:"2026-12-08",
@@ -4892,10 +4993,27 @@ function wnSettingsRow(){
   function show(el){ if (!pad) build(); field = el; pad.querySelector(".kplbl").textContent = el.getAttribute("aria-label") || "Quantity"; pad.classList.add("on"); document.body.classList.add("kpopen");
     requestAnimationFrame(() => { const r = el.getBoundingClientRect(), top = window.innerHeight - pad.offsetHeight - 12; if (r.bottom > top) window.scrollBy(0, r.bottom - top + 8); }); }
   function hide(){ if (pad) pad.classList.remove("on"); document.body.classList.remove("kpopen"); field = null; }
+  /* Phone keyboard (0.39.1, Joe: on Material, going from Size to Description the screen jumped and hid the box).
+     While any box has the keypad or keyboard: the bottom bar is hidden and the page keeps the same extra room at
+     the bottom (body.kbopen), so switching between keypad and keyboard doesn't shift the page. Once the keyboard
+     has opened, a box that ended up hidden behind it or under the top is moved to the middle of what's visible. */
+  const vv = window.visualViewport;
+  const typing = el => !!(el && el.matches && el.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=range]):not([type=color])') && !el.readOnly && !el.disabled);
+  function settle(el){
+    let done = false;
+    const go = () => { if (done || document.activeElement !== el) return; done = true;
+      const r = el.getBoundingClientRect(), top = vv ? vv.offsetTop : 0, kp = pad && pad.classList.contains("on") ? pad.offsetHeight : 0;
+      const h = (vv ? vv.height : window.innerHeight) - kp;
+      if (r.top < top + 60 || r.bottom > top + h - 12) window.scrollBy(0, (r.top + r.height / 2) - (top + h / 2)); };
+    if (vv){ const f = () => { vv.removeEventListener("resize", f); setTimeout(go, 80); }; vv.addEventListener("resize", f); setTimeout(() => vv.removeEventListener("resize", f), 900); }
+    setTimeout(go, 500);
+  }
   document.addEventListener("focusin", e => { const el = e.target;
-    if (!el.matches || !el.matches('input[data-keypad="measure"]') || el.dataset.kpOff || !coarse()){ if (field && el !== field) hide(); return; }
+    if (coarse() && typing(el)) document.body.classList.add("kbopen");
+    if (!el.matches || !el.matches('input[data-keypad="measure"]') || el.dataset.kpOff || !coarse()){ if (field && el !== field) hide(); if (coarse() && typing(el)) settle(el); return; }
     el.setAttribute("inputmode","none"); show(el); });
-  document.addEventListener("focusout", e => { if (e.target === field) setTimeout(() => { if (document.activeElement !== field) hide(); }, 0); });
+  document.addEventListener("focusout", e => { if (e.target === field) setTimeout(() => { if (document.activeElement !== field) hide(); }, 0);
+    setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove("kbopen"); }, 0); });
   window.kpHide = hide;
 })();
 
@@ -5060,7 +5178,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.38.3";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.40.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -5164,6 +5282,7 @@ function render(){
     html += `<div class="daytitle">${longDate(dates[dayIdx]).replace(/, \d{4}$/,"")}<small>${fmt(dayTotal(dayIdx))} hrs this day</small></div>`;
     html += jobCards.map(g => jobCard(g)).join("") + pto;
   }
+  if (w.lines.length) html += `<button class="linkbtn" style="display:block;margin:18px auto 0;min-height:44px;color:var(--danger)" data-act="clearweek">Clear this week</button>`;   // 0.39.1: was in Settings
   html += `</main>
   <nav class="bar"><div class="wrap">
     <button class="btn ghost" data-act="add">+ Job</button>
@@ -7075,6 +7194,27 @@ const ICONS = {
   tools:`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l14-14 4 4-14 14H3z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>`,
   chev:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`
 };
+/* Home's Field operations tiles, by key, in Home order (0.40.0: the DEV navigation reuses them on Job and Pinned). */
+function fieldTiles(){
+  const pj = jobOf(state.photo && state.photo.job);
+  const tmd0 = state.tm;
+  const tmSt = !tmHasContent(tmd0) ? "" : tmd0.sig ? `<span class="pill warn">Signed</span>` : `<span class="pill">Draft</span>`;
+  const matOpen = ["req","ret"].filter(m => { const d = state.mat && state.mat[m]; return d && d.lines.some(l => l.desc.trim()) && !d.sentAt; }).length;
+  const vcN = state.vcJob && jobOf(state.vcJob) && (state.vcs||{})[state.vcJob] ? state.vcs[state.vcJob].services.reduce((t,x) => t + x.valves.length, 0) : 0;
+  const t = {
+    photos:`<button class="ftile" data-act="tab" data-t="photos"><span class="ftop">${ICONS.photos}${pj ? `<span class="pill">${esc(pj.no || pj.name)}</span>` : ""}</span><b>Job photos</b></button>`,
+    tm:`<button class="ftile" data-act="tab" data-t="tm"><span class="ftop">${ICONS.tm}${tmSt}</span><b>T&amp;M slip</b></button>`,
+    mat:`<button class="ftile" data-act="tab" data-t="mat"><span class="ftop">${ICONS.mat}${matOpen ? `<span class="pill warn">${matOpen} not sent</span>` : ""}</span><b>Material management</b></button>`,
+    vc:`<button class="ftile" data-act="tab" data-t="vc"><span class="ftop">${ICONS.vc}${vcN ? `<span class="pill">${esc(jobOf(state.vcJob).no || jobOf(state.vcJob).name)}: ${vcN}</span>` : ""}</span><b>Valve charts</b></button>`,
+    tests:typeof twHome === "function" ? twHome() : "",
+    toolbox:typeof tbHome === "function" ? tbHome() : "",
+    scan:window.scHome ? scHome() : "",
+    qr:window.qrHome ? qrHome() : "",
+    tso:window.tsoHome ? tsoHome() : "",
+    tasks:window.tskHome ? tskHome() : "" };
+  Object.keys(t).forEach(k => { if (!t[k]) delete t[k]; });
+  return t;
+}
 function renderHome(){
   const cw = state.weeks[todayWE] || { lines:[], sentAt:null };
   const dayH = DAYS.map((_, i) => sum(cw.lines.map(l => l.h[i] || 0)));
@@ -7082,11 +7222,6 @@ function renderHome(){
   const lastWE = ymd(addDays(parse(todayWE), -7)), lw = state.weeks[lastWE];
   const lastUnsent = !window.renderAttention && lw && lw.lines.some(l => sum(l.h) > 0) && !lw.sentAt;
   const status = cw.sentAt ? `<span class="pill ok">Sent</span>` : hrs ? `<span class="pill warn">Not sent</span>` : `<span class="pill">No hours yet</span>`;
-  const pj = jobOf(state.photo && state.photo.job);
-  const tmd0 = state.tm, tmj = tmd0 && jobOf(tmd0.job);
-  const tmSt = !tmHasContent(tmd0) ? "" : tmd0.sig ? `<span class="pill warn">Signed</span>` : `<span class="pill">Draft</span>`;
-  const matOpen = ["req","ret"].filter(m => { const d = state.mat && state.mat[m]; return d && d.lines.some(l => l.desc.trim()) && !d.sentAt; }).length;
-  const vcN = state.vcJob && jobOf(state.vcJob) && (state.vcs||{})[state.vcJob] ? state.vcs[state.vcJob].services.reduce((t,x) => t + x.valves.length, 0) : 0;
   const recent = (state.hist || []).slice(0, 3);
   document.getElementById("app").innerHTML = `${brandbar()}
   <main class="wrap homewrap">
@@ -7104,15 +7239,7 @@ function renderHome(){
     ${window.renderAttention ? renderAttention() : typeof tbWeeklyHome === "function" ? tbWeeklyHome({ home:true }) : ""}
     <section class="hsec hs-field"><h2>Field operations</h2>
       <div class="grid2">
-        <button class="ftile" data-act="tab" data-t="photos"><span class="ftop">${ICONS.photos}${pj ? `<span class="pill">${esc(pj.no || pj.name)}</span>` : ""}</span><b>Job photos</b></button>
-        <button class="ftile" data-act="tab" data-t="tm"><span class="ftop">${ICONS.tm}${tmSt}</span><b>T&amp;M slip</b></button>
-        <button class="ftile" data-act="tab" data-t="mat"><span class="ftop">${ICONS.mat}${matOpen ? `<span class="pill warn">${matOpen} not sent</span>` : ""}</span><b>Material management</b></button>
-        <button class="ftile" data-act="tab" data-t="vc"><span class="ftop">${ICONS.vc}${vcN ? `<span class="pill">${esc(jobOf(state.vcJob).no || jobOf(state.vcJob).name)}: ${vcN}</span>` : ""}</span><b>Valve charts</b></button>
-        ${typeof twHome === "function" ? twHome() : ""}
-        ${typeof tbHome === "function" ? tbHome() : ""}
-        ${window.scHome ? scHome() : ""}
-        ${window.qrHome ? qrHome() : ""}
-        ${window.tsoHome ? tsoHome() : ""}
+        ${Object.values(fieldTiles()).join("")}
       </div></section>
 
     <section class="hsec hs-tools"><h2>Trade tools</h2>
@@ -7672,7 +7799,6 @@ function settingsSheet(){
     <label class="field"><span>Send time cards to</span><input id="s-to" type="email" inputmode="email" placeholder="Time card inbox address" value="${esc(state.settings.sendTo)}"></label>
     <div class="stack">
       <button class="btn primary" data-act="savesettings">Save</button>
-      ${first ? "" : `<button class="btn danger" data-act="clearweek">Clear this week</button>`}
     </div>
     ${first ? "" : `<div class="appver"><span>Pipeline <b>v${APP_VERSION}${window.PIPELINE_DEV ? " DEV" : ""}</b></span><button class="btn ghost" data-act="appupdate">Check for updates</button></div>
     <p class="note" style="margin:6px 0 0">Updating reloads the app. Your saved work stays on this phone.</p>`}
@@ -7973,8 +8099,8 @@ document.addEventListener("click", e => {
       state.settings.name = document.getElementById("s-name").value.trim();
       state.settings.sendTo = document.getElementById("s-to").value.trim();
       sheet = null; save(); render(); toast("Saved"); break;
-    case "clearweek": { const m = typeof etoClearWeekWarn === "function" ? etoClearWeekWarn() : "";
-      if (m && (wipeArmed !== "week" || Date.now() - wipeAt > 4000)){ wipeArmed = "week"; wipeAt = Date.now(); toast(m); break; } wipeArmed = null; }
+    case "clearweek": { const m = (typeof etoClearWeekWarn === "function" && etoClearWeekWarn()) || "Tap Clear this week again to clear every hour on this card.";   // always a second tap (0.39.1)
+      if (wipeArmed !== "week" || Date.now() - wipeAt > 4000){ wipeArmed = "week"; wipeAt = Date.now(); toast(m); break; } wipeArmed = null; }
       state.weeks[week] = { lines:[], sentAt:null }; sheet = null; save(); render(); toast("Week cleared"); break;
     case "sent": w.sentAt = Date.now(); if (typeof etoOnSent === "function") etoOnSent(week); save(); setTimeout(() => { sheet = { type:"fallback" }; render(); }, 400); break;
     case "copysub": copyText(subject()).then(() => toast("Subject copied")).catch(() => toast("Press and hold to copy instead.")); break;
@@ -8076,7 +8202,7 @@ render = function(){
   if (!s) return base.apply(this, arguments);
   s.fn();
   const at = document.querySelector(".brandbar .apptitle"); if (at) at.textContent = s.title;
-  if (sheet) renderSheet();
+  renderSheet();   // 0.40.0: also when the sheet was just closed (it clears it); before, a picked sheet stayed on screen
 };
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-act]"); if (!t) return;
@@ -9745,6 +9871,405 @@ window.tsoState = () => v;   // tests
 })();
 
 </script>
+<script>/* ---- modules/tasks.js ---- */
+/* Tasks (DEV 0.39.0, Joe). Planner-style task lists per job: buckets, status, priority, due date, assigned to,
+   checklist, notes, photos. On this phone only for now (no server, no sign-in, no invites). Sharing with other
+   employees waits for the company server after NEIT; the data is kept ready for that:
+   state.tasks = { v:1, seeded, buckets:[{ id, job, name, order, createdBy, createdAt, updatedAt, deleted, deletedAt }],
+     items:[{ id, job, bucket ("" = No bucket), title, status ("todo"|"doing"|"done"), priority ("urgent"|"important"|"medium"|"low"),
+       due ("YYYY-MM-DD" or ""), assignee (typed name only, nothing is sent), checklist:[{ id, text, done }], notes, photos:[{ id }],
+       createdBy, createdAt, updatedBy, updatedAt, doneBy, doneAt, deleted, deletedAt, src, sample }] }
+   Permanent UUIDs, who and when on every change, and deletes kept as markers (deleted:true) so a future server
+   can pass them on. Photos are kept in IndexedDB as tsk:<task id>:<photo id>.
+   Print / send: a task list PDF through the shared preview and send flow (kind "tasks"; DEV stamps apply).
+   Daily Report links, each only on a tap, and the person picks what goes in: tskDrLogBtn (finished tasks to work
+   logs), tskDrTomorrow (open tasks to Planned work tomorrow), tskDrDelayBtn (a delay to a follow-up task),
+   tskDrSection / tskDrPdf / tskDrJson (an optional task list section on the report). DEV only (data-dev-only). */
+(() => {
+const ICON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8"/><path d="M14 9.5h3"/><path d="m8 15 1.5 1.5L12 14"/><path d="M14 15.5h3"/></svg>`;
+const CHECK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>`;
+const ST = { todo:"Not started", doing:"In progress", done:"Done" };
+const PRI = [["urgent", "Urgent"], ["important", "Important"], ["medium", "Medium"], ["low", "Low"]], PRI_L = Object.fromEntries(PRI), PRI_N = { urgent:0, important:1, medium:2, low:3 };
+const newId = () => (crypto.randomUUID && crypto.randomUUID()) || uid() + uid() + uid();
+const me = () => (state.settings && state.settings.name) || "";
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return ymd(d); };
+const fD = v => { if (!v) return ""; const d = new Date(v + "T12:00"); return isNaN(d) ? v : d.toLocaleDateString("en-US", { month:"numeric", day:"numeric" }); };
+const fDY = v => { if (!v) return ""; const d = new Date(v + "T12:00"); return isNaN(d) ? v : d.toLocaleDateString("en-US", { month:"numeric", day:"numeric", year:"numeric" }); };
+const fDT = t => t ? new Date(t).toLocaleString("en-US", { month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit" }) : "";
+const jobList = () => allJobs().filter(j => !j.hidden && j.key !== "HOL");
+const jobName = k => { const j = k && jobOf(k); return j ? (j.no ? j.no + " " : "") + j.name : (k ? "Unknown job" : "No job"); };
+
+/* ---------- data ---------- */
+/* DEV demo: made-up sample tasks on the two sample jobs, loaded once per phone. Removable together; never seeded again. */
+function seed(t){
+  if (!jobOf("00-001") || !jobOf("00-002")) return;
+  const now = Date.now(), who = "Sample data", B = (job, name, order) => { const b = { id:newId(), job, name, order, createdBy:who, createdAt:now, updatedAt:now, deleted:false, sample:true }; t.buckets.push(b); return b.id; };
+  const ug = B("00-001", "Underground", 0), ri = B("00-001", "Rough-in", 1), tr = B("00-001", "Trim and punch", 2);
+  const T = (job, bucket, title, o = {}) => { const done = o.status === "done";
+    t.items.push({ id:newId(), job, bucket, title, status:o.status || "todo", priority:o.pri || "medium", due:o.due === undefined ? "" : addDays(today(), o.due),
+      assignee:o.who || "", checklist:(o.list || []).map(([text, d]) => ({ id:newId(), text, done:!!d })), notes:o.notes || "", photos:[],
+      createdBy:who, createdAt:now, updatedBy:who, updatedAt:now, doneBy:done ? (o.who || who) : "", doneAt:done ? now - (o.ago || 0) * 864e5 - 36e5 : null,
+      deleted:false, src:null, sample:true }); };
+  T("00-001", ug, "Camera the building sewer before backfill", { status:"done", who:"Sample Foreman A", ago:2 });
+  T("00-001", ug, "Confirm invert elevations with the GC’s layout", { status:"doing", pri:"important", due:2, who:"Sample Foreman A",
+    list:[["Get the latest civil sheet", 1], ["Shoot the inverts at MH-1 and MH-2"], ["Send the numbers to the GC"]] });
+  T("00-001", ri, "Rough-in waste and vent, restroom 201", { status:"done", who:"Sample Fitter C" });
+  T("00-001", ri, "Hang storm leader, 2nd floor east", { due:1, who:"Sample Fitter C", notes:"Hangers are on the 2nd floor laydown cart." });
+  T("00-001", ri, "Order copper fittings for Mech 101", { pri:"urgent", due:-1, who:"Sample Foreman B" });
+  T("00-001", ri, "Domestic water test, Level 2", { due:5, who:"Sample Foreman A", notes:"Witness with the GC. Record it on Test witness." });
+  T("00-001", tr, "Set fixtures in restrooms 201 and 202", { pri:"low", list:[["WC-1 (4)"], ["LAV-1 (4)"], ["Mop sink"]] });
+  T("00-002", "", "Walk the site with the GC super", { due:1, who:"Sample Foreman A" });
+  T("00-002", "", "Submit RFI for clearance at the boiler flue", { status:"doing", pri:"important", due:3, who:"Sample Foreman B" });
+}
+const S = () => { const t = state.tasks = state.tasks || { v:1, buckets:[], items:[] };
+  if (!t.seeded){ t.seeded = 1; seed(t); } return t; };
+const items = () => S().items.filter(t => !t.deleted);
+const get = id => items().find(t => t.id === id);
+const buckets = job => S().buckets.filter(b => !b.deleted && b.job === job).sort((a, b) => a.order - b.order);
+const bucketOf = id => S().buckets.find(b => b.id === id && !b.deleted);
+const bName = id => { const b = id && bucketOf(id); return b ? b.name : "No bucket"; };
+const touch = x => { x.updatedAt = Date.now(); x.updatedBy = me(); };
+const late = t => t.status !== "done" && !!t.due && t.due < today();
+const doneOn = (t, day) => t.status === "done" && t.doneAt && ymd(new Date(t.doneAt)) === day;
+function setStatus(t, s){ t.status = s; if (s === "done"){ t.doneAt = Date.now(); t.doneBy = me(); } else { t.doneAt = null; t.doneBy = ""; } touch(t); }
+const order = (a, b) => (a.status === "done") - (b.status === "done") || late(b) - late(a) || (a.due || "9999").localeCompare(b.due || "9999")
+  || PRI_N[a.priority || "medium"] - PRI_N[b.priority || "medium"] || a.createdAt - b.createdAt;
+const names = () => { const m = new Map(); [me(), ...items().map(t => t.assignee)].forEach(n => { n = String(n || "").trim(); if (n && !m.has(n.toLowerCase())) m.set(n.toLowerCase(), n); });
+  return [...m.values()].sort((a, b) => a.localeCompare(b)); };
+let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
+
+/* ---------- screen state ---------- */
+let v = { view:"list", job:null, filter:"all", showDone:false, closed:{}, id:null, f:null, ci:"" };
+const curJob = () => { const js = jobList(); if (v.job && js.some(j => j.key === v.job)) return v.job;
+  const a = typeof activeJob === "function" && activeJob(); if (a) return (v.job = a);
+  const w = items().find(t => js.some(j => j.key === t.job)); return (v.job = w ? w.job : (js[0] ? js[0].key : "")); };
+const go = (view, more = {}) => { v = { ...v, view, ...more }; render(); window.scrollTo(0, 0); };
+const cur = () => v.view === "new" ? v.f : get(v.id);   // the task being edited: a draft (new) or the saved task (edits save as you go)
+
+/* ---------- photos ---------- */
+const pKey = (tid, pid) => `tsk:${tid}:${pid}`;
+const urls = new Map();
+async function thumbs(){
+  for (const img of document.querySelectorAll("img[data-tskp]")){
+    const [tid, pid] = img.dataset.tskp.split("|"); let u = urls.get(pid);
+    if (!u){ try { const x = await idb.get(pKey(tid, pid)); if (x){ u = URL.createObjectURL(new Blob([x.buf], { type:x.type })); urls.set(pid, u); } } catch(e){} }
+    if (u && img.isConnected) img.src = u;
+  }
+}
+const dropPhotos = (tid, list) => (list || []).forEach(p => idb.del(pKey(tid, p.id)).catch(() => {}));
+document.addEventListener("change", async e => {
+  if (e.target.id !== "tsk-cam") return; const files = [...e.target.files]; e.target.value = ""; const t = cur(); if (!t || !files.length) return;
+  toast("Adding photo…");
+  for (const f of files){ try { const b = await shrink(f), pid = uid() + uid(); await idb.set(pKey(t.id, pid), { name:f.name, type:"image/jpeg", buf:await b.arrayBuffer() }); t.photos.push({ id:pid }); }
+    catch(err){ toast("A photo couldn’t be read and was skipped."); } }
+  if (v.view === "edit"){ touch(t); save(); }
+  render();
+});
+/* leaving a new task without adding it drops the photos taken for it */
+const cancelDraft = () => { if (v.view === "new" && v.f){ dropPhotos(v.f.id, v.f.photos); v.f.photos = []; } };
+
+/* ---------- list ---------- */
+const pass = t => (v.showDone || t.status !== "done") && (v.filter === "all" || (v.filter === "mine" ? !!me() && (t.assignee || "").trim().toLowerCase() === me().toLowerCase()
+  : v.filter === "week" ? t.status !== "done" && !!t.due && t.due >= today() && t.due <= addDays(today(), 6) : late(t)));
+function rowHtml(t){
+  const d = t.status === "done", cl = t.checklist || [], n = cl.filter(c => c.done).length;
+  const meta = [t.status === "doing" ? `<span class="pill warn">In progress</span>` : "",
+    t.priority === "urgent" && !d ? `<span class="pill bad">Urgent</span>` : t.priority === "important" && !d ? `<span class="pill warn">Important</span>` : "",
+    late(t) ? `<span class="pill bad">Overdue ${esc(fD(t.due))}</span>` : t.due && !d ? `<span class="pill">Due ${esc(fD(t.due))}</span>` : "",
+    d && t.doneAt ? `<span class="pill ok">Done ${esc(fD(ymd(new Date(t.doneAt))))}</span>` : "",
+    t.assignee ? `<span class="tskwho">${esc(t.assignee)}</span>` : "",
+    cl.length ? `<span class="tskcl">${n}/${cl.length}</span>` : "",
+    (t.photos || []).length ? `<span class="tskcl">${t.photos.length} ${t.photos.length === 1 ? "photo" : "photos"}</span>` : "",
+    t.sample ? `<span class="pill">Sample</span>` : ""].join("");
+  return `<div class="tskrow${d ? " done" : ""}"><button class="tskchk" data-act="tskcheck" data-id="${esc(t.id)}" aria-pressed="${d}" aria-label="${d ? "Mark not done" : "Mark done"}: ${esc(t.title)}">${CHECK}</button>
+    <button class="tskbody" data-act="tskopen" data-id="${esc(t.id)}"><b>${esc(t.title)}</b>${meta ? `<span class="tskmeta">${meta}</span>` : ""}</button></div>`;
+}
+function listView(){
+  const job = curJob(), js = jobList(), all = items().filter(t => t.job === job), open = all.filter(t => t.status !== "done");
+  const n = { all:open.length, mine:me() ? open.filter(t => (t.assignee || "").trim().toLowerCase() === me().toLowerCase()).length : 0,
+    week:open.filter(t => t.due && t.due >= today() && t.due <= addDays(today(), 6)).length, late:open.filter(late).length };
+  const chip = (k, l) => `<button class="chip" data-act="tskfilter" data-k="${k}" aria-pressed="${v.filter === k}">${l} <b>${n[k]}</b></button>`;
+  const doneN = all.length - open.length, bs = buckets(job);
+  const groups = bs.map(b => ({ id:b.id, name:b.name, list:all.filter(t => t.bucket === b.id) }));
+  const loose = all.filter(t => !t.bucket || !bucketOf(t.bucket) || bucketOf(t.bucket).job !== job);
+  if (loose.length || !bs.length) groups.unshift({ id:"", name:"No bucket", list:loose });
+  const anySample = items().some(t => t.sample) || S().buckets.some(b => b.sample && !b.deleted);
+  return `<h2 class="twh">Tasks</h2>
+    <p class="note tskpoc">On this phone only for now. Sharing tasks with other employees comes when Pipeline moves to the company server.${anySample ? ` Tasks marked Sample are made up for the demo. <button class="linkbtn" data-act="tskunsample">Remove sample tasks</button>` : ""}</p>
+    <label class="field"><span>Job</span><select class="in" id="tsk-job">${js.map(j => `<option value="${esc(j.key)}" ${j.key === job ? "selected" : ""}>${esc((j.no ? j.no + " " : "") + j.name)}</option>`).join("")}</select></label>
+    <div class="chips tskfilters">${chip("all", "Open")}${me() ? chip("mine", "Mine") : ""}${chip("week", "Due this week")}${n.late ? chip("late", "Overdue") : ""}
+      <button class="chip" data-act="tskshowdone" aria-pressed="${v.showDone}">Show done <b>${doneN}</b></button></div>
+    <button class="btn primary tskadd" data-act="tsknew" data-b="">+ New task</button>
+    <div class="tskbar"><button class="btn ghost" data-act="tskbuckets">Buckets</button><button class="btn ghost" data-act="tskpdf">Print / send</button></div>
+    ${groups.map(g => { const shown = g.list.filter(pass).sort(order), openN = g.list.filter(t => t.status !== "done").length, shut = !!v.closed[job + "|" + g.id];
+      return `<section class="tskgrp"><button class="tskgh" data-act="tskfold" data-b="${esc(g.id)}" aria-expanded="${!shut}"><b>${esc(g.name)}</b><span class="pill">${openN} open</span><i aria-hidden="true">${shut ? "▸" : "▾"}</i></button>
+        ${shut ? "" : `${shown.map(rowHtml).join("") || `<p class="note tskempty">${g.list.length ? "Nothing matches this filter." : "No tasks yet."}</p>`}
+        <button class="linkbtn tskaddin" data-act="tsknew" data-b="${esc(g.id)}">+ Add task${g.id ? ` to ${esc(g.name)}` : ""}</button>`}</section>`; }).join("")}
+    ${!bs.length ? `<p class="note">Group tasks with buckets, like Underground, Rough-in or Punch. Tap Buckets to add them.</p>` : ""}`;
+}
+
+/* ---------- task (new or edit) ---------- */
+function blankTask(bucket){ const now = Date.now();
+  return { id:newId(), job:curJob(), bucket:bucket || "", title:"", status:"todo", priority:"medium", due:"", assignee:"", checklist:[], notes:"", photos:[],
+    createdBy:me(), createdAt:now, updatedBy:me(), updatedAt:now, doneBy:"", doneAt:null, deleted:false, src:null }; }
+function editView(){
+  const t = cur(), isNew = v.view === "new", bs = buckets(t.job), nm = names();
+  const fld = (k, label, o = {}) => `<label class="field"><span>${label}</span>${o.area ? `<textarea class="in" data-tskf="${k}" rows="${o.rows || 3}" placeholder="${esc(o.ph || "")}">${esc(t[k] || "")}</textarea>`
+    : `<input class="in" data-tskf="${k}" type="${o.type || "text"}" value="${esc(t[k] || "")}" placeholder="${esc(o.ph || "")}" ${o.list ? `list="${o.list}"` : ""} autocomplete="off">`}</label>`;
+  const cl = t.checklist || [];
+  return `<button class="linkbtn" data-act="tskback">‹ ${esc(jobName(t.job))}</button>
+    <h2 class="twh">${isNew ? "New task" : "Task"}</h2>
+    ${t.src && t.src.kind === "daily-delay" ? `<p class="note">Follow-up from the Daily Report of ${esc(fDY(t.src.date))}.</p>` : ""}
+    ${fld("title", "Task", { area:true, rows:2, ph:"What needs to get done" })}
+    <div class="two"><label class="field"><span>Job</span><select class="in" data-tskf="job">${jobList().map(j => `<option value="${esc(j.key)}" ${j.key === t.job ? "selected" : ""}>${esc((j.no ? j.no + " " : "") + j.name)}</option>`).join("")}</select></label>
+      <label class="field"><span>Bucket</span><select class="in" data-tskf="bucket"><option value="">No bucket</option>${bs.map(b => `<option value="${esc(b.id)}" ${b.id === t.bucket ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label></div>
+    <span class="flabel">Status</span><div class="chips tskchips">${Object.entries(ST).map(([k, l]) => `<button class="chip" data-act="tskstatus" data-v="${k}" aria-pressed="${t.status === k}">${l}</button>`).join("")}</div>
+    <span class="flabel">Priority</span><div class="chips tskchips">${PRI.map(([k, l]) => `<button class="chip" data-act="tskpri" data-v="${k}" aria-pressed="${t.priority === k}">${l}</button>`).join("")}</div>
+    <div class="two">${fld("due", "Due date", { type:"date" })}${fld("assignee", "Assigned to", { ph:"Name", list:"tsknames" })}</div>
+    <datalist id="tsknames">${nm.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <p class="note tsknote">Assigned to is a name on this phone only. Nothing is sent to that person.</p>
+    <span class="flabel">Checklist${cl.length ? ` (${cl.filter(c => c.done).length} of ${cl.length})` : ""}</span>
+    <div class="tskcls">${cl.map(c => `<div class="tskci${c.done ? " done" : ""}"><button class="tskchk sm" data-act="tskcitoggle" data-ci="${esc(c.id)}" aria-pressed="${!!c.done}" aria-label="${c.done ? "Uncheck" : "Check"} item">${CHECK}</button>
+      <input class="in" data-tskci="${esc(c.id)}" value="${esc(c.text)}" aria-label="Checklist item" autocomplete="off"><button class="x" data-act="tskcidel" data-ci="${esc(c.id)}" aria-label="Remove item">×</button></div>`).join("")}
+      <div class="tskci add"><input class="in" id="tsk-newci" value="${esc(v.ci)}" placeholder="Add an item" autocomplete="off"><button class="btn ghost" data-act="tskciadd">Add</button></div></div>
+    ${fld("notes", "Notes", { area:true, ph:"Details, locations, who to call" })}
+    <span class="flabel">Photos</span>
+    ${(t.photos || []).length ? `<div class="tskph">${t.photos.map(p => `<figure><img data-tskp="${esc(t.id)}|${esc(p.id)}" alt="Task photo"><button class="x" data-act="tskphdel" data-pid="${esc(p.id)}" aria-label="Remove photo">×</button></figure>`).join("")}</div>` : ""}
+    <label class="btn ghost tskcam"><input id="tsk-cam" type="file" accept="image/*" capture="environment" class="sr">Add photo</label>
+    ${isNew ? `<button class="btn go bigbtn" data-act="tsksave">Add task</button>`
+      : `<button class="btn go bigbtn" data-act="tskback">Done editing</button>
+        <p class="note tskstamp">Added by ${esc(t.createdBy || "unknown")}, ${esc(fDT(t.createdAt))}. Last changed by ${esc(t.updatedBy || "unknown")}, ${esc(fDT(t.updatedAt))}.${t.doneAt ? ` Done ${esc(fDT(t.doneAt))}${t.doneBy ? ` by ${esc(t.doneBy)}` : ""}.` : ""}</p>
+        <button class="btn ghost tskdel" data-act="tskdelete">Delete task</button>`}`;
+}
+
+/* ---------- buckets ---------- */
+function bucketsView(){
+  const job = curJob(), bs = buckets(job);
+  return `<button class="linkbtn" data-act="tsklist">‹ Tasks</button>
+    <h2 class="twh">Buckets: ${esc(jobName(job))}</h2>
+    <p class="note">Buckets group a job’s tasks, like Underground, Rough-in, Trim or Punch. Each job has its own.</p>
+    ${bs.map((b, i) => `<div class="tskbk"><input class="in" data-tskb="${esc(b.id)}" value="${esc(b.name)}" aria-label="Bucket name" autocomplete="off">
+      <button class="btn ghost" data-act="tskbup" data-b="${esc(b.id)}" ${i ? "" : "disabled"} aria-label="Move up">↑</button><button class="btn ghost" data-act="tskbdown" data-b="${esc(b.id)}" ${i < bs.length - 1 ? "" : "disabled"} aria-label="Move down">↓</button>
+      <button class="x" data-act="tskbdel" data-b="${esc(b.id)}" aria-label="Delete bucket ${esc(b.name)}">×</button></div>`).join("") || `<p class="note">No buckets yet.</p>`}
+    <div class="tskbk add"><input class="in" id="tsk-newb" placeholder="New bucket name" autocomplete="off"><button class="btn primary" data-act="tskbadd">Add</button></div>
+    <button class="btn go bigbtn" data-act="tsklist">Done</button>`;
+}
+
+devScreen("tasks", "Tasks", () => {
+  if ((v.view === "edit" && !get(v.id)) || (v.view === "new" && !v.f)) v.view = "list";
+  const inner = v.view === "edit" || v.view === "new" ? editView() : v.view === "buckets" ? bucketsView() : listView();
+  document.getElementById("app").innerHTML = devFrame(inner, "tskwrap");
+  thumbs();
+});
+
+/* ---------- input ---------- */
+document.addEventListener("input", e => { const el = e.target, ds = el.dataset || {};
+  if (ds.tskf && ds.tskf !== "job" && ds.tskf !== "bucket"){ const t = cur(); if (!t) return; t[ds.tskf] = el.value; if (v.view === "edit"){ touch(t); saveSoon(); } }
+  else if (ds.tskci){ const t = cur(), c = t && t.checklist.find(x => x.id === ds.tskci); if (!c) return; c.text = el.value; if (v.view === "edit"){ touch(t); saveSoon(); } }
+  else if (el.id === "tsk-newci") v.ci = el.value;
+  else if (ds.tskb){ const b = bucketOf(ds.tskb); if (b){ b.name = el.value; b.updatedAt = Date.now(); saveSoon(); } } });
+document.addEventListener("change", e => { const el = e.target, ds = el.dataset || {};
+  if (el.id === "tsk-job"){ v.job = el.value; return render(); }
+  if (ds.tskf === "job" || ds.tskf === "bucket"){ const t = cur(); if (!t) return; t[ds.tskf] = el.value; if (ds.tskf === "job") t.bucket = "";
+    if (v.view === "edit"){ touch(t); save(); } if (ds.tskf === "job") render(); return; }
+  if (ds.tskb){ const b = bucketOf(ds.tskb); if (b && !b.name.trim()){ b.name = "Bucket"; render(); } save(); } });
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return;
+  if (e.target.id === "tsk-newci"){ e.preventDefault(); document.querySelector('[data-act="tskciadd"]')?.click(); }
+  if (e.target.id === "tsk-newb"){ e.preventDefault(); document.querySelector('[data-act="tskbadd"]')?.click(); } });
+
+/* ---------- actions ---------- */
+devActs("tsk", (a, el) => {
+  if (a.startsWith("tskdr")) return drAct(a, el);   // Daily Report links (one prefix handler: the first match wins)
+  const id = el.dataset.id, t = cur();
+  switch (a){
+    case "tskhome": cancelDraft(); v.view = "list"; v.f = null; return devGo("tasks");
+    case "tsklist": cancelDraft(); return go("list", { id:null, f:null });
+    case "tskfilter": v.filter = el.dataset.k; return render();
+    case "tskshowdone": v.showDone = !v.showDone; return render();
+    case "tskfold": { const k = curJob() + "|" + el.dataset.b; v.closed[k] = !v.closed[k]; return render(); }
+    case "tskcheck": { const x = get(id); if (!x) return; setStatus(x, x.status === "done" ? "todo" : "done"); save();
+      if (x.status === "done") toast(v.showDone ? "Done" : "Done. Tap Show done to see it."); return render(); }
+    case "tskopen": cancelDraft(); if (!get(id)) return; v.job = get(id).job; v.ci = ""; if (tab !== "tasks"){ v.view = "edit"; v.id = id; v.f = null; return devGo("tasks"); } return go("edit", { id, f:null });
+    case "tsknew": cancelDraft(); v.ci = ""; return go("new", { id:null, f:blankTask(el.dataset.b) });
+    case "tskback": { if (v.view === "edit" && t && !t.title.trim()) return toast("Enter what the task is, or delete it.");
+      if (v.view === "edit" && t){ t.title = t.title.trim(); v.job = t.job; save(); } cancelDraft(); return go("list", { id:null, f:null }); }
+    case "tsksave": { if (v.view !== "new" || !t) return; t.title = (t.title || "").trim(); if (!t.title) return toast("Enter what the task is.");
+      const pend = (v.ci || "").trim(); if (pend){ t.checklist.push({ id:newId(), text:pend, done:false }); v.ci = ""; }
+      if (t.status === "done"){ t.doneAt = Date.now(); t.doneBy = me(); }
+      t.createdAt = t.updatedAt = Date.now(); S().items.push(t); save(); v.job = t.job; toast("Task added"); return go("list", { id:null, f:null }); }
+    case "tskstatus": if (t){ if (v.view === "edit") setStatus(t, el.dataset.v); else t.status = el.dataset.v; if (v.view === "edit") save(); render(); } return;
+    case "tskpri": if (t){ t.priority = el.dataset.v; if (v.view === "edit"){ touch(t); save(); } render(); } return;
+    case "tskciadd": { if (!t) return; const tx = (document.getElementById("tsk-newci")?.value || v.ci || "").trim(); if (!tx) return toast("Type the item first.");
+      t.checklist.push({ id:newId(), text:tx, done:false }); v.ci = ""; if (v.view === "edit"){ touch(t); save(); } render();
+      document.getElementById("tsk-newci")?.focus(); return; }
+    case "tskcitoggle": { const c = t && t.checklist.find(x => x.id === el.dataset.ci); if (!c) return; c.done = !c.done; if (v.view === "edit"){ touch(t); save(); } return render(); }
+    case "tskcidel": if (t){ t.checklist = t.checklist.filter(x => x.id !== el.dataset.ci); if (v.view === "edit"){ touch(t); save(); } render(); } return;
+    case "tskphdel": { const p = t && t.photos.find(x => x.id === el.dataset.pid); if (!p) return; if (v.view === "edit" && !confirm("Remove this photo?")) return;
+      dropPhotos(t.id, [p]); t.photos = t.photos.filter(x => x !== p); if (v.view === "edit"){ touch(t); save(); } return render(); }
+    case "tskdelete": { if (v.view !== "edit" || !t || !confirm(`Delete “${t.title || "this task"}”?`)) return;
+      dropPhotos(t.id, t.photos); t.photos = []; t.deleted = true; t.deletedAt = Date.now(); touch(t); save(); toast("Task deleted"); return go("list", { id:null, f:null }); }
+    case "tskbuckets": return go("buckets");
+    case "tskbadd": { const inp = document.getElementById("tsk-newb"), nm = (inp && inp.value || "").trim(); if (!nm) return toast("Type the bucket name first.");
+      const job = curJob(), bs = buckets(job); if (bs.some(b => b.name.trim().toLowerCase() === nm.toLowerCase())) return toast("This job already has that bucket.");
+      S().buckets.push({ id:newId(), job, name:nm, order:bs.length ? bs[bs.length - 1].order + 1 : 0, createdBy:me(), createdAt:Date.now(), updatedAt:Date.now(), deleted:false });
+      save(); render(); document.getElementById("tsk-newb")?.focus(); return; }
+    case "tskbup": case "tskbdown": { const bs = buckets(curJob()), i = bs.findIndex(b => b.id === el.dataset.b), j = a === "tskbup" ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= bs.length) return; [bs[i].order, bs[j].order] = [bs[j].order, bs[i].order]; if (bs[i].order === bs[j].order) bs.forEach((b, n) => b.order = n);
+      bs[i].updatedAt = bs[j].updatedAt = Date.now(); save(); return render(); }
+    case "tskbdel": { const b = bucketOf(el.dataset.b); if (!b) return; const inIt = items().filter(x => x.bucket === b.id);
+      if (!confirm(`Delete the bucket “${b.name}”?${inIt.length ? ` Its ${inIt.length} ${inIt.length === 1 ? "task moves" : "tasks move"} to No bucket.` : ""}`)) return;
+      inIt.forEach(x => { x.bucket = ""; touch(x); }); b.deleted = true; b.deletedAt = b.updatedAt = Date.now(); save(); return render(); }
+    case "tskunsample": { const sm = items().filter(x => x.sample); if (!confirm(`Remove the ${sm.length} sample tasks and their buckets? Tasks you added stay.`)) return;
+      sm.forEach(x => dropPhotos(x.id, x.photos)); const st = S(); st.items = st.items.filter(x => !x.sample);
+      st.buckets.filter(b => b.sample).forEach(b => { if (st.items.some(x => !x.deleted && x.bucket === b.id)) b.sample = false; });   // keep a sample bucket you put your own tasks in
+      st.buckets = st.buckets.filter(b => !b.sample); save(); toast("Sample tasks removed"); return render(); }
+    case "tskpdf": return preview();
+  }
+});
+/* leaving the task screen from anywhere else (Home button, tabs) drops an unsaved new task's photos */
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  if (!el.dataset.act.startsWith("tsk")) cancelDraft(); }, true);
+
+/* ---------- Print / send: task list PDF ---------- */
+async function buildPdf(job, withDone){
+  const j = jobOf(job) || { name:"", no:"" }, all = items().filter(t => t.job === job), list = all.filter(t => withDone || t.status !== "done");
+  const k = PK.start({ title:"TASK LIST", sub:fDY(today()), foot:`Task list  ·  ${j.no ? j.no + "  " : ""}${j.name}` });
+  let y = PK.header(k);
+  const open = all.filter(t => t.status !== "done");
+  y = PK.fields(k, y, [[["Project", j.name || "", .44], ["Job no.", j.no || "", .16], ["Prepared by", me(), .22], ["Date", fDY(today()), .18]],
+    [["Open tasks", String(open.length), .22], ["Overdue", String(open.filter(late).length), .22], ["In progress", String(open.filter(t => t.status === "doing").length), .22],
+     ["Done tasks", withDone ? String(all.length - open.length) : "Not included", .34]]]);
+  const bs = buckets(job), groups = bs.map(b => [b.name, list.filter(t => t.bucket === b.id)]);
+  groups.unshift(["No bucket", list.filter(t => !t.bucket || !bs.some(b => b.id === t.bucket))]);
+  const used = groups.filter(g => g[1].length);
+  if (!used.length){ y = PK.section(k, y, "Tasks"); y = PK.para(k, y, withDone ? "No tasks for this job." : "No open tasks for this job."); }
+  used.forEach(([name, ts]) => {
+    ts = ts.slice().sort(order);
+    y = PK.section(k, y, name, { right:`${ts.length} ${ts.length === 1 ? "task" : "tasks"}` });
+    y = PK.table(k, y, { head:["Task", "Assigned to", "Due", "Priority", "Status"], size:9,
+      body:ts.map(t => { const cl = t.checklist || [], extra = [cl.length ? `Checklist: ${cl.filter(c => c.done).length} of ${cl.length} done` : "", (t.notes || "").trim().slice(0, 400)].filter(Boolean).join("\n");
+        return [t.title + (extra ? "\n" + extra : ""), t.assignee || "", t.due ? fDY(t.due) : "", PRI_L[t.priority] || "", t.status === "done" ? `Done ${t.doneAt ? fDY(ymd(new Date(t.doneAt))) : ""}`.trim() : late(t) ? "Overdue" : ST[t.status]]; }),
+      cols:{ 0:{ cellWidth:"auto" }, 1:{ cellWidth:92 }, 2:{ cellWidth:58 }, 3:{ cellWidth:58 }, 4:{ cellWidth:70 } } });
+  });
+  PK.footer(k);
+  return k.doc.output("blob");
+}
+let pdfJob = null;
+async function preview(){
+  if (!window.jspdf){ toast("PDF tools didn’t load. Check your signal and try again."); return; }
+  const job = curJob(); if (!job) return toast("Pick a job first.");
+  toast("Building the PDF…");
+  const j = jobOf(job) || {}; let files;
+  try { files = [new File([await buildPdf(job, v.showDone)], `${(j.no || "JOB").replace(/[\\/:*?"<>|]/g, "")} ${today()} Task List.pdf`, { type:"application/pdf" })]; }
+  catch(e){ toast("Couldn’t build the PDF. Try again."); return; }
+  if (typeof noJsonFiles === "function") files = noJsonFiles(files);
+  if (window.PIPELINE_DEV && typeof devMark === "function") files = await devMark(files, "tasks");
+  pdfJob = job;
+  sheet = { type:"preview", kind:"tasks", files, title:`Task list - ${jobName(job)}` }; renderSheet();
+  renderPreview(files[0]);
+}
+/* Sent history and the shared send flow learn the "tasks" kind here, so the shared app code is unchanged. */
+HK.tasks = "Task list";
+const baseLabel = histLabel, baseJob = currentJob;
+histLabel = function(kind){ if (kind !== "tasks") return baseLabel.apply(this, arguments);
+  const all = items().filter(t => t.job === pdfJob), open = all.filter(t => t.status !== "done").length;
+  return `${open} open ${open === 1 ? "task" : "tasks"}${v.showDone ? `, ${all.length - open} done` : ""}`; };
+currentJob = function(kind){ return kind === "tasks" ? jobOf(pdfJob) : baseJob.apply(this, arguments); };
+
+/* ---------- Daily Report links (each only on a tap; the person picks what goes in) ---------- */
+let pk = null;   // open picker: { kind:"log"|"tom"|"pdf", rep, sel:Set of task ids }
+const pkOpen = (d, kind) => pk && pk.kind === kind && pk.rep === d.id;
+const tag = t => [t.bucket && bucketOf(t.bucket) ? bName(t.bucket) : "", t.assignee, late(t) ? `overdue ${fD(t.due)}` : t.due ? `due ${fD(t.due)}` : ""].filter(Boolean).join(" · ");
+const pkRow = (t, extra = "", dis = false) => `<button class="tskpick${pk.sel.has(t.id) ? " on" : ""}" data-act="tskdrpick" data-id="${esc(t.id)}" aria-pressed="${pk.sel.has(t.id)}" ${dis ? "disabled" : ""}>
+  <span class="tskchk sm" aria-hidden="true">${CHECK}</span><span><b>${esc(t.title)}</b><small>${esc([tag(t), extra].filter(Boolean).join(" · "))}</small></span></button>`;
+const pkFoot = (go, n) => `<div class="tskpkbar"><button class="btn ghost" data-act="tskdrcancel">Cancel</button><button class="btn go" data-act="${go}" ${n ? "" : "disabled"}>${n ? `Add ${n}` : "Pick tasks"}</button></div>`;
+const noJob = `<div class="tskpk"><p class="note">Pick the project above to use its tasks.</p><div class="tskpkbar"><button class="btn ghost" data-act="tskdrcancel">Close</button></div></div>`;
+const forDay = d => items().filter(t => t.job === d.job && doneOn(t, d.date)).sort(order);
+const openFor = d => { const tm = addDays(d.date, 1); return items().filter(t => t.job === d.job && t.status !== "done")
+  .sort((a, b) => (b.due === tm) - (a.due === tm) || order(a, b)); };
+
+/* 1. Work logs: tasks finished on the report date, picked one by one, become work log lines */
+window.tskDrLogBtn = d => {
+  if (!pkOpen(d, "log")) return `<button class="addphase" data-act="tskdrlog">+ From finished tasks</button>`;
+  if (!d.job) return noJob;
+  const list = forDay(d), had = new Set(d.logs.map(l => l.fromTask).filter(Boolean));
+  return `<div class="tskpk"><b>Tasks finished ${esc(fDY(d.date))}</b>
+    ${list.map(t => pkRow(t, had.has(t.id) ? "already in a work log" : "", had.has(t.id))).join("") || `<p class="note">No tasks for this job were marked done on ${esc(fDY(d.date))}.</p>`}
+    <p class="note">Each one becomes a work log with the task as the work performed. Add the trade, crew and hours after.</p>${pkFoot("tskdrlogadd", pk.sel.size)}</div>`;
+};
+/* 2. Planned work tomorrow: open tasks, the ones due the next day picked to start */
+window.tskDrTomorrow = d => {
+  if (!pkOpen(d, "tom")) return `<button class="linkbtn tskdrlink" data-act="tskdrtom">+ Add from open tasks</button>`;
+  if (!d.job) return noJob;
+  const list = openFor(d);
+  return `<div class="tskpk"><b>Open tasks for ${esc(jobName(d.job))}</b>
+    ${list.map(t => pkRow(t)).join("") || `<p class="note">No open tasks for this job.</p>`}
+    <p class="note">Added as a list under Planned work tomorrow. You can edit the text after.</p>${pkFoot("tskdrtomadd", pk.sel.size)}</div>`;
+};
+/* 3. A delay becomes a follow-up task in one tap */
+window.tskDrDelayBtn = (d, x) => { const t = x.taskId && get(x.taskId);
+  return t ? `<button class="linkbtn tskdrlink" data-act="tskopen" data-id="${esc(t.id)}">Follow-up task: ${esc(t.title)}${t.status === "done" ? " (done)" : ""} ›</button>`
+    : `<button class="linkbtn tskdrlink" data-act="tskdrdelay" data-did="${esc(x.id || "")}">+ Make a follow-up task</button>`; };
+/* 4. Optional task list on the report: a copy of what you picked, kept with the report */
+window.tskDrSection = d => {
+  const tl = d.taskList; let body;
+  if (pkOpen(d, "pdf")){
+    if (!d.job) body = noJob;
+    else { const dn = forDay(d), op = openFor(d);
+      body = `<div class="tskpk"><b>Finished ${esc(fDY(d.date))}</b>${dn.map(t => pkRow(t)).join("") || `<p class="note">None marked done that day.</p>`}
+        <b>Still open</b>${op.map(t => pkRow(t)).join("") || `<p class="note">No open tasks.</p>`}
+        <p class="note">The report keeps a copy of the tasks you pick. Later changes in Tasks don’t change it.</p>${pkFoot("tskdrpdfadd", pk.sel.size)}</div>`; }
+  } else if (tl) body = `<p class="note">On the PDF: <b>${tl.done.length} finished, ${tl.open.length} still open</b>, picked ${esc(fDT(tl.at))}.</p>
+      <div class="drbtns"><button class="addphase" data-act="tskdrpdf">Pick again</button><button class="addphase" data-act="tskdrpdfdel">Remove from the report</button></div>`;
+  else body = `<p class="note">Optional. Add a list of tasks finished today and still open to the report PDF.</p><button class="addphase" data-act="tskdrpdf">+ Add a task list</button>`;
+  return drSec("Tasks (optional)", body);
+};
+window.tskDrPdf = (d, head, tbl) => { const tl = d.taskList; if (!tl || !(tl.done.length + tl.open.length)) return;
+  head("Tasks");
+  tbl(["Task", "Bucket", "Assigned to", "Due", "Status"], tl.done.map(t => [t.title, t.bucket, t.who, t.due ? fDY(t.due) : "", "Done"])
+    .concat(tl.open.map(t => [t.title, t.bucket, t.who, t.due ? fDY(t.due) : "", t.due && t.due < d.date ? "Overdue" : ST[t.status] || ""])), [null, 80, 80, 54, 62],
+    { columnStyles:{ 1:{ cellWidth:80 }, 2:{ cellWidth:80 }, 3:{ cellWidth:54 }, 4:{ cellWidth:62 } } }); };
+window.tskDrJson = (d, jTxt) => d.taskList ? { pickedAt:new Date(d.taskList.at).toISOString(),
+  done:d.taskList.done.map(t => ({ taskId:t.id, title:jTxt(t.title), bucket:jTxt(t.bucket), assignedTo:jTxt(t.who), due:t.due || null })),
+  open:d.taskList.open.map(t => ({ taskId:t.id, title:jTxt(t.title), bucket:jTxt(t.bucket), assignedTo:jTxt(t.who), due:t.due || null, status:t.status })) } : null;
+const snap = t => ({ id:t.id, title:t.title, bucket:t.bucket && bucketOf(t.bucket) ? bName(t.bucket) : "", who:t.assignee || "", due:t.due || "", status:t.status });
+function drAct(a, el){
+  if (tab !== "daily" || typeof drTouch !== "function") return;
+  const d = drCur();
+  switch (a){
+    case "tskdrcancel": pk = null; return render();
+    case "tskdrpick": if (!pk) return; pk.sel.has(el.dataset.id) ? pk.sel.delete(el.dataset.id) : pk.sel.add(el.dataset.id); return render();
+    case "tskdrlog": pk = { kind:"log", rep:d.id, sel:new Set() }; return render();
+    case "tskdrtom": { const tm = addDays(d.date, 1); pk = { kind:"tom", rep:d.id, sel:new Set(d.job ? openFor(d).filter(t => t.due === tm).map(t => t.id) : []) }; return render(); }
+    case "tskdrpdf": pk = { kind:"pdf", rep:d.id, sel:new Set(d.taskList ? d.taskList.done.concat(d.taskList.open).map(t => t.id) : d.job ? forDay(d).concat(openFor(d)).map(t => t.id) : []) }; return render();
+    case "tskdrlogadd": { if (!pkOpen(d, "log")) return; const w = drTouch(), who = w.author || me(), pick = forDay(w).filter(t => pk.sel.has(t.id)); if (!pick.length) return;
+      w.logs = w.logs.filter(l => l.trade || l.work || l.hours || l.area).concat(pick.map(t => ({ ...drBlankLog(), work:t.title, fromTask:t.id, by:who, at:Date.now() })));
+      pk = null; save(); toast(`Added ${pick.length} work ${pick.length === 1 ? "log" : "logs"}. Add the trade, crew and hours.`); return render(); }
+    case "tskdrtomadd": { if (!pkOpen(d, "tom")) return; const w = drTouch(), pick = openFor(w).filter(t => pk.sel.has(t.id)); if (!pick.length) return;
+      const lines = pick.map(t => "- " + t.title), cur = (w.tomorrow || "").replace(/\s+$/, "");
+      w.tomorrow = (cur ? cur + "\n" : "") + lines.join("\n"); w.stamps = w.stamps || {}; w.stamps.tomorrow = { by:w.author || me(), at:Date.now() };
+      pk = null; save(); toast(`Added ${pick.length} to Planned work tomorrow`); return render(); }
+    case "tskdrpdfadd": { if (!pkOpen(d, "pdf")) return; const w = drTouch(), dn = forDay(w).filter(t => pk.sel.has(t.id)), op = openFor(w).filter(t => pk.sel.has(t.id));
+      if (!dn.length && !op.length) return; w.taskList = { at:Date.now(), done:dn.map(snap), open:op.map(snap) }; pk = null; save(); toast("Task list added to the report"); return render(); }
+    case "tskdrpdfdel": { if (!confirm("Remove the task list from this report?")) return; delete drTouch().taskList; save(); return render(); }
+    case "tskdrdelay": { const w = drTouch(); if (!w.job) return toast("Pick the project first.");
+      const x = w.delays.find(y => y.id === el.dataset.did); if (!x) return; if (x.taskId && get(x.taskId)) return;
+      const first = String(x.cause || "").trim().split("\n")[0].slice(0, 90), t = blankTask("");
+      t.job = w.job; t.title = first ? `Follow up: ${first}` : "Follow up on a delay";
+      t.notes = [`From the Daily Report of ${fDY(w.date)}, delay ${w.delays.indexOf(x) + 1}.`, x.area && `Location: ${x.area}`, x.party && `Responsible party: ${x.party}`,
+        x.action && `Notified / action taken: ${x.action}`].filter(Boolean).join("\n");
+      t.src = { kind:"daily-delay", report:w.id, delay:x.id, date:w.date }; S().items.push(t); x.taskId = t.id; save();
+      toast("Follow-up task added to Tasks"); return render(); }
+  }
+}
+
+window.tskHome = () => { const open = items().filter(t => t.status !== "done" && jobList().some(j => j.key === t.job)), n = open.filter(late).length;
+  return `<button class="ftile" data-act="tskhome"><span class="ftop">${ICON}${n ? `<span class="pill bad">${n} overdue</span>` : open.length ? `<span class="pill">${open.length} open</span>` : ""}</span><b>Tasks</b></button>`; };
+window.tskState = () => v;   // tests
+})();
+
+</script>
 <script>/* ---- modules/mytools.js ---- */
 /* My tools (DEV 0.36.1): each person picks the forms and tools they use; the rest are hidden from Home, the
    menus and Needs attention. Idea from employee feedback FB-20261207-185111 ("it can be overwhelming if they only
@@ -9764,6 +10289,7 @@ const F = [   // [key, group, label, selectors to hide, Needs attention row ids 
   ["scan", "Field forms", "Scan document", ['[data-act=scopen]'], []],
   ["qr", "Field forms", "Crew QR", ['[data-act=qropen]'], []],
   ["tso", "Field forms", "Tool sign-out", ['[data-act=tsohome]'], []],
+  ["tasks", "Field forms", "Tasks", ['[data-act=tskhome]'], []],
   ["t-math", "Calculators", "Trade Math", ['[data-act=topen][data-id=math]'], []],
   ["t-offsets", "Calculators", "Offsets", ['[data-act=topen][data-id=offsets]'], []],
   ["t-elev", "Calculators", "Elevations & Inverts", ['[data-act=topen][data-id=elev]'], []],
@@ -11120,6 +11646,156 @@ devActs("gr", (a, t) => { const d = gr(), id = t.dataset.id, k = t.dataset.k;
   }
 });
 window.grTest = { gr, grCalc, grText, TYPES };
+})();
+
+</script>
+<script>/* ---- modules/nav.js ---- */
+/* Navigation (DEV 0.40.0). Joe approved the mockup on 12/11 (canvas "Pipeline navigation mockup"): four big buttons
+   along the bottom, Home / Job / Tools / Me, in place of one long Home.
+   - Home: today only. Active job, time card, Daily Report, Needs attention, and the tiles you pin (state.nav.pins).
+   - Job ("job"): every form for the active job, the job changed once at the top (the shared Active project picker).
+   - Tools ("kit"): calculators, sizing and code, references.
+   - Me ("me"): hours, My numbers, ETO and holidays, Sent history, Pinned on Home, My tools, Settings, Help.
+   The bottom buttons show on those four screens. Forms keep their own bottom bar (Review and send); their back button
+   returns to the screen they were opened from. Nothing is stored except state.nav.pins. My tools hiding applies
+   everywhere, by the same selectors. DEV only (data-dev-only): production keeps today's Home until Joe approves. */
+(() => {
+if (window.__NAV_OFF) return;   // tests of the pre-0.40 Home (tests/navoff)
+const HUBS = ["home", "job", "kit", "me"], LBL = { home:"Home", job:"Job", kit:"Tools", me:"Me" };
+const svg = (p, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const NI = {
+  home:svg('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
+  job:svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 13h18"/>'),
+  kit:svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
+  me:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>') };
+const IC = {
+  doc:svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>', 30),
+  calc:svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/>', 30),
+  book:svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', 30),
+  pin:svg('<path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/>', 24) };
+
+const NV = () => { state.nav = state.nav || {}; if (!Array.isArray(state.nav.pins)) state.nav.pins = ["photos", "tm"]; return state.nav; };
+let from = "home", pinEdit = false;
+const jobLabel = k => { const j = k && jobOf(k); return j ? (j.no ? j.no + " " : "") + j.name : ""; };
+
+/* Tiles: Home's field tiles plus a few more, by key. Labels are for the Pinned on Home picker. */
+const EXTRA = {
+  daily:["Daily Report", () => `<button class="ftile" data-act="tab" data-t="daily"><span class="ftop">${IC.doc}</span><b>Daily Report</b></button>`],
+  calc:["Calculators", () => `<button class="ftile" data-act="toolhub"><span class="ftop">${IC.calc}</span><b>Calculators</b></button>`],
+  code:["Sizing & code", () => `<button class="ftile" data-act="cropenhub"><span class="ftop">${IC.book}</span><b>Sizing &amp; code</b></button>`],
+  res:["Field references", () => `<button class="ftile" data-act="tab" data-t="res"><span class="ftop">${IC.book}</span><b>Field references</b></button>`] };
+const LABELS = { photos:"Job photos", tm:"T&M slip", mat:"Material", vc:"Valve charts", tests:"Test witness", toolbox:"Toolbox talks", scan:"Scan document",
+  qr:"Crew QR", tso:"Tool sign-out", tasks:"Tasks", daily:"Daily Report", calc:"Calculators", code:"Sizing & code", res:"Field references" };
+function tiles(){ const t = typeof fieldTiles === "function" ? fieldTiles() : {}; Object.entries(EXTRA).forEach(([k, [, f]]) => t[k] = f()); return t; }
+const PIN_ORDER = ["daily", "tasks", "photos", "tm", "mat", "tests", "toolbox", "vc", "tso", "scan", "qr", "calc", "code", "res"];
+const PIN_MAX = 6;
+/* a tile turned off in My tools (same keys; Calculators is off when every calculator is) */
+const off = k => { const h = (state.myTools && state.myTools.hidden) || [];
+  return k === "calc" ? ["t-math", "t-offsets", "t-elev", "t-convert", "t-ptemp"].every(x => h.includes(x)) : h.includes(k); };
+
+/* ---------- bottom buttons ---------- */
+const bar = cur => `<nav class="navbar" aria-label="Main">${HUBS.map(h => `<button class="navbtn" data-act="navgo" data-h="${h}"${h === cur ? ` aria-current="page"` : ""}>${NI[h]}<span>${LBL[h]}</span></button>`).join("")}</nav>`;
+
+/* ---------- Home: today's Home without the long lists (they moved to Job, Tools and Me) ---------- */
+function trimHome(){
+  const app = document.getElementById("app"), main = app && app.querySelector("main.homewrap"); if (!main) return;
+  main.querySelectorAll(".hs-field, .hs-tools, .hs-res, .hs-benefits, .hs-records, .homever, .mtlink").forEach(el => el.remove());
+  const t = tiles(), pins = NV().pins.filter(k => t[k] && !off(k));
+  main.insertAdjacentHTML("beforeend", `<section class="hsec navpins"><h2>Pinned<button class="linkbtn" data-act="navpinedit">Edit</button></h2>
+    ${pins.length ? `<div class="grid2">${pins.map(k => t[k]).join("")}</div>` : `<p class="note">Pin the forms you use most. Tap Edit.</p>`}</section>`);
+}
+
+/* ---------- Job ---------- */
+devScreen("job", "Job", () => {
+  const a = activeJob(), t = tiles(), g = keys => keys.map(k => t[k] || "").join("");
+  const head = a ? `<button class="navjob" data-act="apick"><span><small>Working on</small><b>${esc(jobLabel(a))}</b></span><span class="navchg">Change</span></button>`
+    : `<button class="navjob none" data-act="apick"><span><small>No job picked</small><b>Pick the job you’re on</b></span><span class="navchg">Pick</span></button>`;
+  const sec = (title, body, cls = "") => `<section class="hsec navsec ${cls}"><h2>${title}</h2>${body}</section>`;
+  document.getElementById("app").innerHTML = devFrame(`${head}
+    ${sec("Every day", `${typeof drHome === "function" ? drHome() : ""}<div class="grid2">${g(["tasks", "photos", "toolbox"])}</div>`)}
+    ${sec("Paperwork", `<div class="grid2">${g(["tm", "mat", "tests", "vc"])}</div>`)}
+    ${sec("Job site", `<div class="grid2">${g(["tso", "scan", "qr"])}</div>`)}
+    <p class="note navfoot">Forms follow this job. You can still change the job on a single form.</p>`, "navhub navjobwrap");
+});
+
+/* ---------- Tools ---------- */
+const row = (act, label, sub, extra = "") => `<button class="hrow" data-act="${act}"${extra}><span class="hb"><b>${label}</b><span>${sub}</span></span><span class="tchev">${ICONS.chev}</span></button>`;
+devScreen("kit", "Tools", () => {
+  const calcs = (typeof TOOLS !== "undefined" ? TOOLS : []).map(x => row("topen", esc(x.name), esc(x.desc), ` data-id="${esc(x.id)}"`)).join("");
+  document.getElementById("app").innerHTML = devFrame(`<p class="note navfoot" style="margin:0 0 10px">Works without signal.</p>
+    <section class="hsec toolgroup navsec"><h2>Calculators</h2>${calcs}</section>
+    <section class="hsec toolgroup navsec"><h2>Sizing and code</h2>
+      ${row("cropenhub", "Size it", "Pipe sizing, grease interceptors, fixture units", ` data-k="size"`)}
+      ${row("cropenhub", "Look it up", "Hangers, cleanouts, trap arms and more", ` data-k="look"`)}
+      ${row("cropenhub", "Read the code", "248 CMR, Massachusetts plumbing code", ` data-k="read"`)}</section>
+    <section class="hsec toolgroup navsec"><h2>References</h2>${row("tab", "Field references", "Catalogs, suppliers and safety data sheets", ` data-t="res"`)}</section>`, "navhub");
+});
+/* a calculator opened from Tools: open it on the calculator screen */
+devActs("topen", (a, el) => { state.toolSel = el.dataset.id; tab = "tools"; sheet = null; save(); render(); window.scrollTo(0, 0); });
+
+/* ---------- Me ---------- */
+devScreen("me", "Me", () => {
+  if (pinEdit) return pinView();
+  const cw = state.weeks[todayWE] || { lines:[], sentAt:null }, hrs = sum(cw.lines.map(l => sum(l.h)));
+  const st = cw.sentAt ? `<span class="pill ok">Sent</span>` : hrs ? `<span class="pill warn">Not sent</span>` : `<span class="pill">No hours yet</span>`;
+  const recent = (state.hist || []).slice(0, 3), mt = state.myTools && state.myTools.hidden ? state.myTools.hidden.length : 0;
+  document.getElementById("app").innerHTML = devFrame(`
+    <section class="hsec navsec"><h2>My time</h2>
+      <button class="hrow" data-act="tab" data-t="time"><span class="hb"><b>Time card</b><span>Week ending ${parse(todayWE).toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" })}: ${fmt(hrs)} hrs</span></span>${st}<span class="tchev">${ICONS.chev}</span></button>
+      ${window.mnCard ? mnCard() : ""}
+      ${typeof etoHome === "function" ? etoHome() : ""}</section>
+    <section class="hsec navsec hs-records"><h2>My records</h2>
+      ${row("tab", "Sent history", "Review or resend what you sent", ` data-t="hist"`)}
+      ${recent.length ? `<div class="reclist">${recent.map(h => `<button class="recrow" data-act="recent" data-id="${h.id}"><i></i><span><b>${HK[h.kind]}${h.job ? ", " + esc(h.job) : ""}</b><small>Sent ${new Date(h.at).toLocaleString("en-US", { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })}</small></span></button>`).join("")}</div>` : ""}</section>
+    <section class="hsec navsec"><h2>App</h2>
+      ${row("navpinedit", "Pinned on Home", `${NV().pins.length} pinned. Pick what shows on Home`)}
+      ${row("mtopen", "My tools", `${mt ? `${mt} hidden. ` : ""}Pick the forms and tools you use`)}
+      ${row("settings", "Settings", "Your name, time card email, updates")}
+      ${typeof fbSettingsBlock === "function" ? row("fbopen", "Help and feedback", "Report a problem or suggest an idea") : ""}</section>
+    <p class="homever">Pipeline v${APP_VERSION}${window.PIPELINE_DEV ? " DEV" : ""}</p>`, "navhub");
+});
+function pinView(){
+  const t = tiles(), on = NV().pins, keys = PIN_ORDER.filter(k => t[k] && !off(k));
+  document.getElementById("app").innerHTML = devFrame(`<h2 class="twh">Pinned on Home</h2>
+    <p class="note">Pick up to ${PIN_MAX}. They show at the bottom of Home in this order.</p>
+    <div class="navpinlist">${keys.map(k => { const i = on.indexOf(k);
+      return `<button class="navpin${i >= 0 ? " on" : ""}" data-act="navpin" data-k="${k}" aria-pressed="${i >= 0}"><span class="navpinchk" aria-hidden="true">${i >= 0 ? i + 1 : ""}</span><b>${esc(LABELS[k] || k)}</b></button>`; }).join("")}</div>
+    <button class="btn go bigbtn" data-act="navpindone">Done</button>`, "navhub");
+}
+
+/* ---------- actions ---------- */
+devActs("nav", (a, el) => {
+  switch (a){
+    case "navgo": { const h = el.dataset.h; pinEdit = false; if (h === tab){ window.scrollTo({ top:0, behavior:"smooth" }); return; } from = h; return devGo(h); }
+    case "navpinedit": pinEdit = true; from = "me"; return devGo("me");
+    case "navpin": { const p = NV().pins, k = el.dataset.k, i = p.indexOf(k);
+      if (i >= 0) p.splice(i, 1); else { if (p.length >= PIN_MAX) return toast(`Up to ${PIN_MAX} pins. Unpin one first.`); p.push(k); }
+      save(); return render(); }
+    case "navpindone": pinEdit = false; return devGo("home");
+  }
+});
+/* remember which of the four screens a form was opened from, for its back button */
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest("[data-act]"); if (!el) return;
+  if (HUBS.includes(tab) && el.dataset.act !== "navgo") from = tab; }, true);
+const baseTabs = tabsHtml;
+tabsHtml = function(){ const h = HUBS.includes(from) ? from : "home";
+  return baseTabs.apply(this, arguments).replace('data-act="tab" data-t="home" aria-label="Back to home"', `data-act="navgo" data-h="${h}" aria-label="Back to ${LBL[h]}"`).replace(/<\/svg>Home<\/button>/, `</svg>${LBL[h]}</button>`); };
+
+/* after every render: Home trimmed, bottom buttons on the four screens, empty sections hidden (My tools) */
+const baseRender = render;
+render = function(){
+  const r = baseRender.apply(this, arguments);
+  const app = document.getElementById("app"), hub = HUBS.includes(tab);
+  if (tab === "home") trimHome();
+  if (app){
+    app.querySelectorAll(".navsec").forEach(s => { const items = [...s.querySelectorAll(".ftile, .hrow, .drcard, .mncard, .etohome, .recrow")];
+      if (items.length && items.every(x => x.hidden || x.style.display === "none" || x.dataset.mtHidden)){ s.hidden = true; s.style.display = "none"; } });
+    if (hub){ app.querySelectorAll("nav.tabs").forEach(n => n.remove()); app.insertAdjacentHTML("beforeend", bar(tab)); }   // the four screens: bottom buttons, no back button
+  }
+  document.body.classList.toggle("hasnav", hub);
+  return r;
+};
+window.navState = () => ({ from, pinEdit, pins:NV().pins.slice() });   // tests
 })();
 
 </script>
