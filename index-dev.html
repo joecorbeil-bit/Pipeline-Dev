@@ -1246,6 +1246,13 @@ html.kbd body.kbon .toast{bottom:calc(var(--kb) + 12px)}
 html.kbd body.kpopen .toast{bottom:calc(var(--room,260px) + 12px)}
 
 </style>
+<style>/* ---- modules/scroller.css ---- */
+/* Scroll inside the page, not the page itself (DEV 0.44.0): see scroller.js. Touch screens only. */
+html.scr{height:100%;overflow:hidden;scroll-padding-top:0}
+html.scr body{position:relative;height:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none;scroll-padding-top:env(safe-area-inset-top,0px)}
+html.scr body.scrlock{overflow:hidden}
+
+</style>
 <style>/* ---- modules/deadlines.css ---- */
 /* Deadline cards (DEV 0.43.0): plain, yellow, orange, red. The tag always says it in words too. */
 :root{--dl-y:#D9A100;--dl-y-bg:#FFF4CC;--dl-y-ink:#5E4500;--dl-o:#E06A00;--dl-o-bg:#FFE6D1;--dl-o-ink:#7A3300;--dl-r:var(--danger);--dl-r-bg:var(--danger-bg);--dl-r-ink:var(--danger-ink, #8E241D)}
@@ -4830,6 +4837,8 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.44.0", date:"2026-12-11",
+    fixed:[["Bars that float up", "On newer iPhones the bottom buttons could drift up the screen while scrolling, and the clock could sit on top of the page. Only the content now scrolls, so the bars stay put."]] },
   { v:"0.43.2", date:"2026-12-11",
     fixed:[["Bottom bar after typing", "After the keyboard closes, the bottom buttons go back to the bottom of the screen and the clock no longer sits on top of the form."]] },
   { v:"0.43.1", date:"2026-12-11",
@@ -5279,7 +5288,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.43.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.44.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -11918,6 +11927,45 @@ window.themeState = () => ({ theme:T(), attr:document.documentElement.getAttribu
 })();
 
 </script>
+<script>/* ---- modules/scroller.js ---- */
+/* Scroll inside the page, not the page itself (DEV 0.44.0, Joe 12/11). iOS 26 on iPhones with the Dynamic Island
+   shifts bars pinned to the screen (bottom buttons, Home / Job / Tools / Me, the status-bar strip) while the page
+   scrolls, with or without the keyboard (WebKit 300523 / 297779; happens in production too). Here the page itself
+   never scrolls: the body is the scroll area, so iOS has nothing to shift.
+   - window.scrollTo / scrollBy / scrollY (used all over the app) now point at the body, so nothing else changes.
+   - Pop-ups hold the background still with overflow:hidden on the body instead of pinning it (lockBackground).
+   Touch screens only; desktop is untouched. DEV only (data-dev-only); window.__SCR_OFF turns it off. */
+(() => {
+if (window.__SCR_OFF || !(window.matchMedia && matchMedia("(pointer:coarse)").matches)) return;
+const root = document.documentElement, B = () => document.body;
+root.classList.add("scr"); window.scrOn = true;
+const wTo = window.scrollTo.bind(window);
+const args = (a, cur) => (a.length && typeof a[0] === "object") ? a[0] : { left:a[0] == null ? cur.x : +a[0], top:a[1] == null ? cur.y : +a[1] };
+const cur = () => ({ x:B().scrollLeft, y:B().scrollTop });
+window.scrollTo = window.scroll = function(...a){ B().scrollTo(args(a, cur())); };
+window.scrollBy = function(...a){ const o = (a.length && typeof a[0] === "object") ? a[0] : { left:+a[0] || 0, top:+a[1] || 0 }; B().scrollBy(o); };
+for (const [k, f] of [["scrollY", "scrollTop"], ["pageYOffset", "scrollTop"], ["scrollX", "scrollLeft"], ["pageXOffset", "scrollLeft"]])
+  Object.defineProperty(window, k, { configurable:true, get:() => B() ? B()[f] : 0 });
+// pop-ups: hold the scroll area still instead of pinning the page
+lockBackground = function(){
+  if (sheetLock) return;
+  sheetLock = { y:B().scrollTop, focus:document.activeElement };
+  B().classList.add("scrlock");
+};
+unlockBackground = function(){
+  if (!sheetLock) return;
+  const { y, focus } = sheetLock; sheetLock = null;
+  B().classList.remove("scrlock"); B().scrollTop = y;
+  if (focus && document.contains(focus) && focus.focus) try { focus.focus({ preventScroll:true }); } catch(e){}
+};
+// if iOS scrolls the page itself anyway (it can, to show a box above the keyboard), put it back once typing ends
+document.addEventListener("focusout", () => setTimeout(() => {
+  const a = document.activeElement;
+  if (!(a && a.matches && a.matches("input, textarea, [contenteditable=true]")) && (root.scrollTop || document.scrollingElement.scrollTop)) wTo(0, 0);
+}, 350));
+})();
+
+</script>
 <script>/* ---- modules/kbd.js ---- */
 /* Keyboard manager (DEV 0.42.0 step 1, 0.43.0 steps 2 and 3 of the keyboard and scrolling review; Joe approved
    12/11, test phone iPhone 17 Pro Max, iOS 26.6.2). One shared answer to "where is the keyboard", for the phone
@@ -11987,13 +12035,13 @@ function fix(){
   const now = Date.now(); if (now - lastFix < 250) return;
   if (tries >= 6) return; tries++;   // give up quietly; the next keyboard close starts over
   fixing = true; lastFix = now;
-  const x = window.scrollX, y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+  const x = window.scrollX, y = window.scrollY, sc = window.scrOn ? document.body : document.documentElement, max = sc.scrollHeight - sc.clientHeight;
   window.scrollTo(x, y >= max - 1 ? y - 1 : y + 1);
   requestAnimationFrame(() => { window.scrollTo(x, y); fixing = false; });
 }
 let fixT = 0;
 const fixSoon = () => { if (!open){ clearTimeout(fixT); fixT = setTimeout(fix, 120); } };
-window.addEventListener("scroll", fixSoon, { passive:true });
+document.addEventListener("scroll", fixSoon, { passive:true, capture:true });   // the page, or the body when scroller.js is on
 window.kbdFix = fix;   // tests
 const later = () => { if (!raf) raf = requestAnimationFrame(set); };
 /* move the box (with its label) just enough to show it above the keyboard; nothing moves if it's already visible */
