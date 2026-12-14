@@ -4883,6 +4883,8 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.48.0", date:"2026-12-13",
+    added:[["Back up and restore", "Settings, Back up and restore: save one file with everything Pipeline keeps on this phone, and restore it on a new phone. Restoring replaces what’s there, so it asks twice."]] },
   { v:"0.47.0", date:"2026-12-13",
     improved:[["Did it go out?", "After you send from the preview, Pipeline asks if it went out. Only Yes marks it sent, clears the draft and adds it to Sent history. Not yet keeps everything as it was."]] },
   { v:"0.46.0", date:"2026-12-13",
@@ -5346,7 +5348,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.47.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.48.0";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -7975,6 +7977,7 @@ function settingsSheet(){
     ${first || typeof etoSettingsBlock !== "function" ? "" : etoSettingsBlock()}
     ${first || typeof fbSettingsBlock !== "function" ? "" : fbSettingsBlock()}
     ${first ? "" : added + addedPh()}
+    ${first || typeof bkSettingsBlock !== "function" ? "" : bkSettingsBlock()}
     ${first ? "" : `<h3>Clear saved data</h3>
     <p class="note" style="margin:0 0 10px">Each one clears only that tool. Your name, settings, saved jobs, ETO balance and ETO history stay.</p>
     <div class="stack">
@@ -12551,6 +12554,121 @@ sendFromPreview = async function(){
   finally { busy = false; inSend = false; const b2 = document.querySelector('#sheet [data-act="pvsend"]'); if (b2){ b2.disabled = false; if (was && b2.textContent === "Opening…") b2.textContent = was; } }
 };
 window.hdState = () => ({ busy, pending:fails.map(x => x.kind) });   // tests
+})();
+
+</script>
+<script>/* ---- modules/backup.js ---- */
+/* Back up and restore (DEV 0.48.0, audit H6 / D6). One file holds everything Pipeline keeps on this phone: time
+   cards, drafts, settings, jobs, ETO, history (with the sent PDFs), photos, attachments and signatures.
+   - Back up: makes "Pipeline DEV backup <date>.zip" and opens the share menu (Save to Files). It's a plain file with
+     personal records in it: keep it somewhere private.
+   - Restore: pick a backup file, see what's in it, tap Replace everything twice. Everything on this phone is replaced
+     by the backup, then the app reloads. A DEV backup only restores into DEV, production only into production.
+   Inside the zip: manifest.json (app, channel, version, date, counts), data.json (the saved records and the file
+   store with binary parts swapped for references) and bin/<n> (photos, PDFs, attachments as they were).
+   DEV only (data-dev-only). */
+(() => {
+const CH = window.PIPELINE_DEV ? "dev" : "prod", DB = window.PIPELINE_DEV ? "pipeline-dev-field" : "mjm-field";
+const KEYS = () => [STORE, typeof WN_KEY !== "undefined" && WN_KEY, typeof SAY_KEY !== "undefined" && SAY_KEY, typeof CR_KEY !== "undefined" && CR_KEY].filter(Boolean);
+const dbOpen = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("att"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function dbAll(){
+  const db = await dbOpen();
+  return new Promise((res, rej) => { const out = [], tx = db.transaction("att", "readonly"), st = tx.objectStore("att"), c = st.openCursor();
+    c.onsuccess = () => { const k = c.result; if (k){ out.push([k.key, k.value]); k.continue(); } };
+    tx.oncomplete = () => { db.close(); res(out); }; tx.onabort = tx.onerror = () => { db.close(); rej(tx.error); }; });
+}
+async function dbReplace(entries){
+  const db = await dbOpen();
+  return new Promise((res, rej) => { const tx = db.transaction("att", "readwrite"), st = tx.objectStore("att"); st.clear(); entries.forEach(([k, v]) => st.put(v, k));
+    tx.oncomplete = () => { db.close(); res(); }; tx.onabort = tx.onerror = () => { db.close(); rej(tx.error || new Error("restore aborted")); }; });
+}
+/* binary parts out of / back into stored values */
+async function pack(v, bins){
+  if (v instanceof Blob){ bins.push(new Uint8Array(await v.arrayBuffer())); return { __bk:"blob", i:bins.length - 1, type:v.type, name:v.name || null }; }
+  if (v instanceof ArrayBuffer){ bins.push(new Uint8Array(v)); return { __bk:"ab", i:bins.length - 1 }; }
+  if (ArrayBuffer.isView(v)){ bins.push(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength))); return { __bk:"u8", i:bins.length - 1, t:v.constructor.name }; }
+  if (Array.isArray(v)){ const a = []; for (const x of v) a.push(await pack(x, bins)); return a; }
+  if (v && typeof v === "object"){ const o = {}; for (const k of Object.keys(v)) o[k] = await pack(v[k], bins); return o; }
+  return v;
+}
+function unpack(v, bins){
+  if (Array.isArray(v)) return v.map(x => unpack(x, bins));
+  if (v && typeof v === "object"){
+    if (v.__bk){ const b = bins[v.i]; if (!b) throw new Error("backup file is missing part " + v.i);
+      if (v.__bk === "blob") return v.name ? new File([b], v.name, { type:v.type || "" }) : new Blob([b], { type:v.type || "" });
+      if (v.__bk === "ab") return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      const C = globalThis[v.t] || Uint8Array; return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
+    const o = {}; for (const k of Object.keys(v)) o[k] = unpack(v[k], bins); return o; }
+  return v;
+}
+const count = st => ({ weeks:Object.keys(st.weeks || {}).length, history:(st.hist || []).length, jobs:(st.jobs || []).length });
+async function make(){
+  if (!window.JSZip) throw new Error("The backup tool didn’t load. Connect to the internet once and try again.");
+  const z = new JSZip(), bins = [], ls = {};
+  KEYS().forEach(k => { const v = localStorage.getItem(k); if (v !== null) ls[k] = v; });
+  const entries = await dbAll(), packed = [];
+  for (const [k, v] of entries) packed.push([k, await pack(v, bins)]);
+  let st = {}; try { st = JSON.parse(ls[STORE] || "{}"); } catch(e){}
+  const now = new Date(), man = { app:"Pipeline", format:1, channel:CH, version:APP_VERSION, createdAt:now.toISOString(), counts:{ ...count(st), files:entries.length } };
+  z.file("manifest.json", JSON.stringify(man, null, 1)); z.file("data.json", JSON.stringify({ localStorage:ls, files:packed }));
+  bins.forEach((b, i) => z.file("bin/" + i, b, { binary:true, compression:"STORE" }));
+  const blob = await z.generateAsync({ type:"blob", compression:"DEFLATE", compressionOptions:{ level:6 } });
+  return { file:new File([blob], `Pipeline${CH === "dev" ? " DEV" : ""} backup ${ymd(now)} ${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}.zip`, { type:"application/zip" }), man };
+}
+async function read(file){
+  if (!window.JSZip) throw new Error("The backup tool didn’t load. Connect to the internet once and try again.");
+  let z; try { z = await JSZip.loadAsync(file); } catch(e){ throw new Error("That file isn’t a Pipeline backup."); }
+  const mf = z.file("manifest.json"), df = z.file("data.json"); if (!mf || !df) throw new Error("That file isn’t a Pipeline backup.");
+  const man = JSON.parse(await mf.async("string"));
+  if (man.app !== "Pipeline" || man.format !== 1) throw new Error("That file isn’t a Pipeline backup.");
+  if (man.channel !== CH) throw new Error(man.channel === "dev" ? "That’s a DEV backup. It can only be restored into Pipeline DEV." : "That’s a production backup. It can’t be restored into Pipeline DEV.");
+  return { z, man };
+}
+async function apply({ z }){
+  const data = JSON.parse(await z.file("data.json").async("string")), bins = [];
+  const names = Object.keys(z.files).filter(n => /^bin\/\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
+  for (const n of names) bins[+n.slice(4)] = await z.file(n).async("uint8array");
+  const files = data.files.map(([k, v]) => [k, unpack(v, bins)]);
+  if (!data.localStorage || typeof data.localStorage[STORE] !== "string") throw new Error("The backup has no saved records in it.");
+  JSON.parse(data.localStorage[STORE]);   // must parse before anything is replaced
+  // saved records first, then the file store in one transaction; if either fails, the old records go back
+  const old = {}; KEYS().forEach(k => old[k] = localStorage.getItem(k));
+  const put = src => KEYS().forEach(k => { if (src[k] != null) localStorage.setItem(k, src[k]); else localStorage.removeItem(k); });
+  try { put(data.localStorage); await dbReplace(files); }
+  catch(e){ console.error("restore failed", e); try { put(old); } catch(x){} throw new Error("The backup couldn’t be restored. Nothing was changed."); }
+}
+const when = iso => new Date(iso).toLocaleString("en-US", { month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit" });
+let picked = null, armed = false, busy = false;
+window.bkSettingsBlock = () => `<h3>Back up and restore</h3>
+  <p class="note" style="margin:0 0 10px">One file with everything Pipeline keeps on this phone. Save it to Files; use it on a new phone. It holds your records: keep it private.${state.backupAt ? ` Last backup file made ${esc(when(state.backupAt))}.` : ""}</p>
+  <div class="stack"><button class="btn ghost" data-act="bkmake">${busy ? "Making the backup…" : "Back up"}</button>
+  <label class="btn ghost bkpick">Restore from a backup<input type="file" accept=".zip,application/zip" class="sr" id="bk-file"></label></div>
+  ${picked ? `<div class="issues ${armed ? "bad" : ""}" style="margin-top:10px"><strong>Backup from ${esc(when(picked.man.createdAt))} (v${esc(picked.man.version)})</strong>
+    ${picked.man.counts.weeks} time card weeks, ${picked.man.counts.history} sent items, ${picked.man.counts.files} stored files.<br>Restoring replaces everything on this phone with this backup.
+    <div class="stack" style="margin-top:10px"><button class="btn danger" data-act="bkapply">${armed ? "Tap again to replace everything" : "Replace everything"}</button><button class="btn ghost" data-act="bkcancel">Cancel</button></div></div>` : ""}`;
+const again = () => { if (sheet && sheet.type === "settings") renderSheet(); };
+devActs("bk", async (a) => {
+  if (a === "bkmake"){
+    if (busy) return; busy = true; again();
+    try { const { file } = await make(); const r = await shareFiles([file], "Pipeline backup");
+      if (r === "ok"){ state.backupAt = new Date().toISOString(); save(); toast("Backup file made. Keep it somewhere private."); }
+    } catch(e){ toast(e.message || "The backup couldn’t be made."); }
+    busy = false; again(); return;
+  }
+  if (a === "bkcancel"){ picked = null; armed = false; again(); return; }
+  if (a === "bkapply"){
+    if (!picked) return;
+    if (!armed){ armed = true; again(); return; }
+    try { await apply(picked); toast("Restored. Reloading…"); setTimeout(() => location.reload(), 600); }
+    catch(e){ toast(e.message || "The backup couldn’t be restored. Nothing was changed."); picked = null; armed = false; again(); }
+  }
+});
+document.addEventListener("change", async e => {
+  if (e.target.id !== "bk-file" || !e.target.files[0]) return;
+  try { picked = await read(e.target.files[0]); armed = false; } catch(x){ picked = null; toast(x.message); }
+  e.target.value = ""; again();
+});
+window.bkMake = make; window.bkRead = read; window.bkApply = apply;   // tests
 })();
 
 </script>
