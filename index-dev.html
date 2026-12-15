@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pipeline-version" content="0.50.5">
+<meta name="pipeline-version" content="0.50.6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1249,6 +1249,14 @@ body.kbopen .bar{display:none}   /* phone keyboard up: no bottom bar over the bo
 #fb-mod{width:100%;height:52px;padding:0 12px;font-size:17px}
 
 </style>
+<style>/* ---- modules/errorlog.css ---- */
+/* Problem log (modules/errorlog.js) */
+.errlog{ list-style:none; margin:0 0 16px; padding:0; }
+.errlog li{ padding:10px 0; border-bottom:1px solid var(--line, #e3e7ee); overflow-wrap:anywhere; }
+.errlog li b{ font-weight:600; }
+.errlog li small{ display:block; color:var(--muted, #5b6675); margin-top:2px; }
+
+</style>
 <style>/* ---- modules/whatsnew.css ---- */
 /* What's New sheet (0.29.0). Uses the standard bottom sheet; the header runs edge to edge and the button stays pinned. */
 .sheet[data-kind=whatsnew]{padding:0}
@@ -1827,7 +1835,7 @@ html.navon .tabs .backbtn{background:none;color:var(--brand);height:44px;margin:
   // modules/pipeline.js
   var P = window.Pipeline = window.Pipeline || /** @type {any} */
   {};
-  var RESERVED = /* @__PURE__ */ new Set(["feature", "features", "hooks", "scroll", "screen", "actions", "go", "frame"]);
+  var RESERVED = /* @__PURE__ */ new Set(["feature", "features", "hooks", "scroll", "screen", "actions", "go", "frame", "view", "popup", "popupFor"]);
   var FEATURES = {};
   P.feature = (name) => {
     if (RESERVED.has(name)) throw new Error(`Pipeline.feature: "${name}" is reserved`);
@@ -1901,6 +1909,11 @@ html.navon .tabs .backbtn{background:none;color:var(--brand);height:44px;margin:
     }
     // the element whose scrollTop moves
   };
+  var POPUPS = {};
+  P.popup = (type, draw) => {
+    POPUPS[type] = draw;
+  };
+  P.popupFor = (type) => POPUPS[type] || null;
 })();
 </script>
 <script>/* ---- modules/dev.js ---- */
@@ -1933,6 +1946,111 @@ async function devMark(files, kind){
   return out;
 }
 
+</script>
+<script>/* ---- modules/errorlog.js ---- */
+(() => {
+  // modules/errorlog.js
+  var pub = Pipeline.feature("errorLog");
+  var KEY = window.PIPELINE_DEV ? "pipeline-dev-problems" : "pipeline-problems";
+  var MAX = 30;
+  var read = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  };
+  var write = (v) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(v.slice(-MAX)));
+    } catch (e) {
+    }
+  };
+  function record(kind, msg, where, stack) {
+    try {
+      const list = read(), m = String(msg || "Unknown problem").slice(0, 300), w = String(where || "").slice(0, 120), last = list[list.length - 1];
+      if (last && last.msg === m && last.where === w) {
+        last.n = (last.n || 1) + 1;
+        last.at = (/* @__PURE__ */ new Date()).toISOString();
+        write(list);
+        return;
+      }
+      list.push({
+        at: (/* @__PURE__ */ new Date()).toISOString(),
+        kind,
+        msg: m,
+        where: w,
+        stack: String(stack || "").split("\n").slice(0, 4).join("\n").slice(0, 600),
+        v: typeof APP_VERSION !== "undefined" ? APP_VERSION : "",
+        screen: Pipeline.view && Pipeline.view.tab || ""
+      });
+      write(list);
+    } catch (e) {
+    }
+  }
+  window.addEventListener("error", (e) => {
+    if (!e || !e.error && !e.message) return;
+    record("error", e.error && e.error.message || e.message, e.lineno ? `line ${e.lineno}:${e.colno}` : "", e.error && e.error.stack);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e && e.reason;
+    record("promise", r && r.message || String(r), "", r && r.stack);
+  });
+  pub.key = KEY;
+  pub.list = read;
+  pub.clear = () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch (e) {
+    }
+  };
+  var when = (s) => {
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  };
+  var asText = (list) => list.slice().reverse().map((x) => `${x.at}  ${x.v ? "v" + x.v + "  " : ""}${x.screen ? x.screen + "  " : ""}${x.n > 1 ? "×" + x.n + "  " : ""}${x.msg}${x.where ? "  (" + x.where + ")" : ""}${x.stack ? "\n    " + x.stack.split("\n").join("\n    ") : ""}`).join("\n");
+  var clearArmed = 0;
+  pub.row = () => {
+    const n = read().length;
+    return `<button class="linkbtn errlogrow" data-act="errlogopen">Problem log on this phone${n ? ` (${n})` : ""}</button>`;
+  };
+  function draw() {
+    const list = read().slice().reverse(), armed = Date.now() - clearArmed < 4e3;
+    return `<button class="linkbtn" data-act="fbopen">‹ Help &amp; Feedback</button><h2>Problem log</h2>
+    <p class="sub">Errors Pipeline ran into on this phone, newest first. They stay here; nothing is sent. If something went wrong, tap Copy and paste it into your feedback.</p>
+    ${list.length ? `<ol class="errlog">${list.map((x) => `<li><b>${esc(x.msg)}</b>${x.n > 1 ? ` <span class="pill">×${x.n}</span>` : ""}<small>${esc(when(x.at))}${x.screen ? ` · ${esc(x.screen)}` : ""}${x.v ? ` · v${esc(x.v)}` : ""}${x.where ? ` · ${esc(x.where)}` : ""}</small></li>`).join("")}</ol>` : `<p class="note">No problems recorded.</p>`}
+    ${list.length ? `<div class="stack"><button class="btn primary" data-act="errlogcopy">Copy</button>
+      <button class="btn ghost" data-act="errlogclear">${armed ? "Tap again to clear the log" : "Clear the log"}</button></div>` : ""}`;
+  }
+  async function act(a) {
+    if (a === "errlogopen") {
+      Pipeline.view.sheet = { type: "errlog" };
+      renderSheet();
+      return;
+    }
+    if (a === "errlogcopy") {
+      try {
+        await navigator.clipboard.writeText("Pipeline problem log\n" + asText(read()));
+        toast("Copied. Paste it into your feedback.");
+      } catch (e) {
+        toast("Couldn’t copy on this phone.");
+      }
+      return;
+    }
+    if (a === "errlogclear") {
+      if (Date.now() - clearArmed < 4e3) {
+        pub.clear();
+        clearArmed = 0;
+        toast("Problem log cleared");
+      } else clearArmed = Date.now();
+      renderSheet();
+    }
+  }
+  pub.text = () => asText(read());
+  Pipeline.popup("errlog", draw);
+  document.addEventListener("DOMContentLoaded", () => Pipeline.actions("errlog", act));
+})();
 </script>
 <script>/* ---- modules/weather-icons.js ---- */
 /* Weather icons: one vector definition, two renderers (SVG for screens, jsPDF for PDFs).
@@ -2465,8 +2583,8 @@ function drSetSignature(name, png){ const d = drTouch(); d.signature = { name, p
 function drAction(a, t){
   const i = +t.dataset.i;
   switch (a){
-    case "drjob": sheet = { type:"drjob" }; renderSheet(); return;
-    case "drpickjob": setFormJob(drTouch(), t.dataset.k); sheet = null; break;
+    case "drjob": Pipeline.view.sheet = { type:"drjob" }; renderSheet(); return;
+    case "drpickjob": setFormJob(drTouch(), t.dataset.k); Pipeline.view.sheet = null; break;
     case "draddlog": drTouch().logs.push(drBlankLog()); break;
     case "dradddelay": drTouch().delays.push(drBlankDelay()); break;
     case "drremove": drTouch()[t.dataset.list].splice(i, 1); break;
@@ -2475,13 +2593,13 @@ function drAction(a, t){
     case "drans": { const d = drTouch(), s = d.survey[i]; s.answer = s.answer === t.dataset.v ? "" : t.dataset.v; s.by = d.author || state.settings.name || ""; s.at = Date.now(); break; }
     case "drweather": drGetWeather(); return;
     case "drphotodel": { const d = drTouch(); d.photos = d.photos.filter(p => p.id !== t.dataset.id); if (!drPhotoUsed(d.id, t.dataset.id)) idb.del(drPhotoKey(d.id, t.dataset.id)).catch(() => {}); break; }
-    case "drsign": sheet = { type:"sign", target:"dr" }; renderSheet(); return;
+    case "drsign": Pipeline.view.sheet = { type:"sign", target:"dr" }; renderSheet(); return;
     case "drunsign": drTouch().signature = null; break;
-    case "drreview": sheet = { type:"drreview" }; renderSheet(); return;
+    case "drreview": Pipeline.view.sheet = { type:"drreview" }; renderSheet(); return;
     case "drpreview": if (drIssues(drCur()).bad.length) return; Pipeline.daily.viewing = null; openPreview("daily"); return;
     case "drview": { const r = (state.dailyHistory || []).find(x => x.id === t.dataset.id && x.rev === +t.dataset.rev); if (!r) return;
       Pipeline.daily.viewing = drNorm(r); openPreview("daily").finally(() => { Pipeline.daily.viewing = null; }); return; }
-    case "drhist": tab = "daily"; render(); requestAnimationFrame(() => { const el = document.getElementById("drhistsec"); if (el) el.scrollIntoView({ block:"start" }); }); return;
+    case "drhist": Pipeline.view.tab = "daily"; render(); requestAnimationFrame(() => { const el = document.getElementById("drhistsec"); if (el) el.scrollIntoView({ block:"start" }); }); return;
     case "drarchive": { if (!state.dailyDraft){ toast("Nothing to save yet."); return; } if (!confirm("Save this report to history and start a new one?")) return;
       (state.dailyHistory = state.dailyHistory || []).unshift(structuredClone(drNorm(state.dailyDraft))); state.dailyDraft = null; drTemp = null; break; }
     case "drrevise": { const g = drGroups().find(g => g[0].id === t.dataset.id); if (!g) return;
@@ -2494,12 +2612,12 @@ function drAction(a, t){
     case "drdelhist": { const h = state.dailyHistory || [], i = h.findIndex(x => x.id === t.dataset.id && x.rev === +t.dataset.rev); if (i < 0) return;
       if (!confirm("Delete this copy from this device? Anything already sent to the office is not affected.")) return;
       const [r] = h.splice(i, 1); save(); drDropPhotos(r); break; }
-    case "drqedit": sheet = { type:"drqedit" }; renderSheet(); return;
+    case "drqedit": Pipeline.view.sheet = { type:"drqedit" }; renderSheet(); return;
     case "drqadd": { const v = (document.getElementById("drqnew").value || "").trim(); if (!v) return; drConfig().questions.push(v); save(); renderSheet(); return; }
     case "drqdel": drConfig().questions.splice(i, 1); save(); renderSheet(); return;
     case "drqup": { const q = drConfig().questions; if (i > 0) [q[i-1], q[i]] = [q[i], q[i-1]]; save(); renderSheet(); return; }
     case "drqreset": drConfig().questions = DR_DEFAULT_QUESTIONS.slice(); save(); renderSheet(); return;
-    case "drqapply": { const d = drTouch(), old = new Map(d.survey.map(s => [s.q, s])); d.survey = drConfig().questions.map(q => old.get(q) || { q, answer:"", note:"" }); save(); sheet = null; break; }
+    case "drqapply": { const d = drTouch(), old = new Map(d.survey.map(s => [s.q, s])); d.survey = drConfig().questions.map(q => old.get(q) || { q, answer:"", note:"" }); save(); Pipeline.view.sheet = null; break; }
     default: return;
   }
   save(); render();
@@ -3391,10 +3509,10 @@ function twAction(a, el){
   const t = twCur(), k = el.dataset.k, i = +el.dataset.i;
   switch (a){
     case "twnew": { const n = twNew(); twOpenId = n.id; save(); renderTests(); Pipeline.scroll.to(0,0); return; }
-    case "twopen": twOpenId = el.dataset.id; sheet = null; renderTests(); Pipeline.scroll.to(0,0); return;
+    case "twopen": twOpenId = el.dataset.id; Pipeline.view.sheet = null; renderTests(); Pipeline.scroll.to(0,0); return;
     case "twlist": twOpenId = null; renderTests(); Pipeline.scroll.to(0,0); return;
-    case "twjob": sheet = { type:"twjob" }; renderSheet(); return;
-    case "twpickjob": twSetJob(el.dataset.k); sheet = null; save(); renderTests(); return;
+    case "twjob": Pipeline.view.sheet = { type:"twjob" }; renderSheet(); return;
+    case "twpickjob": twSetJob(el.dataset.k); Pipeline.view.sheet = null; save(); renderTests(); return;
   }
   if (!t) return;
   switch (a){
@@ -3409,14 +3527,14 @@ function twAction(a, el){
     case "twresult": if (t.result === k) return;
       t.result = k; t.resultBy = k === "pending" ? "" : (state.settings.name || ""); t.resultAt = k === "pending" ? null : Date.now(); twEdited(t); break;
     case "twretest": { const n = twNew(t); twOpenId = n.id; save(); renderTests(); Pipeline.scroll.to(0,0); toast(`${twNo(n)} started as a retest of ${twNo(t)}.`); return; }
-    case "twsign": sheet = { type:"sign", target:"tw", role:el.dataset.role }; renderSheet(); return;
+    case "twsign": Pipeline.view.sheet = { type:"sign", target:"tw", role:el.dataset.role }; renderSheet(); return;
     case "twunsign": t.sigs[el.dataset.role] = null; save(); { const s = document.getElementById("tw-sigs"); if (s) s.innerHTML = twSigsHtml(t); } return;
     case "twdelete": {
       if (Date.now() - twDelArmed > 4000){ twDelArmed = Date.now(); toast("Tap Delete again to remove this test from this phone."); return; }
       twDelArmed = 0; t.readings.forEach(r => twDropPhotos(t, r.photos || []));
       twList().forEach(x => { if (x.retests) x.retests = x.retests.filter(id => id !== t.id); if (x.retestOf === t.id) x.retestOf = null; });
       state.tests = twList().filter(x => x !== t); twOpenId = null; save(); renderTests(); toast("Test deleted"); return; }
-    case "twreview": sheet = { type:"twreview" }; renderSheet(); return;
+    case "twreview": Pipeline.view.sheet = { type:"twreview" }; renderSheet(); return;
     case "twpreview": openPreview("tw"); return;
     default: return;
   }
@@ -5398,16 +5516,16 @@ function tbAction(a, el){
     case "tblib": tbOpenId = null; tbView = "library"; renderToolbox(); Pipeline.scroll.to(0,0); return;
     case "tbtopic": tbOpenId = null; tbTopicId = el.dataset.id; tbView = "topic"; renderToolbox(); Pipeline.scroll.to(0,0); return;
     case "tbweek": case "tbstart": { const wk = a === "tbweek" && typeof TB_WEEKLY_ON !== "undefined" && TB_WEEKLY_ON ? tbMondayOf() : null;
-      const n = tbNew(a === "tbweek" ? tbWeekTopic() : tbTopic(tbTopicId) || tbWeekTopic(), { weekKey:wk, mode:"crew" }); tbOpenId = n.id; save(); tab = "toolbox"; render(); Pipeline.scroll.to(0,0); return; }
-    case "tbsolo": tbSoloStart(); save(); tab = "toolbox"; sheet = null; render(); Pipeline.scroll.to(0,0); return;
-    case "tbweekopen": { const s = tbWeekStatus(); if (s.done) tbOpenId = s.done.id; tab = "toolbox"; render(); Pipeline.scroll.to(0,0); return; }
+      const n = tbNew(a === "tbweek" ? tbWeekTopic() : tbTopic(tbTopicId) || tbWeekTopic(), { weekKey:wk, mode:"crew" }); tbOpenId = n.id; save(); Pipeline.view.tab = "toolbox"; render(); Pipeline.scroll.to(0,0); return; }
+    case "tbsolo": tbSoloStart(); save(); Pipeline.view.tab = "toolbox"; Pipeline.view.sheet = null; render(); Pipeline.scroll.to(0,0); return;
+    case "tbweekopen": { const s = tbWeekStatus(); if (s.done) tbOpenId = s.done.id; Pipeline.view.tab = "toolbox"; render(); Pipeline.scroll.to(0,0); return; }
     case "tbcustom": { const n = tbNew(null); tbOpenId = n.id; save(); renderToolbox(); Pipeline.scroll.to(0,0); return; }
     case "tbclear": { const done = tbAll().filter(tbDone); if (!done.length) return;
       if (Date.now() - tbDelArmed > 4000){ tbDelArmed = Date.now(); toast(`Tap Clear again to delete all ${done.length} completed talk${done.length === 1 ? "" : "s"} from this phone. Anything already sent stays sent.`); return; }
       tbDelArmed = 0; tbRemove(done); save(); renderToolbox(); toast("Completed talks cleared"); return; }
-    case "tbopen": tbOpenId = el.dataset.id; sheet = null; renderToolbox(); Pipeline.scroll.to(0,0); return;
-    case "tbjob": if (t && !tbDone(t)){ sheet = { type:"tbjob" }; renderSheet(); } return;
-    case "tbpickjob": tbSetJob(el.dataset.k); sheet = null; save(); renderToolbox(); return;
+    case "tbopen": tbOpenId = el.dataset.id; Pipeline.view.sheet = null; renderToolbox(); Pipeline.scroll.to(0,0); return;
+    case "tbjob": if (t && !tbDone(t)){ Pipeline.view.sheet = { type:"tbjob" }; renderSheet(); } return;
+    case "tbpickjob": tbSetJob(el.dataset.k); Pipeline.view.sheet = null; save(); renderToolbox(); return;
     case "tbagain": { const n = tbNew(t.custom ? null : t.topic); if (t.custom){ n.topic = JSON.parse(JSON.stringify(t.topic)); } tbOpenId = n.id; save(); renderToolbox(); Pipeline.scroll.to(0,0); toast("New talk started. Attendance and signatures start empty."); return; }
     case "tbdrinc": { const d = drTouch(), id = el.dataset.id, x = tbGet(id); d.toolbox = d.toolbox || [];
       if (d.toolbox.some(r => r.id === id)) d.toolbox = d.toolbox.filter(r => r.id !== id);
@@ -5426,13 +5544,13 @@ function tbAction(a, el){
     case "tbaddp": tbAddPerson(document.getElementById("tb-name")?.value); return;
     case "tbaddcrew": tbAddPerson(el.dataset.n); return;
     case "tbrmp": { t.attendees = t.attendees.filter(x => x.id !== el.dataset.id); save(); const y = Pipeline.scroll.y(); renderToolbox(); Pipeline.scroll.to(0, y); return; }
-    case "tbsign": sheet = { type:"sign", target:"tb", role:el.dataset.role }; renderSheet(); return;
+    case "tbsign": Pipeline.view.sheet = { type:"sign", target:"tb", role:el.dataset.role }; renderSheet(); return;
     case "tbunsign": if (el.dataset.role === "sup") t.supSig = null; else { const p = t.attendees.find(x => x.id === el.dataset.role); if (p) p.sig = null; }
       save(); { const s = document.getElementById("tb-sigs"); if (s) s.innerHTML = tbSigsHtml(t); else renderToolbox(); } return;
     case "tbphotodel": idb.del(tbPKey(t.id, el.dataset.pid)).catch(() => {}); t.photos = t.photos.filter(p => p.id !== el.dataset.pid); tbEdited(t); save(); renderToolbox(); return;
-    case "tbreview": sheet = { type:"tbreview" }; renderSheet(); return;
+    case "tbreview": Pipeline.view.sheet = { type:"tbreview" }; renderSheet(); return;
     case "tbpreview": openPreview("tb"); return;
-    case "tbfinal": { const { bad } = tbIssues(t); if (bad.length){ sheet = { type:"tbreview" }; renderSheet(); return; }
+    case "tbfinal": { const { bad } = tbIssues(t); if (bad.length){ Pipeline.view.sheet = { type:"tbreview" }; renderSheet(); return; }
       t.status = "completed"; t.completedAt = Date.now(); (t.events = t.events || []).push({ type:"completed", at:t.completedAt }); save(); renderToolbox(); toast("Talk completed and locked."); return; }
     case "tbdelete": { const wasDone = tbDone(t);
       if (Date.now() - tbDelArmed > 4000){ tbDelArmed = Date.now(); toast(wasDone ? "Tap Delete again to remove this talk from this phone. Anything already sent stays sent." : "Tap Delete again to remove this draft."); return; }
@@ -5526,62 +5644,80 @@ function tbJson(t){ const j = jobOf(t.job) || {};
 
 </script>
 <script>/* ---- modules/holidays.js ---- */
-/* ---------- Company paid holidays (works offline; no yearly updates needed) ----------
-   Edit COMPANY_HOLIDAYS to change the calendar, HOLIDAY_EXCEPTIONS for one-off company decisions.
-   Rules: fixed:[month, day] | { month, weekday (0 Sun … 6 Sat), nth (1-5, or -1 for last) } | { after:"<holiday id>", days:n }.
-   Observance: Saturday holidays are observed the Friday before, Sunday holidays the Monday after. */
-const COMPANY_HOLIDAYS = Object.freeze([
-  { id:"new-years-day",          name:"New Year’s Day",          rule:{ fixed:[1, 1] } },
-  { id:"memorial-day",           name:"Memorial Day",            rule:{ month:5, weekday:1, nth:-1 } },
-  { id:"independence-day",       name:"Independence Day",        rule:{ fixed:[7, 4] } },
-  { id:"labor-day",              name:"Labor Day",               rule:{ month:9, weekday:1, nth:1 } },
-  { id:"columbus-day",           name:"Columbus Day",            rule:{ month:10, weekday:1, nth:2 } },
-  { id:"veterans-day",           name:"Veterans Day",            rule:{ fixed:[11, 11] } },
-  { id:"thanksgiving",           name:"Thanksgiving",            rule:{ month:11, weekday:4, nth:4 } },
-  { id:"day-after-thanksgiving", name:"Day after Thanksgiving",  rule:{ after:"thanksgiving", days:1 } },
-  { id:"christmas-day",          name:"Christmas Day",           rule:{ fixed:[12, 25] } }
-]);
-const HOLIDAY_OBSERVANCE = Object.freeze({ 6:-1, 0:1 });     // weekday -> days to move (Sat -> Fri, Sun -> Mon)
-const HOLIDAY_DEFAULT_HOURS = 8;
-/* One-off exceptions, applied after the rules. Examples (none are active):
-   { year:2027, id:"christmas-day", date:"2027-12-23" }          observe on a different date that year
-   { year:2027, id:"columbus-day", remove:true }                 not a paid holiday that year
-   { date:"2027-12-24", id:"christmas-eve-2027", name:"Christmas Eve" }   extra paid holiday */
-const HOLIDAY_EXCEPTIONS = Object.freeze([]);
-
-const hYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const hParse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-function hRuleDate(rule, y, done){
-  if (rule.fixed) return new Date(y, rule.fixed[0] - 1, rule.fixed[1]);
-  if (rule.after){ const b = done[rule.after]; if (!b) return null; const d = new Date(b); d.setDate(d.getDate() + (rule.days || 1)); return d; }
-  if (rule.nth > 0){ const d = new Date(y, rule.month - 1, 1); d.setDate(1 + (rule.weekday - d.getDay() + 7) % 7 + 7 * (rule.nth - 1)); return d.getMonth() === rule.month - 1 ? d : null; }
-  const d = new Date(y, rule.month, 0); d.setDate(d.getDate() - (d.getDay() - rule.weekday + 7) % 7); return d;   // last weekday of the month
-}
-/* Holidays whose actual date is in year y: { id, name, date, observed, moved } (dates as YYYY-MM-DD). */
-function holidaysOfYear(y){
-  const done = {}, out = [];
-  COMPANY_HOLIDAYS.forEach(h => {
-    const d = hRuleDate(h.rule, y, done); if (!d) return; done[h.id] = d;
-    const o = new Date(d); o.setDate(o.getDate() + (HOLIDAY_OBSERVANCE[d.getDay()] || 0));
-    out.push({ id:h.id, name:h.name, date:hYmd(d), observed:hYmd(o), moved:hYmd(o) !== hYmd(d) });
+(() => {
+  // modules/holidays.js
+  var pub = Pipeline.feature("holidays");
+  var COMPANY_HOLIDAYS = Object.freeze([
+    { id: "new-years-day", name: "New Year’s Day", rule: { fixed: [1, 1] } },
+    { id: "memorial-day", name: "Memorial Day", rule: { month: 5, weekday: 1, nth: -1 } },
+    { id: "independence-day", name: "Independence Day", rule: { fixed: [7, 4] } },
+    { id: "labor-day", name: "Labor Day", rule: { month: 9, weekday: 1, nth: 1 } },
+    { id: "columbus-day", name: "Columbus Day", rule: { month: 10, weekday: 1, nth: 2 } },
+    { id: "veterans-day", name: "Veterans Day", rule: { fixed: [11, 11] } },
+    { id: "thanksgiving", name: "Thanksgiving", rule: { month: 11, weekday: 4, nth: 4 } },
+    { id: "day-after-thanksgiving", name: "Day after Thanksgiving", rule: { after: "thanksgiving", days: 1 } },
+    { id: "christmas-day", name: "Christmas Day", rule: { fixed: [12, 25] } }
+  ]);
+  var HOLIDAY_OBSERVANCE = Object.freeze({ 6: -1, 0: 1 });
+  var HOLIDAY_DEFAULT_HOURS = 8;
+  var HOLIDAY_EXCEPTIONS = Object.freeze([]);
+  var hYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function hRuleDate(rule, y, done) {
+    if (rule.fixed) return new Date(y, rule.fixed[0] - 1, rule.fixed[1]);
+    if (rule.after) {
+      const b = done[rule.after];
+      if (!b) return null;
+      const d2 = new Date(b);
+      d2.setDate(d2.getDate() + (rule.days || 1));
+      return d2;
+    }
+    if (rule.nth > 0) {
+      const d2 = new Date(y, rule.month - 1, 1);
+      d2.setDate(1 + (rule.weekday - d2.getDay() + 7) % 7 + 7 * (rule.nth - 1));
+      return d2.getMonth() === rule.month - 1 ? d2 : null;
+    }
+    const d = new Date(y, rule.month, 0);
+    d.setDate(d.getDate() - (d.getDay() - rule.weekday + 7) % 7);
+    return d;
+  }
+  function holidaysOfYear(y) {
+    const done = {}, out = [];
+    COMPANY_HOLIDAYS.forEach((h) => {
+      const d = hRuleDate(h.rule, y, done);
+      if (!d) return;
+      done[h.id] = d;
+      const o = new Date(d);
+      o.setDate(o.getDate() + (HOLIDAY_OBSERVANCE[d.getDay()] || 0));
+      out.push({ id: h.id, name: h.name, date: hYmd(d), observed: hYmd(o), moved: hYmd(o) !== hYmd(d) });
+    });
+    HOLIDAY_EXCEPTIONS.forEach((x) => {
+      if (x.year === y && x.id) {
+        const i = out.findIndex((h) => h.id === x.id);
+        if (i < 0) return;
+        if (x.remove) out.splice(i, 1);
+        else if (x.date) out[i] = { ...out[i], observed: x.date, moved: x.date !== out[i].date, exception: true };
+      } else if (!x.year && x.date && +x.date.slice(0, 4) === y) out.push({ id: x.id || "extra-" + x.date, name: x.name || "Company holiday", date: x.date, observed: x.date, moved: false, exception: true });
+    });
+    return out;
+  }
+  function observedHolidays(a, b) {
+    const out = [];
+    for (let y = +a.slice(0, 4) - 1; y <= +b.slice(0, 4) + 1; y++) holidaysOfYear(y).forEach((h) => {
+      if (h.observed >= a && h.observed <= b) out.push(h);
+    });
+    return out.sort((x, y) => x.observed < y.observed ? -1 : 1);
+  }
+  var holidayOn = (date) => observedHolidays(date, date)[0] || null;
+  var holidayLabel = (h) => h.name + (h.moved ? " (observed)" : "");
+  Object.assign(pub, {
+    list: COMPANY_HOLIDAYS,
+    defaultHours: HOLIDAY_DEFAULT_HOURS,
+    ofYear: holidaysOfYear,
+    observed: observedHolidays,
+    on: holidayOn,
+    label: holidayLabel
   });
-  HOLIDAY_EXCEPTIONS.forEach(x => {
-    if (x.year === y && x.id){ const i = out.findIndex(h => h.id === x.id); if (i < 0) return;
-      if (x.remove) out.splice(i, 1); else if (x.date) out[i] = { ...out[i], observed:x.date, moved:x.date !== out[i].date, exception:true }; }
-    else if (!x.year && x.date && +x.date.slice(0, 4) === y) out.push({ id:x.id || "extra-" + x.date, name:x.name || "Company holiday", date:x.date, observed:x.date, moved:false, exception:true });
-  });
-  return out;
-}
-/* Observed holidays from a to b inclusive (YYYY-MM-DD). Looks one year either side, so a Saturday Jan 1
-   observed on Dec 31 lands in the right week. */
-function observedHolidays(a, b){
-  const out = [];
-  for (let y = +a.slice(0, 4) - 1; y <= +b.slice(0, 4) + 1; y++) holidaysOfYear(y).forEach(h => { if (h.observed >= a && h.observed <= b) out.push(h); });
-  return out.sort((x, y) => x.observed < y.observed ? -1 : 1);
-}
-const holidayOn = date => observedHolidays(date, date)[0] || null;
-const holidayLabel = h => h.name + (h.moved ? " (observed)" : "");
-
+})();
 </script>
 <script>/* ---- modules/eto.js ---- */
 /* Earned Time Off and paid holidays (0.26). The employee's own estimate: never on the Time Card PDF, never sent.
@@ -5602,7 +5738,7 @@ let ptoActive = null, etoArm = null, etoArmAt = 0;
 
 function ben(){
   if (!state.benefits) state.benefits = { schemaVersion:1, eto:{ hireDate:null, configuredAt:null, openingLater:false },
-    holidays:{ eligible:null, hours:HOLIDAY_DEFAULT_HOURS, auto:false }, ledger:[] };
+    holidays:{ eligible:null, hours:Pipeline.holidays.defaultHours, auto:false }, ledger:[] };
   return state.benefits;
 }
 const etoToday = () => ymd(new Date());
@@ -5641,7 +5777,7 @@ function ptoLine(w, key, create){
 }
 const etoCardOn = (w, i) => sum(w.lines.filter(l => ptoKind(l.job) === "eto").map(l => l.h[i] || 0));
 function ptoSet(key, v){
-  const w = wk(), l = ptoLine(w, key, v > 0); ptoActive = key; activeId = null; if (key === "ETO") w.etoEdited = true;
+  const w = wk(), l = ptoLine(w, key, v > 0); ptoActive = key; Pipeline.view.activeId = null; if (key === "ETO") w.etoEdited = true;
   if (l){ l.h[dayIdx] = Math.max(0, Math.min(24, Math.round(v * 2) / 2)); if (!sum(l.h)) w.lines.splice(w.lines.indexOf(l), 1); }
   save(); render();
 }
@@ -5699,7 +5835,7 @@ function etoLevelMsg(s){
     strong:"Only a little ETO left in your estimate.", low:"ETO is getting low." }[s.level] || "";
 }
 function etoNextHoliday(days = 30){
-  const t = etoToday(), h = observedHolidays(t, ymd(addDays(new Date(), days)))[0]; return h || null;
+  const t = etoToday(), h = Pipeline.holidays.observed(t, ymd(addDays(new Date(), days)))[0]; return h || null;
 }
 
 /* ---------- Holidays on the time card ---------- */
@@ -5708,13 +5844,13 @@ function etoNextHoliday(days = 30){
 function etoApplyHolidays(we){
   const hp = ben().holidays; if (hp.eligible !== true || !hp.auto || !(hp.hours > 0)) return;
   const w = state.weeks[we]; if (!w || w.sentAt || we < ymd(addDays(parse(todayWE), -7))) return;
-  const ds = datesOf(we).map(ymd), hs = observedHolidays(ds[0], ds[6]); if (!hs.length) return;
+  const ds = datesOf(we).map(ymd), hs = Pipeline.holidays.observed(ds[0], ds[6]); if (!hs.length) return;
   w.hol = w.hol || {}; let changed = false;
   hs.forEach(h => {
     if (w.hol[h.observed]) return;
     const i = ds.indexOf(h.observed), have = sum(w.lines.filter(l => ptoKind(l.job) === "holiday").map(l => l.h[i] || 0));
-    if (have > 0) w.hol[h.observed] = { id:h.id, name:holidayLabel(h), hours:0, state:"kept", at:Date.now() };
-    else { const l = ptoLine(w, "HOL", true); l.h[i] = Math.min(24, Math.round(hp.hours * 2) / 2); w.hol[h.observed] = { id:h.id, name:holidayLabel(h), hours:l.h[i], state:"added", at:Date.now() }; }
+    if (have > 0) w.hol[h.observed] = { id:h.id, name:Pipeline.holidays.label(h), hours:0, state:"kept", at:Date.now() };
+    else { const l = ptoLine(w, "HOL", true); l.h[i] = Math.min(24, Math.round(hp.hours * 2) / 2); w.hol[h.observed] = { id:h.id, name:Pipeline.holidays.label(h), hours:l.h[i], state:"added", at:Date.now() }; }
     changed = true;
   });
   if (changed) save();
@@ -5727,7 +5863,7 @@ const etoBar = s => s.period && s.period.entitlement > 0 && s.projected !== null
   ? `<span class="etobar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, s.projected / s.period.entitlement * 100))}%"></i></span>` : "";
 
 function etoTimeSection(){
-  const w = wk(), ds = datesOf(week).map(ymd), d = ds[dayIdx], hol = holidayOn(d), mark = w.hol && w.hol[d];
+  const w = wk(), ds = datesOf(week).map(ymd), d = ds[dayIdx], hol = Pipeline.holidays.on(d), mark = w.hol && w.hol[d];
   const row = (key, label, sub, icon) => {
     const l = ptoLine(w, key, false), v = l ? l.h[dayIdx] : 0, act = ptoActive === key;
     return `<div class="prow pto${act ? " active" : ""}" data-act="ptofocus" data-k="${key}">
@@ -5741,7 +5877,7 @@ function etoTimeSection(){
   };
   const tot = sum(w.lines.filter(l => PTO_KEYS.includes(l.job)).map(l => sum(l.h)));
   return `<article class="line ptocard"><div class="ptohead"><b>Paid time off</b><span>${tot ? fmt(tot) + " hrs this wk" : "No job number or phase"}</span></div>
-    <div class="body"><div class="prows">${row("ETO", "ETO", "", ETO_ICON)}${row("HOL", "Holiday", hol ? holidayLabel(hol) : mark ? mark.name : "", HOL_ICON)}</div></div></article>
+    <div class="body"><div class="prows">${row("ETO", "ETO", "", ETO_ICON)}${row("HOL", "Holiday", hol ? Pipeline.holidays.label(hol) : mark ? mark.name : "", HOL_ICON)}</div></div></article>
     ${etoBalanceCard(w, ds)}`;
 }
 function etoBalanceCard(w, ds){
@@ -5767,7 +5903,7 @@ function etoBalanceCard(w, ds){
 }
 function etoHome(){
   const s = etoSummary(), hp = ben().holidays, h = hp.eligible !== false ? etoNextHoliday(30) : null;
-  const hol = h ? `<span class="etohol">${HOL_ICON}<span><small>Upcoming holiday</small><b>${esc(holidayLabel(h))}</b><small>${etoDs(h.observed)}${hp.eligible === true ? ` · ${fmt(hp.hours)} hrs` : ""}</small></span></span>` : "";
+  const hol = h ? `<span class="etohol">${HOL_ICON}<span><small>Upcoming holiday</small><b>${esc(Pipeline.holidays.label(h))}</b><small>${etoDs(h.observed)}${hp.eligible === true ? ` · ${fmt(hp.hours)} hrs` : ""}</small></span></span>` : "";
   if (s.status !== "ok") return `<button class="etohome setup" data-act="etoopen">${ETO_ICON}<span class="etomain"><b>Set up your ETO</b><small>${s.status === "opening-needed" ? "Starting balance needed" : "Earned Time Off estimate"}</small></span><i aria-hidden="true">›</i>${hol}</button>`;
   return `<button class="etohome lv-${s.level}" data-act="etoopen" aria-label="ETO details">${ETO_ICON}
     <span class="etomain"><small>ETO</small><b>${etoH(s.projected)}<em>hrs</em></b><small>${etoDays(Math.max(0, s.projected))} left${s.pending ? ` · ${fmt(s.pending)} hrs not sent` : ""}</small>${etoBar(s)}</span><i aria-hidden="true">›</i>
@@ -5883,8 +6019,8 @@ function etoHistoryHtml(s){
 }
 function holSheet(){
   const hp = ben().holidays, y = new Date().getFullYear(), t = etoToday();
-  const list = observedHolidays(`${y}-01-01`, `${y + 1}-12-31`).filter(h => h.observed >= ymd(addDays(new Date(), -31)));
-  return `<h2>Paid Holidays</h2><p class="sub">M.J. Moran calendar, ${COMPANY_HOLIDAYS.length} holidays · ${COMPANY_HOLIDAYS.length * HOLIDAY_DEFAULT_HOURS} hrs a year at ${HOLIDAY_DEFAULT_HOURS} each.</p>
+  const list = Pipeline.holidays.observed(`${y}-01-01`, `${y + 1}-12-31`).filter(h => h.observed >= ymd(addDays(new Date(), -31)));
+  return `<h2>Paid Holidays</h2><p class="sub">M.J. Moran calendar, ${Pipeline.holidays.list.length} holidays · ${Pipeline.holidays.list.length * Pipeline.holidays.defaultHours} hrs a year at ${Pipeline.holidays.defaultHours} each.</p>
     <label class="field"><span>Eligible for paid holidays</span><select id="hol-elig">
       <option value=""${hp.eligible === null ? " selected" : ""}>Not confirmed yet</option><option value="yes"${hp.eligible === true ? " selected" : ""}>Yes, confirmed</option><option value="no"${hp.eligible === false ? " selected" : ""}>No (some part-time)</option></select></label>
     <label class="field"><span>Holiday hours</span><input id="hol-hrs" inputmode="decimal" autocomplete="off" value="${esc(hp.hours)}"></label>
@@ -5901,11 +6037,11 @@ function etoAction(a, el){
   const b = ben(), k = el.dataset.k, t = etoToday();
   const armed = key => { if (etoArm === key && Date.now() - etoArmAt < 4000){ etoArm = null; return true; } etoArm = key; etoArmAt = Date.now(); return false; };
   switch (a){
-    case "ptofocus": if (ptoActive !== k){ ptoActive = k; activeId = null; render(); } return;
+    case "ptofocus": if (ptoActive !== k){ ptoActive = k; Pipeline.view.activeId = null; render(); } return;
     case "ptoinc": case "ptodec": { const l = ptoLine(wk(), k, false); ptoSet(k, (l ? l.h[dayIdx] : 0) + (a === "ptoinc" ? 0.5 : -0.5)); return; }
     case "ptoset": ptoSet(k, +el.dataset.v); return;
-    case "etoopen": sheet = { type:"eto", from:el.dataset.from || (sheet && sheet.from) || null }; renderSheet(); return;
-    case "holopen": sheet = { type:"holidays", from:el.dataset.from || null }; renderSheet(); return;
+    case "etoopen": Pipeline.view.sheet = { type:"eto", from:el.dataset.from || (sheet && sheet.from) || null }; renderSheet(); return;
+    case "holopen": Pipeline.view.sheet = { type:"holidays", from:el.dataset.from || null }; renderSheet(); return;
     case "etoedit": sheet.edit = true; renderSheet(); return;
     case "etoadj": sheet.adj = true; sheet.pay = false; renderSheet(); return;
     case "etopay": sheet.pay = true; sheet.adj = false; renderSheet(); return;
@@ -5921,7 +6057,7 @@ function etoAction(a, el){
       if (b.eto.hireDate && b.eto.hireDate !== hire) etoAdd({ type:"setup", date:t, note:`Hire date changed from ${etoD(b.eto.hireDate)} to ${etoD(hire)}` });
       b.eto.hireDate = hire; b.eto.configuredAt = b.eto.configuredAt || new Date().toISOString(); b.eto.openingLater = mode === "later";
       if (needs){ const op = etoOpening(); if (!op || op.mode !== mode || op.hours !== hrs || op.date !== asof) etoAdd({ type:"opening", mode, hours:hrs, date:asof, period:etoPeriod(hire, asof).start }); }
-      save(); sheet = { type:"eto", from:sheet.from }; renderSheet(); render(); toast("ETO saved"); return; }
+      save(); Pipeline.view.sheet = { type:"eto", from:sheet.from }; renderSheet(); render(); toast("ETO saved"); return; }
     case "etoadjsave": {
       const d = document.getElementById("eto-adate").value, h = etoNum("eto-ahrs"), r = document.getElementById("eto-areason").value.trim(), sg = +document.getElementById("eto-asign").value;
       if (!d || !h || h <= 0) return toast("Enter a date and hours.");
@@ -5940,7 +6076,7 @@ function etoAction(a, el){
       save(); sheet.pay = false; renderSheet(); return; }
     case "etoreset":
       if (!armed("reset")) return toast("This deletes your ETO setup and history on this phone. Tap again to reset.");
-      b.eto = { hireDate:null, configuredAt:null, openingLater:false }; b.ledger = []; save(); sheet = { type:"eto" }; renderSheet(); render(); toast("ETO reset"); return;
+      b.eto = { hireDate:null, configuredAt:null, openingLater:false }; b.ledger = []; save(); Pipeline.view.sheet = { type:"eto" }; renderSheet(); render(); toast("ETO reset"); return;
     case "etomigrate": {
       const jobs = legacyPtoJobs(); if (!jobs.length) return;
       if (!armed("mig")) return toast(`Moves hours on unsent cards to the Paid time off rows and removes ${jobs.map(j => j.name).join(", ")} from your job list. Tap again to continue.`);
@@ -5973,126 +6109,251 @@ function etoSnapshot(){
 
 </script>
 <script>/* ---- modules/feedback.js ---- */
-/* Help & Feedback (0.27; CSV attachment DEV 0.36.2): Settings → Help & Feedback. Builds a standard email the employee reviews and sends from
-   their own email app. Nothing is sent in the background; no database, analytics or tracking. Only the details
-   shown on screen go in the email (name, app version, time, device, OS, browser, app mode). */
-const FEEDBACK_CONFIG = Object.freeze({ to:"" });   // recipient; "" = employee fills in the To line
-const FB_TYPES = Object.freeze([
-  { id:"problem", label:"Report a Problem", code:"Bug Report" },
-  { id:"improve", label:"Suggest an Improvement", code:"Improvement" },
-  { id:"feature", label:"Request a New Feature", code:"Feature Request" }]);
-const FB_MODULES = Object.freeze(["Time card", "Earned Time Off & Holidays", "Daily Report", "T&M slip", "Stock room requisition", "Stock room return", "Valve charts",
-  "Test witness", "Job photos", "Toolbox talks", "Trade tools", "Resources", "Sent history", "Settings", "General", "Other"]);
-const FB_ACTIONS = new Set(["fbopen", "fbtype", "fbsend", "fbshare", "fbclear", "fbcopy"]);
-const FB_SHEETS = new Set(["feedback"]);
-let fbDraft = { type:"problem", module:"", subject:"", desc:"", shot:null }, fbOpened = false;
-
-function fbEnv(){
-  const ua = navigator.userAgent || "", p = navigator.platform || "", touch = navigator.maxTouchPoints > 1;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (p === "MacIntel" && touch), android = /Android/.test(ua);
-  const device = /iPad/.test(ua) || (p === "MacIntel" && touch) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : android ? (/Mobile/.test(ua) ? "Android phone" : "Android tablet") : "Computer";
-  const v = (re, f = s => s.replace(/_/g, ".")) => { const m = ua.match(re); return m ? f(m[1]) : ""; };
-  const os = ios ? `iOS ${v(/OS (\d+[_\d]*) like Mac/) || v(/Version\/([\d.]+)/)}`.trim() : android ? `Android ${v(/Android ([\d.]+)/)}`.trim()
-    : /Windows NT/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "Unknown";
-  const browser = /EdgA?\/([\d.]+)/.test(ua) ? `Edge ${v(/EdgA?\/([\d]+)/)}` : /CriOS\/([\d.]+)/.test(ua) ? `Chrome (iOS) ${v(/CriOS\/(\d+)/)}` : /FxiOS\/([\d.]+)/.test(ua) ? `Firefox (iOS) ${v(/FxiOS\/(\d+)/)}`
-    : /Firefox\/([\d.]+)/.test(ua) ? `Firefox ${v(/Firefox\/(\d+)/)}` : /Chrome\/([\d.]+)/.test(ua) ? `Chrome ${v(/Chrome\/(\d+)/)}` : /Safari\//.test(ua) ? `Safari ${v(/Version\/([\d.]+)/)}`.trim() : "Unknown";
-  let mode = "Browser";
-  try { if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) mode = "Installed app (home screen)"; } catch(e){}
-  return { device, os, browser, mode };
-}
-const fbType = () => FB_TYPES.find(t => t.id === fbDraft.type) || FB_TYPES[0];
-function fbStamp(){ const n = new Date(), p = x => String(x).padStart(2, "0");
-  return { text:n.toLocaleString("en-US", { year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short" }),
-    id:`FB-${n.getFullYear()}${p(n.getMonth() + 1)}${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}${p(n.getSeconds())}` }; }
-/* The standard email. One "Label: value" per line, so a future Power Automate flow can read it. */
-function fbEmail(){
-  const e = fbEnv(), s = fbStamp(), t = fbType(), mod = fbDraft.module || "General";
-  const subject = `Pipeline Feedback | ${t.code} | ${mod} | v${APP_VERSION}`;
-  const body = ["PIPELINE EMPLOYEE FEEDBACK", "",
-    `Feedback ID: ${s.id}`, `Feedback Type: ${t.label}`, `Affected Module: ${mod}`, `Subject: ${fbDraft.subject.trim() || "(none)"}`,
-    `Employee: ${(state.settings && state.settings.name) || "(not set)"}`, `Application Version: ${APP_VERSION}`, `Date and Time: ${s.text}`,
-    `Device: ${e.device}`, `Operating System: ${e.os}`, `Browser: ${e.browser}`, `Application Mode: ${e.mode}`,
-    `Screenshot: ${fbDraft.shot ? "attached separately" : "none"}`, `Spreadsheet file: attached (Pipeline-Feedback-${s.id}.csv)`, "", "DESCRIPTION:", "", fbDraft.desc.trim() || "(none)"].join("\n");
-  const n = new Date(), p2 = x => String(x).padStart(2, "0");
-  return { subject, body, id:s.id, when:`${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())} ${p2(n.getHours())}:${p2(n.getMinutes())}` };
-}
-/* CSV attachment (DEV 0.36.2, Joe): one header row + one data row, so a flow can save it to a folder and the master
-   Excel sheet can combine the folder with Power Query (Data → Get Data → From Folder). Quoted fields; line breaks in
-   text become " / " so each feedback stays one row. UTF-8 with a BOM so Excel reads accents correctly. */
-const FB_CSV_COLS = ["Feedback ID", "Feedback Type", "Affected Module", "Subject", "Employee", "Application Version", "Date and Time", "Device", "Operating System", "Browser", "Application Mode", "Screenshot", "Description"];
-function fbCsv(m){
-  const e = fbEnv(), t = fbType(), q = v => `"${String(v == null ? "" : v).replace(/\r?\n+/g, " / ").replace(/"/g, '""')}"`;
-  const row = [m.id, t.label, fbDraft.module || "General", fbDraft.subject.trim(), (state.settings && state.settings.name) || "", APP_VERSION, m.when,
-    e.device, e.os, e.browser, e.mode, fbDraft.shot ? "Yes" : "No", fbDraft.desc.trim()];
-  const text = "\ufeff" + FB_CSV_COLS.map(q).join(",") + "\r\n" + row.map(q).join(",") + "\r\n";
-  return new File([text], `Pipeline-Feedback-${m.id}.csv`, { type:"text/csv" });
-}
-const fbCanShare = files => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files })); } catch(x){ return false; } };
-function fbDownload(file){ const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-function fbSettingsBlock(){
-  return `<h3>Help &amp; Feedback</h3><div class="opts" style="margin-bottom:16px"><button class="opt" data-act="fbopen"><span><b>Help &amp; Feedback</b><span>Report a problem or suggest an idea</span></span></button>${typeof wnSettingsRow === "function" ? wnSettingsRow() : ""}</div>`;
-}
-function fbSheet(){
-  const t = fbType(), e = fbEnv();
-  const hint = t.id === "problem" ? "What were you trying to do? What happened? What did you expect to happen?" : t.id === "improve" ? "What would make this better, and why?" : "What should Pipeline do, and how would it help you?";
-  return `<button class="linkbtn" data-act="settings">‹ Settings</button><h2>Help &amp; Feedback</h2><p class="sub">Goes to the person who looks after Pipeline. You review and send it from your email.</p>
-    <div class="seg fbseg" role="group" aria-label="Feedback type">${FB_TYPES.map(x => `<button data-act="fbtype" data-k="${x.id}" aria-selected="${x.id === t.id}">${x.label}</button>`).join("")}</div>
-    <label class="field"><span>Which part of Pipeline</span><select id="fb-mod"><option value="">General</option>${FB_MODULES.filter(m => m !== "General").map(m => `<option${m === fbDraft.module ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+(() => {
+  // modules/feedback.js
+  var pub = Pipeline.feature("feedback");
+  var FEEDBACK_CONFIG = Object.freeze({ to: "" });
+  var FB_TYPES = Object.freeze([
+    { id: "problem", label: "Report a Problem", code: "Bug Report" },
+    { id: "improve", label: "Suggest an Improvement", code: "Improvement" },
+    { id: "feature", label: "Request a New Feature", code: "Feature Request" }
+  ]);
+  var FB_MODULES = Object.freeze([
+    "Time card",
+    "Earned Time Off & Holidays",
+    "Daily Report",
+    "T&M slip",
+    "Stock room requisition",
+    "Stock room return",
+    "Valve charts",
+    "Test witness",
+    "Job photos",
+    "Toolbox talks",
+    "Trade tools",
+    "Resources",
+    "Sent history",
+    "Settings",
+    "General",
+    "Other"
+  ]);
+  var FB_ACTIONS = /* @__PURE__ */ new Set(["fbopen", "fbtype", "fbsend", "fbshare", "fbclear", "fbcopy"]);
+  var FB_SHEETS = /* @__PURE__ */ new Set(["feedback"]);
+  var fbDraft = { type: "problem", module: "", subject: "", desc: "", shot: null };
+  var fbOpened = false;
+  function fbEnv() {
+    const ua = navigator.userAgent || "", p = navigator.platform || "", touch = navigator.maxTouchPoints > 1;
+    const ios = /iPhone|iPad|iPod/.test(ua) || p === "MacIntel" && touch, android = /Android/.test(ua);
+    const device = /iPad/.test(ua) || p === "MacIntel" && touch ? "iPad" : /iPhone/.test(ua) ? "iPhone" : android ? /Mobile/.test(ua) ? "Android phone" : "Android tablet" : "Computer";
+    const v = (re, f = (s) => s.replace(/_/g, ".")) => {
+      const m = ua.match(re);
+      return m ? f(m[1]) : "";
+    };
+    const os = ios ? `iOS ${v(/OS (\d+[_\d]*) like Mac/) || v(/Version\/([\d.]+)/)}`.trim() : android ? `Android ${v(/Android ([\d.]+)/)}`.trim() : /Windows NT/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "Unknown";
+    const browser = /EdgA?\/([\d.]+)/.test(ua) ? `Edge ${v(/EdgA?\/([\d]+)/)}` : /CriOS\/([\d.]+)/.test(ua) ? `Chrome (iOS) ${v(/CriOS\/(\d+)/)}` : /FxiOS\/([\d.]+)/.test(ua) ? `Firefox (iOS) ${v(/FxiOS\/(\d+)/)}` : /Firefox\/([\d.]+)/.test(ua) ? `Firefox ${v(/Firefox\/(\d+)/)}` : /Chrome\/([\d.]+)/.test(ua) ? `Chrome ${v(/Chrome\/(\d+)/)}` : /Safari\//.test(ua) ? `Safari ${v(/Version\/([\d.]+)/)}`.trim() : "Unknown";
+    let mode = "Browser";
+    try {
+      if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) mode = "Installed app (home screen)";
+    } catch (e) {
+    }
+    return { device, os, browser, mode };
+  }
+  var fbType = () => FB_TYPES.find((t) => t.id === fbDraft.type) || FB_TYPES[0];
+  function fbStamp() {
+    const n = /* @__PURE__ */ new Date(), p = (x) => String(x).padStart(2, "0");
+    return {
+      text: n.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
+      id: `FB-${n.getFullYear()}${p(n.getMonth() + 1)}${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}${p(n.getSeconds())}`
+    };
+  }
+  function fbEmail() {
+    const e = fbEnv(), s = fbStamp(), t = fbType(), mod = fbDraft.module || "General";
+    const subject = `Pipeline Feedback | ${t.code} | ${mod} | v${APP_VERSION}`;
+    const body = [
+      "PIPELINE EMPLOYEE FEEDBACK",
+      "",
+      `Feedback ID: ${s.id}`,
+      `Feedback Type: ${t.label}`,
+      `Affected Module: ${mod}`,
+      `Subject: ${fbDraft.subject.trim() || "(none)"}`,
+      `Employee: ${state.settings && state.settings.name || "(not set)"}`,
+      `Application Version: ${APP_VERSION}`,
+      `Date and Time: ${s.text}`,
+      `Device: ${e.device}`,
+      `Operating System: ${e.os}`,
+      `Browser: ${e.browser}`,
+      `Application Mode: ${e.mode}`,
+      `Screenshot: ${fbDraft.shot ? "attached separately" : "none"}`,
+      `Spreadsheet file: attached (Pipeline-Feedback-${s.id}.csv)`,
+      "",
+      "DESCRIPTION:",
+      "",
+      fbDraft.desc.trim() || "(none)"
+    ].join("\n");
+    const n = /* @__PURE__ */ new Date(), p2 = (x) => String(x).padStart(2, "0");
+    return { subject, body, id: s.id, when: `${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())} ${p2(n.getHours())}:${p2(n.getMinutes())}` };
+  }
+  var FB_CSV_COLS = ["Feedback ID", "Feedback Type", "Affected Module", "Subject", "Employee", "Application Version", "Date and Time", "Device", "Operating System", "Browser", "Application Mode", "Screenshot", "Description"];
+  function fbCsv(m) {
+    const e = fbEnv(), t = fbType(), q = (v) => `"${String(v == null ? "" : v).replace(/\r?\n+/g, " / ").replace(/"/g, '""')}"`;
+    const row = [
+      m.id,
+      t.label,
+      fbDraft.module || "General",
+      fbDraft.subject.trim(),
+      state.settings && state.settings.name || "",
+      APP_VERSION,
+      m.when,
+      e.device,
+      e.os,
+      e.browser,
+      e.mode,
+      fbDraft.shot ? "Yes" : "No",
+      fbDraft.desc.trim()
+    ];
+    const text = "\uFEFF" + FB_CSV_COLS.map(q).join(",") + "\r\n" + row.map(q).join(",") + "\r\n";
+    return new File([text], `Pipeline-Feedback-${m.id}.csv`, { type: "text/csv" });
+  }
+  var fbCanShare = (files) => {
+    try {
+      return !!(navigator.share && navigator.canShare && navigator.canShare({ files }));
+    } catch (x) {
+      return false;
+    }
+  };
+  function fbDownload(file) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1e3);
+  }
+  function fbSettingsBlock() {
+    return `<h3>Help &amp; Feedback</h3><div class="opts" style="margin-bottom:16px"><button class="opt" data-act="fbopen"><span><b>Help &amp; Feedback</b><span>Report a problem or suggest an idea</span></span></button>${Pipeline.whatsNew ? Pipeline.whatsNew.settingsRow() : ""}</div>`;
+  }
+  function fbSheet() {
+    const t = fbType(), e = fbEnv();
+    const hint = t.id === "problem" ? "What were you trying to do? What happened? What did you expect to happen?" : t.id === "improve" ? "What would make this better, and why?" : "What should Pipeline do, and how would it help you?";
+    return `<button class="linkbtn" data-act="settings">‹ Settings</button><h2>Help &amp; Feedback</h2><p class="sub">Goes to the person who looks after Pipeline. You review and send it from your email.</p>
+    <div class="seg fbseg" role="group" aria-label="Feedback type">${FB_TYPES.map((x) => `<button data-act="fbtype" data-k="${x.id}" aria-selected="${x.id === t.id}">${x.label}</button>`).join("")}</div>
+    <label class="field"><span>Which part of Pipeline</span><select id="fb-mod"><option value="">General</option>${FB_MODULES.filter((m) => m !== "General").map((m) => `<option${m === fbDraft.module ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <label class="field"><span>Short title</span><input id="fb-subj" autocomplete="off" maxlength="80" value="${esc(fbDraft.subject)}" placeholder="${t.id === "problem" ? "e.g. PDF won’t open" : "e.g. Add a notes box"}"></label>
     <label class="field"><span>Details</span><textarea id="fb-desc" rows="6" placeholder="${hint}">${esc(fbDraft.desc)}</textarea></label>
     <label class="field"><span>Screenshot (optional)</span><input id="fb-shot" type="file" accept="image/*"></label>
     ${fbDraft.shot ? `<p class="note" style="margin-top:-6px">Selected: ${esc(fbDraft.shot.name || "screenshot")} · <button class="linkbtn" data-act="fbclear">Remove</button></p>` : ""}
     <details class="fbdiag" open><summary>Included with your feedback</summary><ul>
-      <li><span>Employee</span><b>${esc((state.settings && state.settings.name) || "(not set)")}</b></li><li><span>App version</span><b>${esc(APP_VERSION)}</b></li>
+      <li><span>Employee</span><b>${esc(state.settings && state.settings.name || "(not set)")}</b></li><li><span>App version</span><b>${esc(APP_VERSION)}</b></li>
       <li><span>Device</span><b>${esc(e.device)}</b></li><li><span>System</span><b>${esc(e.os)}</b></li><li><span>Browser</span><b>${esc(e.browser)}</b></li>
       <li><span>Running as</span><b>${esc(e.mode)}</b></li><li><span>Date and time</span><b>When you tap Send</b></li></ul>
       <p class="note">Nothing else is included: no jobs, time cards, documents, photos or ETO.</p></details>
     <div class="stack">
       <button class="btn primary" data-act="fbshare">Send feedback</button>
-      ${fbCanShare([new File(["x"], "x.csv", { type:"text/csv" })]) ? `<button class="btn ghost" data-act="fbcopy">Copy subject line</button>` : ""}
+      ${fbCanShare([new File(["x"], "x.csv", { type: "text/csv" })]) ? `<button class="btn ghost" data-act="fbcopy">Copy subject line</button>` : ""}
       <button class="btn ghost" data-act="fbsend">Send by email without the file</button></div>
-    <p class="note">${fbCanShare([new File(["x"], "x.csv", { type:"text/csv" })]) ? `Pick Mail in the share sheet. A small spreadsheet file${fbDraft.shot ? " and your screenshot" : ""} come with it.${FEEDBACK_CONFIG.to ? ` Send it to ${esc(FEEDBACK_CONFIG.to)}.` : " Fill in the To line with the Pipeline feedback address."}` : `This device saves the spreadsheet file, then opens your email. Attach the saved file${fbDraft.shot ? " and your screenshot" : ""} before you send.`}</p>
+    <p class="note">${fbCanShare([new File(["x"], "x.csv", { type: "text/csv" })]) ? `Pick Mail in the share sheet. A small spreadsheet file${fbDraft.shot ? " and your screenshot" : ""} come with it.${FEEDBACK_CONFIG.to ? ` Send it to ${esc(FEEDBACK_CONFIG.to)}.` : " Fill in the To line with the Pipeline feedback address."}` : `This device saves the spreadsheet file, then opens your email. Attach the saved file${fbDraft.shot ? " and your screenshot" : ""} before you send.`}</p>
+    ${Pipeline.errorLog ? `<p class="note">${Pipeline.errorLog.row()}</p>` : ""}
     ${fbOpened ? `<p class="note fbsent">Your email app should have opened. The feedback is sent only when you tap Send there.</p>` : ""}`;
-}
-function fbOpenMail(url){ window.location.href = url; }
-function fbRead(){ const g = id => document.getElementById(id); if (g("fb-mod")){ fbDraft.module = g("fb-mod").value; fbDraft.subject = g("fb-subj").value; fbDraft.desc = g("fb-desc").value; } }
-function fbAction(a, el){
-  if (a !== "fbopen") fbRead();
-  switch (a){
-    case "fbopen": fbOpened = false; sheet = { type:"feedback" }; renderSheet(); return;
-    case "fbtype": fbDraft.type = el.dataset.k; renderSheet(); return;
-    case "fbclear": fbDraft.shot = null; renderSheet(); return;
-    case "fbsend": {
-      if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
-      const m = fbEmail(); fbOpened = true;
-      const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/^Spreadsheet file: .*$/m, "Spreadsheet file: none"))}`;
-      renderSheet();
-      try { fbOpenMail(url); } catch(e){ toast("Couldn’t open email on this device."); }
-      return; }
-    case "fbcopy": {
-      const sub = fbEmail().subject;
-      const done = () => toast("Subject copied. Paste it into the Mail subject.");
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sub).then(done, () => toast(sub));
-      else toast(sub);
-      return; }
-    case "fbshare": {
-      if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
-      const m = fbEmail(), csv = fbCsv(m), files = fbDraft.shot ? [csv, fbDraft.shot] : [csv];
-      const text = `${m.subject}\n\n${m.body}` + (FEEDBACK_CONFIG.to ? `\n\nSend to: ${FEEDBACK_CONFIG.to}` : "");
-      if (fbCanShare(files)){
-        navigator.share({ files, title:m.subject, text })
-          .then(() => { fbOpened = true; renderSheet(); }).catch(e => { if (e && e.name !== "AbortError") toast("Sharing didn’t work. Use Send by email without the file."); });
+  }
+  function fbOpenMail(url) {
+    window.location.href = url;
+  }
+  function fbRead() {
+    const g = (id) => document.getElementById(id);
+    if (g("fb-mod")) {
+      fbDraft.module = g("fb-mod").value;
+      fbDraft.subject = g("fb-subj").value;
+      fbDraft.desc = g("fb-desc").value;
+    }
+  }
+  function fbAction(a, el) {
+    if (a !== "fbopen") fbRead();
+    switch (a) {
+      case "fbopen":
+        fbOpened = false;
+        Pipeline.view.sheet = { type: "feedback" };
+        renderSheet();
+        return;
+      case "fbtype":
+        fbDraft.type = el.dataset.k;
+        renderSheet();
+        return;
+      case "fbclear":
+        fbDraft.shot = null;
+        renderSheet();
+        return;
+      case "fbsend": {
+        if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
+        const m = fbEmail();
+        fbOpened = true;
+        const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/^Spreadsheet file: .*$/m, "Spreadsheet file: none"))}`;
+        renderSheet();
+        try {
+          pub.openMail(url);
+        } catch (e) {
+          toast("Couldn’t open email on this device.");
+        }
         return;
       }
-      // no file sharing here (some computers): save the file, then open a normal email to attach it to
-      fbDownload(csv); fbOpened = true; renderSheet();
-      const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + "\n\n(Attach the saved file " + csv.name + ")")}`;
-      setTimeout(() => { try { fbOpenMail(url); } catch(e){ toast("Couldn’t open email on this device."); } }, 300);
-      return; }
-  }
-}
-document.addEventListener("change", e => { if (e.target && e.target.id === "fb-shot"){ fbRead(); fbDraft.shot = e.target.files && e.target.files[0] || null; renderSheet(); } });
+      case "fbcopy": {
+        const sub = fbEmail().subject;
+        const done = () => toast("Subject copied. Paste it into the Mail subject.");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sub).then(done, () => toast(sub));
+        else toast(sub);
+        return;
+      }
+      case "fbshare": {
+        if (!fbDraft.subject.trim() && !fbDraft.desc.trim()) return toast("Add a short title or some details first.");
+        const m = fbEmail(), csv = fbCsv(m), files = fbDraft.shot ? [csv, fbDraft.shot] : [csv];
+        const text = `${m.subject}
 
+${m.body}` + (FEEDBACK_CONFIG.to ? `
+
+Send to: ${FEEDBACK_CONFIG.to}` : "");
+        if (fbCanShare(files)) {
+          navigator.share({ files, title: m.subject, text }).then(() => {
+            fbOpened = true;
+            renderSheet();
+          }).catch((e) => {
+            if (e && e.name !== "AbortError") toast("Sharing didn’t work. Use Send by email without the file.");
+          });
+          return;
+        }
+        pub.download(csv);
+        fbOpened = true;
+        renderSheet();
+        const url = `mailto:${encodeURIComponent(FEEDBACK_CONFIG.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + "\n\n(Attach the saved file " + csv.name + ")")}`;
+        setTimeout(() => {
+          try {
+            pub.openMail(url);
+          } catch (e) {
+            toast("Couldn’t open email on this device.");
+          }
+        }, 300);
+        return;
+      }
+    }
+  }
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "fb-shot") {
+      fbRead();
+      fbDraft.shot = e.target.files && e.target.files[0] || null;
+      renderSheet();
+    }
+  });
+  Object.assign(pub, {
+    config: FEEDBACK_CONFIG,
+    actions: FB_ACTIONS,
+    action: fbAction,
+    sheets: FB_SHEETS,
+    sheet: fbSheet,
+    settingsBlock: fbSettingsBlock,
+    openMail: fbOpenMail,
+    download: fbDownload
+  });
+})();
 </script>
 <script>/* ---- modules/releases.js ---- */
 /* Release notes (0.35.0). The one place employee-facing notes live: the What's New sheet and
@@ -6105,6 +6366,8 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "fb-s
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.50.6", date:"2026-12-14",
+    added:[["Problem log", "Settings, Help & Feedback, Problem log on this phone: errors Pipeline ran into, newest first. They stay on your phone. Tap Copy to paste them into your feedback."]] },
   { v:"0.50.5", date:"2026-12-14",
     fixed:[["Backups, complete", "Back up now also saves the words Say it has learned and your Code reference favorites and recent searches. Before, those were left out."],
            ["Needs attention, Show more", "Tapping Show more on Home now shows the rest of the list. Before, it could shrink the list to one line and the button went away."]] },
@@ -6327,78 +6590,102 @@ const RELEASES = Object.freeze([
 
 </script>
 <script>/* ---- modules/whatsnew.js ---- */
-/* What's New (0.29.0). Shows the release notes once per version per install, on the Home screen only.
-   - Remembers the last version shown in its own key (WN_KEY); time cards, drafts and settings are not touched.
-   - New install (no saved data when the page loaded): a short welcome after the name is set, not history.
-   - Existing phone with no key yet (upgrading from 0.27.0 or earlier): the current release.
-   - Skipped versions: every release newer than the last one shown, newest first.
-   - Waits for Home with no other sheet open, so it never covers a form. Never reloads anything.
-   - Release history: Settings → Help & Feedback → What's new in Pipeline (all of RELEASES).
-   - Automated browsers (navigator.webdriver) skip the automatic sheet so other tests aren't covered;
-     tests opt in with window.__WN_TEST. Real phones never set navigator.webdriver. */
-const WN_KEY = window.PIPELINE_DEV ? "pipeline-dev-whatsnew-seen" : "mjm-whatsnew-seen";
-const WN_ACTIONS = new Set(["wncontinue", "wnhistory"]);
-const WN_SHEETS = new Set(["whatsnew"]);
-let wnChecked = false;
-
-const wnGet = () => { try { return localStorage.getItem(WN_KEY); } catch(e){ return null; } };
-const wnSet = v => { try { localStorage.setItem(WN_KEY, v); } catch(e){} };
-const wnDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }); };
-
-/* Which sheet, if any, this launch should show. */
-function wnPlan(){
-  const seen = wnGet();
-  if (seen === APP_VERSION) return null;
-  if (!seen) return WN_HAD_DATA ? { mode:"update", list:[RELEASES[0]] } : { mode:"welcome" };
-  const list = RELEASES.filter(r => verNewer(r.v, seen) && !verNewer(r.v, APP_VERSION));
-  return list.length ? { mode:"update", list } : null;
-}
-function wnCheck(){
-  if (wnChecked || (navigator.webdriver && !window.__WN_TEST)) return;
-  setTimeout(() => {
-    if (wnChecked || tab !== "home" || sheet || !state.settings.name) return;
-    wnChecked = true;
-    const p = wnPlan(); wnSet(APP_VERSION);
-    if (!p) return;
-    sheet = { type:"whatsnew", mode:p.mode, list:(p.list || []).map(r => r.v) }; renderSheet();
-  }, 0);
-}
-
-function wnItems(r){
-  const S = [["added", "New", "#137FC0", "★"], ["improved", "Improved", "#2E9E5B", "✓"], ["fixed", "Fixed", "#6B4FA0", "⚑"]];
-  return S.filter(([k]) => r[k] && r[k].length).map(([k, label, c, ic]) => `<section class="wnsec"><h3><span style="background:${c}" aria-hidden="true">${ic}</span>${label}</h3><ul>
-      ${r[k].map(([t, d]) => `<li><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join("")}</ul></section>`).join("")
-    + (r.notes && r.notes.length ? `<section class="wnsec"><h3><span style="background:#C98A00" aria-hidden="true">!</span>Good to know</h3>${r.notes.map(n => `<div class="wnnote">${esc(n)}</div>`).join("")}</section>` : "");
-}
-const wnHead = (title, pill, sub) => `<div class="wnhead"><div class="wnbrand"><b>Pipeline</b><i>Keep it flowing</i></div>
+(() => {
+  // modules/whatsnew.js
+  var pub = Pipeline.feature("whatsNew");
+  var WN_KEY = window.PIPELINE_DEV ? "pipeline-dev-whatsnew-seen" : "mjm-whatsnew-seen";
+  var WN_ACTIONS = /* @__PURE__ */ new Set(["wncontinue", "wnhistory"]);
+  var WN_SHEETS = /* @__PURE__ */ new Set(["whatsnew"]);
+  var wnChecked = false;
+  var wnGet = () => {
+    try {
+      return localStorage.getItem(WN_KEY);
+    } catch (e) {
+      return null;
+    }
+  };
+  var wnSet = (v) => {
+    try {
+      localStorage.setItem(WN_KEY, v);
+    } catch (e) {
+    }
+  };
+  var wnDate = (s) => {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+  function wnPlan() {
+    const seen = wnGet();
+    if (seen === APP_VERSION) return null;
+    if (!seen) return WN_HAD_DATA ? { mode: "update", list: [RELEASES[0]] } : { mode: "welcome" };
+    const list = RELEASES.filter((r) => verNewer(r.v, seen) && !verNewer(r.v, APP_VERSION));
+    return list.length ? { mode: "update", list } : null;
+  }
+  function wnCheck() {
+    if (wnChecked || navigator.webdriver && !window.__WN_TEST) return;
+    setTimeout(() => {
+      if (wnChecked || tab !== "home" || sheet || !state.settings.name) return;
+      wnChecked = true;
+      const p = wnPlan();
+      wnSet(APP_VERSION);
+      if (!p) return;
+      Pipeline.view.sheet = { type: "whatsnew", mode: p.mode, list: (p.list || []).map((r) => r.v) };
+      renderSheet();
+    }, 0);
+  }
+  function wnItems(r) {
+    const S = [["added", "New", "#137FC0", "★"], ["improved", "Improved", "#2E9E5B", "✓"], ["fixed", "Fixed", "#6B4FA0", "⚑"]];
+    return S.filter(([k]) => r[k] && r[k].length).map(([k, label, c, ic]) => `<section class="wnsec"><h3><span style="background:${c}" aria-hidden="true">${ic}</span>${label}</h3><ul>
+      ${r[k].map(([t, d]) => `<li><b>${esc(t)}</b><small>${esc(d)}</small></li>`).join("")}</ul></section>`).join("") + (r.notes && r.notes.length ? `<section class="wnsec"><h3><span style="background:#C98A00" aria-hidden="true">!</span>Good to know</h3>${r.notes.map((n) => `<div class="wnnote">${esc(n)}</div>`).join("")}</section>` : "");
+  }
+  var wnHead = (title, pill, sub) => `<div class="wnhead"><div class="wnbrand"><b>Pipeline</b><i>Keep it flowing</i></div>
   <h2>${title}</h2><div class="wnmeta"><span class="pill">${esc(pill)}</span><span>${esc(sub)}</span></div></div>`;
-
-function wnSheet(){
-  const s = sheet;
-  if (s.mode === "welcome") return `<div class="wn">${wnHead("Welcome to Pipeline", `Version ${APP_VERSION}`, "M.J. Moran field app")}
+  function wnSheet() {
+    const s = sheet;
+    if (s.mode === "welcome") return `<div class="wn">${wnHead("Welcome to Pipeline", `Version ${APP_VERSION}`, "M.J. Moran field app")}
     <div class="wnbody"><section class="wnsec"><h3><span style="background:#137FC0" aria-hidden="true">★</span>Start here</h3><ul>
       <li><b>Time card</b><small>Right on Home. Fill in each day, then send it at the end of the week.</small></li>
       <li><b>Field forms</b><small>T&amp;M slips, material, photos, daily reports, valve charts and toolbox talks. Each one makes a PDF you send from your phone.</small></li>
       <li><b>Trade tools</b><small>Offsets, trade math, elevations and conversions.</small></li></ul></section>
       <section class="wnsec"><h3><span style="background:#C98A00" aria-hidden="true">!</span>Good to know</h3><div class="wnnote">Everything stays on this phone. Add Pipeline to your Home Screen so it’s one tap away.</div></section></div>
     <div class="wnfoot"><button class="btn go" data-act="wncontinue">Get started</button><p>Questions or ideas? Settings → Help &amp; Feedback</p></div></div>`;
-  if (s.mode === "history") return `<div class="wn">${wnHead("What’s new in Pipeline", `You have ${APP_VERSION}`, "Every update, newest first")}
-    <div class="wnbody">${RELEASES.map(r => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}</div>
+    if (s.mode === "history") return `<div class="wn">${wnHead("What’s new in Pipeline", `You have ${APP_VERSION}`, "Every update, newest first")}
+    <div class="wnbody">${RELEASES.map((r) => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}</div>
     <div class="wnfoot"><button class="btn go" data-act="wncontinue">Close</button></div></div>`;
-  const list = RELEASES.filter(r => (s.list || []).includes(r.v)), one = list.length === 1;
-  return `<div class="wn">${wnHead("What’s new", `Version ${APP_VERSION}`, one ? wnDate(list[0].date) : `${list.length} updates since you last looked`)}
-    <div class="wnbody">${one ? wnItems(list[0]) : list.map(r => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}
+    const list = RELEASES.filter((r) => (s.list || []).includes(r.v)), one = list.length === 1;
+    return `<div class="wn">${wnHead("What’s new", `Version ${APP_VERSION}`, one ? wnDate(list[0].date) : `${list.length} updates since you last looked`)}
+    <div class="wnbody">${one ? wnItems(list[0]) : list.map((r) => `<div class="wnrel"><h4>Version ${esc(r.v)}<span>${esc(wnDate(r.date))}</span></h4>${wnItems(r)}</div>`).join("")}
       <button class="linkbtn wnall" data-act="wnhistory">See all updates</button></div>
     <div class="wnfoot"><button class="btn go" data-act="wncontinue">Continue to Pipeline</button><p>Shows once per update</p></div></div>`;
-}
-function wnAction(a){
-  if (a === "wncontinue"){ sheet = null; renderSheet(); return; }
-  if (a === "wnhistory"){ sheet = { type:"whatsnew", mode:"history" }; renderSheet(); return; }
-}
-function wnSettingsRow(){
-  return `<button class="opt" data-act="wnhistory"><span><b>What’s new in Pipeline</b><span>Version ${esc(APP_VERSION)} and past updates</span></span></button>`;
-}
-
+  }
+  function wnAction(a) {
+    if (a === "wncontinue") {
+      Pipeline.view.sheet = null;
+      renderSheet();
+      return;
+    }
+    if (a === "wnhistory") {
+      Pipeline.view.sheet = { type: "whatsnew", mode: "history" };
+      renderSheet();
+      return;
+    }
+  }
+  function wnSettingsRow() {
+    return `<button class="opt" data-act="wnhistory"><span><b>What’s new in Pipeline</b><span>Version ${esc(APP_VERSION)} and past updates</span></span></button>`;
+  }
+  Object.assign(pub, {
+    key: WN_KEY,
+    actions: WN_ACTIONS,
+    action: wnAction,
+    sheets: WN_SHEETS,
+    sheet: wnSheet,
+    check: wnCheck,
+    settingsRow: wnSettingsRow,
+    recheck: () => {
+      wnChecked = false;
+    }
+  });
+})();
 </script>
 <script>/* ---- modules/keypad.js ---- */
 (() => {
@@ -6693,7 +6980,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.50.5";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.50.6";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -6718,6 +7005,16 @@ let dayIdx = (new Date().getDay()+6)%7;
 let sheet = null;
 let activeId = null;
 let tab = "home";
+/* Where the app is: the screen (tab), the open pop-up (sheet), the week and day shown on the time card, and the time
+   card line being edited (activeId). The core owns these names; modules change them only through Pipeline.view
+   (Pipeline.view.tab = "tm"), so the one place they live is clear (developer foundation, step 4c; lint enforces it). */
+Pipeline.view = Object.freeze({
+  get tab(){ return tab; },           set tab(v){ tab = v; },
+  get sheet(){ return sheet; },       set sheet(v){ sheet = v; },
+  get week(){ return week; },         set week(v){ week = v; },
+  get dayIdx(){ return dayIdx; },     set dayIdx(v){ dayIdx = v; },
+  get activeId(){ return activeId; }, set activeId(v){ activeId = v; }
+});
 
 function seed(){
   // New installs start with no saved time cards.
@@ -6762,7 +7059,7 @@ function renderCore(){
   const w = wk(), dates = datesOf(week), isToday = week === todayWE;
   const todayI = (new Date().getDay()+6)%7;
   const prevWeek = latestWeekBefore(week);
-  if (tab === "home"){ renderHome(); if (typeof wnCheck === "function") wnCheck(); return; }
+  if (tab === "home"){ renderHome(); Pipeline.whatsNew?.check(); return; }
   if (tab === "daily"){ if (typeof renderDaily === "function"){ renderDaily(); return; } tab = "home"; toast("Daily Report didn’t load. Reload the app."); }
   if (tab === "toolbox"){ if (typeof renderToolbox === "function"){ renderToolbox(); return; } tab = "home"; }
   if (tab === "tests"){ if (typeof renderTests === "function"){ renderTests(); return; } tab = "home"; toast("Test witness forms didn’t load. Reload the app."); }
@@ -9230,8 +9527,9 @@ function renderSheetCore(){
   if (typeof TW_SHEETS !== "undefined" && TW_SHEETS.has(sheet.type)) inner = twSheet();
   if (typeof TB_SHEETS !== "undefined" && TB_SHEETS.has(sheet.type)) inner = tbSheet();
   if (typeof ETO_SHEETS !== "undefined" && ETO_SHEETS.has(sheet.type)) inner = etoSheet();
-  if (typeof FB_SHEETS !== "undefined" && FB_SHEETS.has(sheet.type)) inner = fbSheet();
-  if (typeof WN_SHEETS !== "undefined" && WN_SHEETS.has(sheet.type)) inner = wnSheet();
+  if (Pipeline.feedback?.sheets.has(sheet.type)) inner = Pipeline.feedback.sheet();
+  if (Pipeline.whatsNew?.sheets.has(sheet.type)) inner = Pipeline.whatsNew.sheet();
+  const popup = Pipeline.popupFor(sheet.type); if (popup) inner = popup();   // pop-ups modules register (modules/pipeline.js)
   const prevScroll = el.querySelector(".sheet") ? el.querySelector(".sheet").scrollTop : 0;
   el.innerHTML = `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" data-stop data-kind="${esc(sheet.type)}"><div class="grab" aria-hidden="true"></div><button class="sheetx" data-act="sheetclose" aria-label="Close">×</button>${inner}</div></div>`;
   lockBackground();
@@ -9684,7 +9982,7 @@ function settingsSheetCore(){
     <p class="note" style="margin:6px 0 0">Updating reloads the app. Your saved work stays on this phone.</p>`}
     ${first || typeof Pipeline.theme?.settingsBlock !== "function" ? "" : Pipeline.theme.settingsBlock()}
     ${first || typeof etoSettingsBlock !== "function" ? "" : etoSettingsBlock()}
-    ${first || typeof fbSettingsBlock !== "function" ? "" : fbSettingsBlock()}
+    ${first || !Pipeline.feedback ? "" : Pipeline.feedback.settingsBlock()}
     ${first ? "" : added + addedPh()}
     ${first || typeof Pipeline.backup?.settingsBlock !== "function" ? "" : Pipeline.backup.settingsBlock()}
     ${first ? "" : `<h3>Clear saved data</h3>
@@ -9744,8 +10042,8 @@ document.addEventListener("click", e => {
   if (typeof TW_ACTIONS !== "undefined" && TW_ACTIONS.has(a)){ twAction(a, t); return; }
   if (typeof TB_ACTIONS !== "undefined" && TB_ACTIONS.has(a)){ tbAction(a, t); return; }
   if (typeof ETO_ACTIONS !== "undefined" && ETO_ACTIONS.has(a)){ etoAction(a, t); return; }
-  if (typeof FB_ACTIONS !== "undefined" && FB_ACTIONS.has(a)){ fbAction(a, t); return; }
-  if (typeof WN_ACTIONS !== "undefined" && WN_ACTIONS.has(a)){ wnAction(a); return; }
+  if (Pipeline.feedback?.actions.has(a)){ Pipeline.feedback.action(a, t); return; }
+  if (Pipeline.whatsNew?.actions.has(a)){ Pipeline.whatsNew.action(a); return; }
   const h = TAPS[a]; if (h) h(t, w, id);
 });
 document.addEventListener("change", e => {
@@ -9824,8 +10122,8 @@ document.addEventListener("keydown", e => {
     ACTS.push([prefix, fn]);
   };
   Pipeline.go = (t) => {
-    tab = t;
-    sheet = null;
+    Pipeline.view.tab = t;
+    Pipeline.view.sheet = null;
     render();
     Pipeline.scroll.to(0, 0);
   };
@@ -9939,29 +10237,29 @@ document.addEventListener("keydown", e => {
       return Pipeline.hooks.run("attention", shHtml, this, args);
     };
     function shGo(go) {
-      sheet = null;
+      Pipeline.view.sheet = null;
       if (go === "time" || go === "time-review") {
-        tab = "time";
-        week = todayWE;
-        dayIdx = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7;
-        if (go === "time-review") sheet = { type: "review" };
+        Pipeline.view.tab = "time";
+        Pipeline.view.week = todayWE;
+        Pipeline.view.dayIdx = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7;
+        if (go === "time-review") Pipeline.view.sheet = { type: "review" };
       } else if (go === "time-last") {
-        tab = "time";
-        week = ymd(addDays(parse(todayWE), -7));
-        sheet = { type: "review" };
+        Pipeline.view.tab = "time";
+        Pipeline.view.week = ymd(addDays(parse(todayWE), -7));
+        Pipeline.view.sheet = { type: "review" };
       } else if (go === "tb-week") {
         tbSoloStart();
         save();
-        tab = "toolbox";
+        Pipeline.view.tab = "toolbox";
       } else if (go === "tb-drafts") {
-        tab = "toolbox";
+        Pipeline.view.tab = "toolbox";
         tbOpenId = null;
         tbView = "drafts";
       } else if (go.startsWith("mat:")) {
         state.matMode = go.slice(4);
         save();
-        tab = "mat";
-      } else tab = go;
+        Pipeline.view.tab = "mat";
+      } else Pipeline.view.tab = go;
       render();
       Pipeline.scroll.to(0, 0);
     }
@@ -10019,7 +10317,7 @@ document.addEventListener("keydown", e => {
       if (s.topic) out.push({ id: "tb", title: "Toolbox talk", detail: s.done ? `${s.topic.title} · done` : `${s.topic.title} · ${s.overdue ? "overdue" : "not done yet"}`, done: !!s.done });
     }
     if (fxUsesDR() && !(Pipeline.reminders?.toolOff && Pipeline.reminders.toolOff("dr"))) {
-      const dates = datesOf(todayWE).map(ymd).filter((d, i) => i < 5 && d <= today && !(typeof holidayOn === "function" && holidayOn(d)));
+      const dates = datesOf(todayWE).map(ymd).filter((d, i) => i < 5 && d <= today && !Pipeline.holidays?.on(d));
       const worked = dates.filter((d) => fxLabor(cw, datesOf(todayWE).map(ymd).indexOf(d)) > 0);
       const gone = (d) => !!(Pipeline.reminders?.gone && Pipeline.reminders.gone("dr:" + d));
       const want = worked.length ? worked : dates, missing = want.filter((d) => !fxDRSent(d) && !gone(d)), dis = want.filter((d) => !fxDRSent(d) && gone(d)).length;
@@ -10046,34 +10344,34 @@ document.addEventListener("keydown", e => {
   }
   Pipeline.screen("friday", "Your week", fxRender);
   function fxOpen(id) {
-    sheet = null;
+    Pipeline.view.sheet = null;
     if (id === "tc-last" || id === "tc-week") {
-      tab = "time";
-      week = id === "tc-last" ? ymd(addDays(parse(todayWE), -7)) : todayWE;
-      dayIdx = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7;
-      sheet = { type: "review" };
+      Pipeline.view.tab = "time";
+      Pipeline.view.week = id === "tc-last" ? ymd(addDays(parse(todayWE), -7)) : todayWE;
+      Pipeline.view.dayIdx = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7;
+      Pipeline.view.sheet = { type: "review" };
       render();
     } else if (id === "tm") {
-      tab = "tm";
+      Pipeline.view.tab = "tm";
       render();
-      sheet = { type: "tmreview" };
+      Pipeline.view.sheet = { type: "tmreview" };
       renderSheet();
     } else if (id.startsWith("mat-")) {
       state.matMode = id.slice(4);
       save();
-      tab = "mat";
+      Pipeline.view.tab = "mat";
       render();
-      sheet = { type: "matreview" };
+      Pipeline.view.sheet = { type: "matreview" };
       renderSheet();
     } else if (id === "tb") {
       if (typeof tbSoloStart === "function") {
         tbSoloStart();
         save();
       }
-      tab = "toolbox";
+      Pipeline.view.tab = "toolbox";
       render();
     } else if (id === "dr") {
-      tab = "daily";
+      Pipeline.view.tab = "daily";
       render();
     }
     Pipeline.scroll.to(0, 0);
@@ -10184,8 +10482,8 @@ document.addEventListener("keydown", e => {
   var mnF = (n) => fmt(Math.round(n * 100) / 100);
   var mnDay = (s) => parse(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   function mnHoliday(now = /* @__PURE__ */ new Date()) {
-    if (typeof observedHolidays !== "function") return null;
-    const t = ymd(now), list = observedHolidays(t, ymd(addDays(now, 400)));
+    if (!Pipeline.holidays) return null;
+    const t = ymd(now), list = Pipeline.holidays.observed(t, ymd(addDays(now, 400)));
     if (!list.length) return null;
     const h = list[0], days = Math.round((parse(h.observed) - parse(t)) / 864e5);
     return { ...h, days, after: list[1] || null };
@@ -10699,7 +10997,7 @@ document.addEventListener("keydown", e => {
         if (sc.pdf && !sc.saved.tm) {
           await addTMFiles([sc.pdf], "slip");
           sc.saved.tm = true;
-          tab = "scanner";
+          Pipeline.view.tab = "scanner";
           render();
           toast("Attached to your T&M slip");
         }
@@ -10709,7 +11007,7 @@ document.addEventListener("keydown", e => {
           const files = sc.pages.map((q, k) => new File([q.blob], `Scan page ${k + 1}.jpg`, { type: "image/jpeg" }));
           await drAddPhotos(files);
           sc.saved.dr = true;
-          tab = "scanner";
+          Pipeline.view.tab = "scanner";
           render();
           toast("Added to your Daily Report");
         }
@@ -10720,7 +11018,7 @@ document.addEventListener("keydown", e => {
           await histAdd("scan", [sc.pdf], `${sc.pages.length} page${sc.pages.length === 1 ? "" : "s"}`, typeof activeJob === "function" && activeJob() ? jobOf(activeJob()) : null, [buf]);
           sc.saved.hist = true;
           save();
-          tab = "scanner";
+          Pipeline.view.tab = "scanner";
           render();
           toast("Saved to Sent history");
         }
@@ -13363,7 +13661,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (typeof noJsonFiles === "function") files = noJsonFiles(files);
     if (window.PIPELINE_DEV && typeof devMark === "function") files = await devMark(files, "tasks");
     pdfJob = job;
-    sheet = { type: "preview", kind: "tasks", files, title: `Task list - ${jobName(job)}` };
+    Pipeline.view.sheet = { type: "preview", kind: "tasks", files, title: `Task list - ${jobName(job)}` };
     renderSheet();
     renderPreview(files[0]);
   }
@@ -13658,7 +13956,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       e.stopPropagation();
       e.preventDefault();
       if (typeof sheet !== "undefined" && sheet) {
-        sheet = null;
+        Pipeline.view.sheet = null;
         renderSheet();
       }
       return mtOpen(false);
@@ -13688,7 +13986,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       save();
       mtClose();
       const cur = typeof tab !== "undefined" ? tab : "home", hit = F.find((f) => isOff(f[0]) && f[3].some((s) => s.includes(`data-t=${cur}]`)));
-      if (hit) tab = "home";
+      if (hit) Pipeline.view.tab = "home";
       render();
       const n = MT().hidden.length;
       toast(n ? `${n} tool${n > 1 ? "s" : ""} hidden. Change it any time in Settings.` : "All tools on");
@@ -15795,8 +16093,8 @@ ${p.text}
     });
     Pipeline.actions("topen", (a, el) => {
       state.toolSel = el.dataset.id;
-      tab = "tools";
-      sheet = null;
+      Pipeline.view.tab = "tools";
+      Pipeline.view.sheet = null;
       save();
       render();
       Pipeline.scroll.to(0, 0);
@@ -15818,7 +16116,7 @@ ${p.text}
       ${row("navpinedit", "Pinned on Home", `${NV().pins.length} pinned. Pick what shows on Home`)}
       ${row("mtopen", "My tools", `${mt ? `${mt} hidden. ` : ""}Pick the forms and tools you use`)}
       ${row("settings", "Settings", "Your name, time card email, updates")}
-      ${typeof fbSettingsBlock === "function" ? row("fbopen", "Help and feedback", "Report a problem or suggest an idea") : ""}</section>
+      ${Pipeline.feedback ? row("fbopen", "Help and feedback", "Report a problem or suggest an idea") : ""}</section>
     <p class="homever">Pipeline v${APP_VERSION}${window.PIPELINE_DEV ? " DEV" : ""}</p>`, "navhub");
     });
     function pinView() {
@@ -16169,7 +16467,7 @@ ${p.text}
   if (!window.__DL_OFF) start();
   function start() {
     const W = { calm: 0, y: 1, o: 2, r: 3 };
-    const HOL = (d) => typeof holidayOn === "function" && !!holidayOn(d);
+    const HOL = (d) => !!Pipeline.holidays?.on(d);
     const workday = (d) => {
       const x = parse(d).getDay();
       return x >= 1 && x <= 5 && !HOL(d);
@@ -16699,7 +16997,7 @@ ${p.text}
   var pub = Pipeline.feature("backup");
   var CH = window.PIPELINE_DEV ? "dev" : "prod";
   var DB = window.PIPELINE_DEV ? "pipeline-dev-field" : "mjm-field";
-  var KEYS = () => [STORE, typeof WN_KEY !== "undefined" && WN_KEY, Pipeline.sayit?.key, Pipeline.codeRef?.key].filter(Boolean);
+  var KEYS = () => [STORE, Pipeline.whatsNew?.key, Pipeline.sayit?.key, Pipeline.codeRef?.key].filter(Boolean);
   var dbOpen = () => new Promise((res, rej) => {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => r.result.createObjectStore("att");
@@ -17153,7 +17451,7 @@ ${p.text}
 /* 0.23: drafts saved before forms followed the active project snap to it once (unless sent or signed). */
 if (!state.afMig){ state.afMig = 1; if (activeJob()) applyActiveJob(activeJob()); save(); }
 render();
-if (!state.settings.name){ sheet = { type:"settings" }; renderSheet(); }
+if (!state.settings.name){ Pipeline.view.sheet = { type:"settings" }; renderSheet(); }
 </script>
 </body>
 </html>
