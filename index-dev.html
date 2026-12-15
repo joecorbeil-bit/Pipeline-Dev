@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pipeline-version" content="0.50.6">
+<meta name="pipeline-version" content="0.50.7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1635,6 +1635,17 @@ body.desk .navbar{left:232px}
    isn't there, so bars pinned to the bottom stop short and the page shows below them. Each bottom bar now carries
    a strip of its own color down past the bottom edge. Harmless where the bug doesn't happen (it's off screen). */
 .navbar::after,.bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:inherit;pointer-events:none}
+/* iOS 26 Home Screen app, second part (production 0.50.4 / DEV 0.50.7). Opening the app can leave a strip at the very
+   bottom where iOS draws nothing that is fixed in place: not the bar, not the ::after above (WebKit / Apple forums
+   800798). What shows there is the page's own background. So while a bottom bar is on screen, the page's own
+   background is the bar color, and the usual gray is a fixed backdrop behind everything, which iOS leaves out of that
+   strip too. Everywhere the strip isn't, the screen looks exactly as before (all 94 screen photos checked). */
+@media (pointer:coarse){   /* phones and tablets only: a laptop never has the strip */
+  html:has(body.hasnav),html:has(.bar){background:var(--surface)}
+  html:has(body.hasnav) body,html:has(.bar) body{background:transparent}
+  html:has(body.hasnav) body::after,html:has(.bar) body::after{content:"";position:fixed;inset:0;background:var(--bg);z-index:-1;pointer-events:none}
+}
+
 
 </style>
 <style>/* ---- modules/theme.css ---- */
@@ -6366,6 +6377,8 @@ Send to: ${FEEDBACK_CONFIG.to}` : "");
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.50.7", date:"2026-12-15",
+    fixed:[["Gray strip under the bottom bar", "When the app opens, iPhones on iOS 26 can leave a strip at the very bottom. It now shows the bar's white instead of the gray page."]] },
   { v:"0.50.6", date:"2026-12-14",
     added:[["Problem log", "Settings, Help & Feedback, Problem log on this phone: errors Pipeline ran into, newest first. They stay on your phone. Tap Copy to paste them into your feedback."]] },
   { v:"0.50.5", date:"2026-12-14",
@@ -6980,7 +6993,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.50.6";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.50.7";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
