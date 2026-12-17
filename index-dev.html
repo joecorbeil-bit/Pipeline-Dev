@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pipeline-version" content="0.51.1">
+<meta name="pipeline-version" content="0.51.2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2285,6 +2285,7 @@ const drIn = (path, label, opt = {}) => { const v = path.split(".").reduce((o,k)
 const drSec = (title, body, extra = "") => `<article class="line drsec"><div class="sechead">${title}${extra}</div><div class="body">${body}</div></article>`;
 const drPhaseSel = (path, cur) => `<label class="field"><span>Phase code</span><select class="in" data-dr="${path}"><option value="">None</option>${allPhases().map(p => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>`;
 function renderDaily(){
+  drSigCheck(state.dailyDraft);
   const d = drCur(), w = d.weather, hist = state.dailyHistory || [];
   const jobs = allJobs().filter(j => !j.hidden && j.key !== "HOL");
   document.getElementById("app").innerHTML = `${brandbar()}${tabsHtml()}<main class="wrap drwrap">
@@ -2335,7 +2336,7 @@ function drHistHtml(){
 }
 function drUpdate(el){
   const d = drTouch(), path = el.dataset.dr;
-  if (path.startsWith("photocap.")){ const p = d.photos.find(x => x.id === path.slice(9)); if (p) p.caption = el.value; save(); return; }
+  if (path.startsWith("photocap.")){ const p = d.photos.find(x => x.id === path.slice(9)); if (p) p.caption = el.value; save(); drSigCheck(d); return; }
   if (path === "job"){ setFormJob(d, el.value); save(); render(); return; }
   const parts = path.split("."), k = parts.pop(), o = parts.reduce((a,b) => a[b], d); o[k] = el.value;
   const m = path.match(/^weather\.slots\.(\d+)\.(\w+)$/);
@@ -2346,6 +2347,7 @@ function drUpdate(el){
   else if (/^(notes|safety|quality|tomorrow|conditions)$/.test(path)) d.stamps[path] = { by:who, at:Date.now() };
   else { const sv = path.match(/^survey\.(\d+)\.note$/); if (sv){ const q = d.survey[+sv[1]]; q.by = who; q.at = Date.now(); } }
   save();
+  if (drSigCheck(d)){ const s = document.querySelector(".drsig"); if (s) s.outerHTML = `<button class="btn ghost" style="width:100%" data-act="drsign">Sign report</button>`; }   // no full redraw while typing
 }
 
 /* ---------- photos ---------- */
@@ -2461,6 +2463,7 @@ function drSheet(){
 const drV = x => { const s = (x ?? "").toString().trim(); return s || "—"; };
 function drBlobURL(blob){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); }); }
 async function buildDailyPdf(d){
+  drSigCheck(d);
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:"pt", format:"letter" }), j = jobOf(d.job) || { name:"", no:"" };
   const W = 612, L = 36, R = 576, CW = R - L, navy = [18,48,90], blue = [18,48,90], light = [246,247,249], line = [184,194,207], grayT = [107,114,128];
   const TOP = 50, BOT = 736, FULL = BOT - TOP, BAR = 22, GAP = 10, LH = 12.5;
@@ -2588,7 +2591,19 @@ async function makeDailyFiles(){
   return { files:[ new File([pdf], base + ".pdf", { type:"application/pdf" }) ],   // 0.25: no JSON attachment (structured data stays internal, see doc-json.js)
     title:`DAILY REPORT - ${base}` };
 }
-function drSetSignature(name, png){ const d = drTouch(); d.signature = { name, png, at:Date.now() }; save(); }
+/* R-05 (DEV 0.51.2): a signature covers the report as it was when signed. The signature keeps a fingerprint of the
+   content; any later change (typing, photos, weather, rows, imported hours) no longer matches it, and the signature is
+   cleared before the report is shown or made into a PDF. A signature from before 0.51.2 starts covering what is there now. */
+const DR_FP_SKIP = new Set(["signature", "events", "sentAt", "finalizedAt"]);   // not part of what was signed
+const drFp = d => JSON.stringify(d, (k, v) => (DR_FP_SKIP.has(k) ? undefined : v));
+function drSigCheck(d){
+  if (!d || !d.signature || d !== state.dailyDraft) return false;
+  if (!d.signature.fp){ d.signature.fp = drFp(d); return false; }
+  if (d.signature.fp === drFp(d)) return false;
+  d.signature = null; save(); toast("Signature cleared because the report changed. Sign again when it’s final.");
+  return true;
+}
+function drSetSignature(name, png){ const d = drTouch(); d.signature = { name, png, at:Date.now() }; d.signature.fp = drFp(d); save(); }
 
 /* ---------- actions ---------- */
 function drAction(a, t){
@@ -6204,8 +6219,9 @@ function etoSnapshot(){
     return { subject, body, id: s.id, when: `${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())} ${p2(n.getHours())}:${p2(n.getMinutes())}` };
   }
   var FB_CSV_COLS = ["Feedback ID", "Feedback Type", "Affected Module", "Subject", "Employee", "Application Version", "Date and Time", "Device", "Operating System", "Browser", "Application Mode", "Screenshot", "Description"];
+  var safe = (v) => /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
   function fbCsv(m) {
-    const e = fbEnv(), t = fbType(), q = (v) => `"${String(v == null ? "" : v).replace(/\r?\n+/g, " / ").replace(/"/g, '""')}"`;
+    const e = fbEnv(), t = fbType(), q = (v) => `"${safe(String(v == null ? "" : v)).replace(/\r?\n+/g, " / ").replace(/"/g, '""')}"`;
     const row = [
       m.id,
       t.label,
@@ -6362,7 +6378,8 @@ Send to: ${FEEDBACK_CONFIG.to}` : "");
     sheet: fbSheet,
     settingsBlock: fbSettingsBlock,
     openMail: fbOpenMail,
-    download: fbDownload
+    download: fbDownload,
+    cellSafe: safe
   });
 })();
 </script>
@@ -6377,6 +6394,11 @@ Send to: ${FEEDBACK_CONFIG.to}` : "");
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.51.2", date:"2026-12-16",
+    fixed:[["Safer restore", "A backup file is checked completely before anything on the phone is replaced. A damaged or tampered file is refused and nothing changes."],
+           ["Daily Report sign-off", "Changing the report after it was signed now clears the signature. Sign again when it’s final."],
+           ["Numbers in calculators", "Code sizing and the pressure-temperature check no longer guess at numbers like 3,200 or 12abc. They ask you to fix the field instead."],
+           ["Feedback spreadsheet", "Feedback text that Excel could read as a formula is saved as plain text."]] },
   { v:"0.51.1", date:"2026-12-15",
     notes:["Same as production 0.51.0: Problem log, Show more on Home, complete backups and the strip under the bottom buttons."] },
   { v:"0.50.7", date:"2026-12-15",
@@ -6880,16 +6902,23 @@ function storageNotice(message){
   document.getElementById("storage-status").textContent = message;
 }
 
+/* What the loader needs to open saved records. Restore uses the same check before it replaces anything (R-02, DEV 0.51.2).
+   Returns null when the records can be opened, otherwise a short reason. */
+function snapshotProblem(saved){
+  const obj = v => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!obj(saved)) return "not a record set";
+  if (!obj(saved.settings)) return "no settings";
+  if (!obj(saved.weeks)) return "no time card weeks";
+  for (const w of Object.values(saved.weeks)) if (!obj(w) || !Array.isArray(w.lines) || !w.lines.every(obj)) return "a damaged time card week";
+  return null;
+}
+
 function load(){
   try {
     savedSnapshot = localStorage.getItem(STORE);
     if (savedSnapshot === null) return seed();
     const saved = JSON.parse(savedSnapshot);
-    if (!saved?.settings || !saved.weeks ||
-        typeof saved.settings !== "object" || Array.isArray(saved.settings) ||
-        typeof saved.weeks !== "object" || Array.isArray(saved.weeks)){
-      throw new Error("Invalid Pipeline snapshot");
-    }
+    if (snapshotProblem(saved)) throw new Error("Invalid Pipeline snapshot");
     // Older phase rows can inherit a job from the preceding row.
     for (const savedWeek of Object.values(saved.weeks)){
       let lastJob = null;
@@ -7001,7 +7030,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.51.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.51.2";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
@@ -11967,9 +11996,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var ATM = 14.7;
   var R0 = 459.67;
   var num = (v) => {
-    if (v == null || v === "") return null;
-    const n = parseFloat(String(v).replace(/,/g, ""));
-    return isFinite(n) ? n : null;
+    if (v == null) return null;
+    const t = String(v).replace(/,/g, "").trim();
+    if (t === "") return null;
+    return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
   };
   function gaugeU(g) {
     if (!g) return null;
@@ -11981,6 +12011,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return u != null && u >= 0 ? u : null;
   }
   function calc(o) {
+    if ([o.p1, o.t1, o.t2, o.p2, o.a1, o.a2].some((v) => Number.isNaN(num(v)))) return null;
     const p1 = num(o.p1), t1 = num(o.t1), t2 = num(o.t2), p2 = num(o.p2);
     const a1 = num(o.a1) ?? ATM, a2 = num(o.a2) ?? ATM;
     if (p1 == null || t1 == null || t2 == null) return null;
@@ -14711,6 +14742,23 @@ ${p.text}
   var D = CZ;
   var SRC = `${D.code} (${D.edition})`;
   var ins = (s) => `${s}″`;
+  var NUM_OK = (v) => {
+    const t = String(v ?? "").trim();
+    return t === "" || /^(\d+(\.\d*)?|\.\d+)$/.test(t);
+  };
+  var pf = (v) => {
+    const t = String(v ?? "").trim();
+    return t !== "" && NUM_OK(t) ? parseFloat(t) : NaN;
+  };
+  var CZ_FIELDS = {
+    drain: ["d", [["gpm", "Continuous flow"], ["perInt", "Fixture units per branch interval"], ["showerGpm", "Multi-head shower flow"]]],
+    vent: ["v", [["fu", "Fixture units"], ["len", "Developed length"]]],
+    storm: ["s", [["area", "Projected roof area"], ["gpm", "Continuous clear-water flow"]]]
+  };
+  var czBad = () => {
+    const f = CZ_FIELDS[cz.view];
+    return f ? f[1].filter(([k]) => !NUM_OK(cz[f[0]][k])).map((x) => x[1]) : [];
+  };
   var cz = {
     view: "menu",
     label: "",
@@ -14743,14 +14791,14 @@ ${p.text}
       fu += n * v;
       if (k === "wc") wc += n;
     });
-    const g = parseFloat(st.gpm) || 0;
+    const g = pf(st.gpm) || 0;
     fu += g * D.drain.gpmFU;
     return { fu: Math.round(fu * 100) / 100, wc, gpmFU: g * D.drain.gpmFU };
   }
   function drainCalc(st) {
     const { fu, wc } = drainFU(st), notes = [];
     let size = null, table = "", over = false;
-    if (!fu && !(st.type === "multi" && parseFloat(st.perInt))) return { fu, wc, size: null };
+    if (!fu && !(st.type === "multi" && pf(st.perInt))) return { fu, wc, size: null };
     if (st.type === "branch" || st.type === "bldg") {
       const col = st.type === "branch" ? 1 : 1 + st.slope, lim = D.drain.wc3.horiz;
       const ok = D.drain.horiz.filter((r) => r[col] != null && fu <= r[col] && !(r[0] === "3" && wc > lim));
@@ -14765,7 +14813,7 @@ ${p.text}
       table = "10.15 Table 3";
       if (wc > lim && fu <= 48) notes.push(`A 3″ stack is limited to ${lim} water closets, so it goes to 4″.`);
     } else {
-      const n = Math.max(3, Math.round(+st.intervals || 3)), per = parseFloat(st.perInt) || fu, lim = D.drain.wc3.multi;
+      const n = Math.max(3, Math.round(+st.intervals || 3)), per = pf(st.perInt) || fu, lim = D.drain.wc3.multi;
       const ok = D.drain.stackMulti.filter(([sz, cols, maxT]) => {
         if (sz === "3" && wc > lim) return false;
         if (fu > maxT) return false;
@@ -14792,7 +14840,7 @@ ${p.text}
     return { fu, wc, size: L.size, tableSize: size, raised: L.raised, table, notes };
   }
   function ventCalc(st) {
-    const fu = parseFloat(st.fu), len = parseFloat(st.len);
+    const fu = pf(st.fu), len = pf(st.len);
     if (!(fu > 0) || !(len > 0)) return { size: null };
     const rows = D.vent.rows.filter((r) => r[0] === st.size), row = rows.find((r) => fu <= r[1]);
     if (!row) return { size: null, note: `More than ${rows.length ? rows[rows.length - 1][1].toLocaleString() : "the"} fixture units on a ${ins(st.size)} stack or branch in Table 2. Check the drain size first.` };
@@ -14802,7 +14850,7 @@ ${p.text}
     return { size: L.size, tableSize: D.vent.sizes[i], raised: L.raised, row, maxLen: row[2][i] };
   }
   function stormCalc(st) {
-    const a = (parseFloat(st.area) || 0) + (parseFloat(st.gpm) || 0) * D.storm.gpmSqft;
+    const a = (pf(st.area) || 0) + (pf(st.gpm) || 0) * D.storm.gpmSqft;
     if (!(a > 0)) return { area: 0, size: null };
     if (st.type === "vert") {
       const r2 = D.storm.vert.find((x) => a <= x[1]);
@@ -14860,7 +14908,7 @@ ${p.text}
       const [sz, name, at] = TRAP[top];
       m.push({ size: sz, why: `${name}: its fixture drain is at least ${ins(sz)}, and a drain can’t get smaller downstream`, at: at || MS.trapTable, also: [MS.trapSameAsDrain, MS.noReduce] });
     }
-    const g = parseFloat(st.showerGpm);
+    const g = pf(st.showerGpm);
     if (g > 0) {
       const s = MS.showerMulti.steps.find((x) => g <= x[0]);
       m.push(s ? { size: s[1], why: `Multi-head shower, ${fmt(g)} gpm running together: at least ${ins(s[1])}`, at: MS.showerMulti.at } : { size: "4", why: `Multi-head shower over ${MS.showerMulti.steps[MS.showerMulti.steps.length - 1][0]} gpm: beyond the code’s steps; at least 4″, have it engineered`, at: MS.showerMulti.at });
@@ -14896,7 +14944,7 @@ ${p.text}
     });
     return top ? [{ size: top[2], why: `${top[1]}: its own branch is at least ${ins(top[2])}, so the pipe feeding it can’t be smaller`, at: "10.14(4)", also: [MS.waterBranch] }] : [];
   }
-  pub.calc = { water: waterCalc, drainFU, drain: drainCalc, vent: ventCalc, storm: stormCalc, state: () => cz, drainMins, ventMins, waterMins, lift, TRAP };
+  pub.calc = { water: waterCalc, drainFU, drain: drainCalc, vent: ventCalc, storm: stormCalc, state: () => cz, drainMins, ventMins, waterMins, lift, TRAP, pf, numOk: NUM_OK, bad: czBad };
   var czJob = () => typeof activeJob === "function" && activeJob() || "_none";
   var czList = () => {
     state.czList = state.czList || {};
@@ -14936,13 +14984,13 @@ ${p.text}
       const st = cz.d;
       const type = { branch: "Horizontal branch", bldg: `Building drain at ${slopeTxt(st.slope)}`, stack12: "Stack, 1 or 2 branch intervals", multi: `Stack, ${st.intervals} branch intervals` }[st.type];
       const body = D.drain.fixtures.filter((x) => +st.n[x[0]]).map(([fid, name, v]) => [name, String(+st.n[fid]), String(v), fmt(+st.n[fid] * v)]);
-      if (parseFloat(st.gpm)) body.push([`Continuous flow ${fmt(parseFloat(st.gpm))} gpm (2 FU per gpm)`, "", "", fmt(f.gpmFU)]);
+      if (pf(st.gpm)) body.push([`Continuous flow ${fmt(pf(st.gpm))} gpm (2 FU per gpm)`, "", "", fmt(f.gpmFU)]);
       const where = [
         st.flat && (st.type === "branch" || st.type === "bldg") ? "takes a flat-bottom fixture" : "",
         st.ug ? "underground / below basement floor" : "",
         st.fdn && st.type === "bldg" ? "through an exterior foundation wall" : "",
         (st.type === "stack12" || st.type === "multi") && st.maxBranch ? `largest branch ${ins(st.maxBranch)}` : "",
-        parseFloat(st.showerGpm) ? `multi-head shower ${fmt(parseFloat(st.showerGpm))} gpm` : ""
+        pf(st.showerGpm) ? `multi-head shower ${fmt(pf(st.showerGpm))} gpm` : ""
       ].filter(Boolean).join("; ");
       return {
         id,
@@ -14999,7 +15047,7 @@ ${p.text}
         heading: `Roof drainage: ${type}`,
         right: ins(r.size),
         fields: [[["What this pipe is", label || "-", 0.5], ["Projected area", `${Math.round(r.area).toLocaleString()} sq ft`, 0.3], ["Minimum size", ins(r.size), 0.2]]],
-        lines: [(parseFloat(st.gpm) ? `Roof area ${fmt(parseFloat(st.area) || 0)} sq ft + ${fmt(parseFloat(st.gpm))} gpm x 24 sq ft = ` : "Projected roof area ") + `${Math.round(r.area).toLocaleString()} sq ft -> ${ins(r.size)} by 10.17 ${st.type === "vert" ? "Table 2" : "Table 1"} (4 in./hr rainfall).`],
+        lines: [(pf(st.gpm) ? `Roof area ${fmt(pf(st.area) || 0)} sq ft + ${fmt(pf(st.gpm))} gpm x 24 sq ft = ` : "Projected roof area ") + `${Math.round(r.area).toLocaleString()} sq ft -> ${ins(r.size)} by 10.17 ${st.type === "vert" ? "Table 2" : "Table 1"} (4 in./hr rainfall).`],
         raised: [],
         notes: r.note ? [r.note] : [],
         src: "248 CMR 10.17"
@@ -15029,7 +15077,7 @@ ${p.text}
   var step = (act, id, n) => `<span class="czstep"><button data-act="${act}" data-id="${id}" data-d="-1" aria-label="One fewer">−</button><input class="czn" id="czn-${act}-${id}" data-czn="${act}" data-id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${n || 0}" aria-label="How many"><button data-act="${act}" data-id="${id}" data-d="1" aria-label="One more">+</button></span>`;
   var cite = (id) => `<button class="linkbtn czcite" data-act="crcite" data-id="${esc(id)}">${esc(id.replace(/~\d/, ""))}</button>`;
   var raisedHtml = (r) => r && r.raised && r.raised.length ? `<div class="czraise"><b>Table gives ${ins(r.tableSize)}. Raised to ${ins(r.size)}:</b>${r.raised.map((m) => `<div>• ${esc(m.why)} ${cite(m.at)}${(m.also || []).map(cite).join("")}</div>`).join("")}</div>` : "";
-  var out = (size, label, src, lines = [], notes = [], r) => `<div class="czout" id="cz-out">${size ? `<span>${label}</span><b>${ins(size)}</b>` : `<span>${label}</span><b>—</b>`}
+  var out = (size, label, src, lines = [], notes = [], r) => czBad().length ? `<div class="czout" id="cz-out"><span>${label}</span><b>—</b><div class="note" style="color:var(--bad, #9b1c1c)">Check ${esc(czBad().join(" and "))}: numbers only, no commas, minus signs or letters (3200, not 3,200).</div><p class="czsrc">${esc(src)}</p></div>` : `<div class="czout" id="cz-out">${size ? `<span>${label}</span><b>${ins(size)}</b>` : `<span>${label}</span><b>—</b>`}
   ${raisedHtml(r)}${lines.map((l) => `<div>${l}</div>`).join("")}${notes.map((n) => `<div class="note" style="color:var(--ink)">${esc(n)}</div>`).join("")}<p class="czsrc">${esc(src)}</p></div>`;
   function waterOut() {
     const r = waterCalc(cz.w), side = { cold: "cold side", hot: "hot side", main: "hot + cold (building main)" }[cz.w.side];
@@ -15041,7 +15089,7 @@ ${p.text}
   function drainOut() {
     const r = drainCalc(cz.d), f = drainFU(cz.d);
     const lbl = { branch: "Horizontal branch", bldg: `Building drain at ${["", "⅛", "¼", "½"][cz.d.slope]} in./ft.`, stack12: "Stack, 1 or 2 branch intervals", multi: `Stack, ${cz.d.intervals} branch intervals` }[cz.d.type];
-    return out(r.size, lbl, `${SRC}, 10.15 Table 1${r.table ? " and " + r.table : ""}`, r.fu || cz.d.perInt ? [`Fixture units: <b>${fmt(r.fu)}</b>${f.gpmFU ? ` (incl. ${fmt(f.gpmFU)} from ${fmt(parseFloat(cz.d.gpm))} gpm)` : ""}${r.wc ? ` · ${r.wc} water closet${r.wc === 1 ? "" : "s"}` : ""}`] : ["Add the fixtures this pipe carries."], r.notes || [], r);
+    return out(r.size, lbl, `${SRC}, 10.15 Table 1${r.table ? " and " + r.table : ""}`, r.fu || cz.d.perInt ? [`Fixture units: <b>${fmt(r.fu)}</b>${f.gpmFU ? ` (incl. ${fmt(f.gpmFU)} from ${fmt(pf(cz.d.gpm))} gpm)` : ""}${r.wc ? ` · ${r.wc} water closet${r.wc === 1 ? "" : "s"}` : ""}`] : ["Add the fixtures this pipe carries."], r.notes || [], r);
   }
   function ventOut() {
     const r = ventCalc(cz.v);
@@ -15049,7 +15097,7 @@ ${p.text}
   }
   function stormOut() {
     const r = stormCalc(cz.s), lbl = cz.s.type === "vert" ? "Leader / vertical conductor" : `Horizontal storm drain at ${["", "⅛", "¼", "½"][cz.s.slope]} in./ft.`;
-    return out(r.size, lbl, `${SRC}, 10.17 ${cz.s.type === "vert" ? "Table 2" : "Table 1"} (based on ${D.storm.rainfall} in./hr rainfall)`, r.area ? [`Projected area: <b>${Math.round(r.area).toLocaleString()} sq ft</b>${parseFloat(cz.s.gpm) ? ` (incl. ${fmt(parseFloat(cz.s.gpm) * D.storm.gpmSqft)} sq ft for ${fmt(parseFloat(cz.s.gpm))} gpm)` : ""}`] : ["Enter the roof area this pipe drains."], r.note ? [r.note] : []);
+    return out(r.size, lbl, `${SRC}, 10.17 ${cz.s.type === "vert" ? "Table 2" : "Table 1"} (based on ${D.storm.rainfall} in./hr rainfall)`, r.area ? [`Projected area: <b>${Math.round(r.area).toLocaleString()} sq ft</b>${pf(cz.s.gpm) ? ` (incl. ${fmt(pf(cz.s.gpm) * D.storm.gpmSqft)} sq ft for ${fmt(pf(cz.s.gpm))} gpm)` : ""}`] : ["Enter the roof area this pipe drains."], r.note ? [r.note] : []);
   }
   var refresh = () => {
     const o = document.getElementById("cz-out");
@@ -15217,6 +15265,7 @@ ${p.text}
         cz.v.kind = k;
         return render();
       case "czadd": {
+        if (czBad().length) return toast("Fix the number first: digits only, no commas or minus signs.");
         const it = czSnapshot(cz.view);
         if (!it) return toast("Nothing to add yet: finish the sizing first.");
         czList().push(it);
@@ -17095,7 +17144,7 @@ ${p.text}
         if (!b) throw new Error("backup file is missing part " + v.i);
         if (v.__bk === "blob") return v.name ? new File([b], v.name, { type: v.type || "" }) : new Blob([b], { type: v.type || "" });
         if (v.__bk === "ab") return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-        const C = globalThis[v.t] || Uint8Array;
+        const C = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array, Uint8ClampedArray }[v.t] || Uint8Array;
         return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       }
       const o = {};
@@ -17140,12 +17189,16 @@ ${p.text}
     const man = JSON.parse(await mf.async("string"));
     if (man.app !== "Pipeline" || man.format !== 1) throw new Error("That file isn’t a Pipeline backup.");
     if (man.channel !== CH) throw new Error(man.channel === "dev" ? "That’s a DEV backup. It can only be restored into Pipeline DEV." : "That’s a production backup. It can’t be restored into Pipeline DEV.");
+    const whole = (v) => Number.isSafeInteger(v) && v >= 0;
+    if (!man.counts || !["weeks", "history", "files"].every((k) => whole(man.counts[k])) || typeof man.version !== "string" || man.version.length > 20 || isNaN(Date.parse(man.createdAt))) throw new Error("That file isn’t a Pipeline backup.");
     return { z, man };
   }
   async function apply({ z }) {
     const data = JSON.parse(await z.file("data.json").async("string")), bins = [];
     const names = Object.keys(z.files).filter((n) => /^bin\/\d+$/.test(n)).sort((a, b) => +a.slice(4) - +b.slice(4));
     for (const n of names) bins[+n.slice(4)] = await z.file(n).async("uint8array");
+    if (!Array.isArray(data.files) || !data.files.every((f) => Array.isArray(f) && f.length === 2 && typeof f[0] === "string"))
+      throw new Error("That backup is incomplete or damaged. Nothing was changed.");
     const files = data.files.map(([k, v]) => [k, unpack(v, bins)]);
     if (!data.localStorage || typeof data.localStorage[STORE] !== "string") throw new Error("The backup has no saved records in it.");
     let st;
@@ -17155,6 +17208,7 @@ ${p.text}
       throw new Error("The backup’s saved records are damaged. Nothing was changed.");
     }
     if (!st || typeof st !== "object" || Array.isArray(st) || typeof st.settings !== "object") throw new Error("That file isn’t a Pipeline backup.");
+    if (snapshotProblem(st)) throw new Error("That backup is incomplete or damaged. Nothing was changed.");
     const clean = (v) => {
       if (Array.isArray(v)) return v.map(clean);
       if (v && typeof v === "object") {
@@ -17193,7 +17247,7 @@ ${p.text}
   <div class="stack"><button class="btn ghost" data-act="bkmake">${busy ? "Making the backup…" : "Back up"}</button>
   <label class="btn ghost bkpick">Restore from a backup<input type="file" accept=".zip,application/zip" class="sr" id="bk-file"></label></div>
   ${picked ? `<div class="issues ${armed ? "bad" : ""}" style="margin-top:10px"><strong>Backup from ${esc(when(picked.man.createdAt))} (v${esc(picked.man.version)})</strong>
-    ${picked.man.counts.weeks} time card weeks, ${picked.man.counts.history} sent items, ${picked.man.counts.files} stored files.<br>Restoring replaces everything on this phone with this backup.
+    ${Number(picked.man.counts.weeks)} time card weeks, ${Number(picked.man.counts.history)} sent items, ${Number(picked.man.counts.files)} stored files.<br>Restoring replaces everything on this phone with this backup.
     <div class="stack" style="margin-top:10px"><button class="btn danger" data-act="bkapply">${armed ? "Tap again to replace everything" : "Replace everything"}</button><button class="btn ghost" data-act="bkcancel">Cancel</button></div></div>` : ""}`;
   var again = () => {
     if (sheet && sheet.type === "settings") renderSheet();
