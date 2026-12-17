@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pipeline-version" content="0.50.7">
+<meta name="pipeline-version" content="0.51.1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6377,6 +6377,8 @@ Send to: ${FEEDBACK_CONFIG.to}` : "");
    - Sections: added (New), improved (Improved), fixed (Fixed), notes (Good to know). Leave a section out when empty.
    - Each item is [short title, one or two plain sentences]; notes are plain sentences. */
 const RELEASES = Object.freeze([
+  { v:"0.51.1", date:"2026-12-15",
+    notes:["Same as production 0.51.0: Problem log, Show more on Home, complete backups and the strip under the bottom buttons."] },
   { v:"0.50.7", date:"2026-12-15",
     fixed:[["Gray strip under the bottom bar", "When the app opens, iPhones on iOS 26 can leave a strip at the very bottom. It now shows the bar's white instead of the gray page."]] },
   { v:"0.50.6", date:"2026-12-14",
@@ -6529,6 +6531,12 @@ const RELEASES = Object.freeze([
     added:[
       ["Next up on Home", "Right under your time card, Pipeline shows what to do next: the weekly toolbox talk, sending your time card at the end of the week, today’s Daily Report in the afternoon, and anything you started but didn’t send. Tap a row to go straight there."]],
     notes:["DEV test build. Nothing here is sent for real."] },
+  { v:"0.51.0", date:"2026-12-15",
+    added:[["Problem log", "If something goes wrong in Pipeline, your phone now writes it down. See it in Settings, Help & Feedback, Problem log on this phone. Tap Copy and paste it into your feedback so it can be fixed. It stays on your phone and is never sent on its own."]],
+    fixed:[
+      ["Show more on Home", "Under Needs attention, Show more now opens the rest of the list. Before, it could shrink the list to one line."],
+      ["Complete backups", "Back up now also saves the words Say it has learned and your Code reference favorites and recent searches."],
+      ["Gray strip under the bottom buttons", "On some iPhones a gray strip could still show under Home, Job, Tools, Me when the app opened. It now matches the buttons."]] },
   { v:"0.50.3", date:"2026-12-14",
     fixed:[["Safer restore", "Restoring a backup now checks the file and keeps only real signature pictures. Signatures are always shown safely."]] },
   { v:"0.50.2", date:"2026-12-14",
@@ -6993,7 +7001,7 @@ const phaseName = c => (PHASE_GROUPS.flatMap(g => g.items).concat(state.customPh
 const COLORS = ["#6E7C8A","#137FC0","#2E8B57","#D9731F","#6B4FA0","#B23A6B"];
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* Bump on every build that ships; the update button compares this with the hosted copy. */
-const APP_VERSION = "0.50.7";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
+const APP_VERSION = "0.51.1";   // must match RELEASES[0].v in modules/releases.js (build.py checks)
 const STORE = window.PIPELINE_DEV ? "pipeline-dev-timecard-v1" : "mjm-timecard-v1";
 /* 0.29: was anything saved before this page loaded? (What's New: welcome for a new install, notes for an existing one) */
 const WN_HAD_DATA = (() => { try { return !!localStorage.getItem(STORE); } catch(e){ return true; } })();
